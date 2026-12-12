@@ -6,6 +6,10 @@ to. An app on an older Flutter stays on 0.16.0.
 
 - A named argument is now `NamedArgument` in the AST, which isn't an
   expression, so widening a switched expression stops at it as before.
+- Test selection ignores `Isolate.spawnUri` calls inside `test`, `test_core`
+  and `test_api`. Since test_core 0.6.22, `package:test/test.dart` leads to
+  one (its global-setup runner), so every test file was kept for every
+  target, and a mutant no test imports was run instead of marked uncovered.
 
 ## 0.16.0
 
