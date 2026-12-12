@@ -1,6 +1,6 @@
 ## 0.17.0
 
-**Requires analyzer 13 or 14** (was 9 or 10), and with it `test_core` 0.6.19
+**Requires analyzer 13.1 or later, below 15** (was 9 or 10), and with it `test_core` 0.6.19
 and `test_api` 0.7.14: the versions Flutter 3.50's `flutter_test` resolves
 to. An app on an older Flutter stays on 0.16.0.
 

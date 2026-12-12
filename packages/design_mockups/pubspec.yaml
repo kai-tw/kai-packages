@@ -18,7 +18,7 @@ dependencies:
   # The preview scanner reads the consuming app's source to build the spec
   # registry, so the analyzer is a real dependency of the `scan` entry point,
   # not a dev-time convenience.
-  analyzer: ">=13.0.0 <15.0.0"
+  analyzer: ">=13.1.0 <15.0.0"
   # NOT `design_mockups_annotations`, deliberately — see
   # `lib/src/model/mockup_sizes.dart` for why the two packages stay strangers
   # and why duplicating five string constants is the cheaper half of that

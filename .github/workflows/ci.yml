@@ -94,7 +94,7 @@ jobs:
         working-directory: packages/dart_mutants
 
   # The workspace has one lockfile, so every other job resolves analyzer to
-  # the same version (10.x today) and the `>=9.0.0` floor that dart_lints,
+  # the same version (14.x today) and the `>=13.1.0` floor that dart_lints,
   # dart_mutants and design_mockups declare is never exercised. It went
   # untested long enough for dart_mutants to call a member that only exists
   # from analyzer 10 on. This job overrides analyzer to the floor and runs what
@@ -110,7 +110,7 @@ jobs:
           flutter-version: '3.50.3'
           cache: true
       - run: |
-          printf '\ndependency_overrides:\n  analyzer: 9.0.0\n' >> pubspec.yaml
+          printf '\ndependency_overrides:\n  analyzer: 13.1.0\n' >> pubspec.yaml
           flutter pub get
 
       - run: dart run dart_lints

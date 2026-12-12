@@ -15,7 +15,7 @@ environment:
 resolution: workspace
 
 dependencies:
-  analyzer: ">=13.0.0 <15.0.0"
+  analyzer: ">=13.1.0 <15.0.0"
   args: ^2.5.0
   path: ^1.9.0
   # The switched run's in-test runner (lib/switched_suite.dart) uses their

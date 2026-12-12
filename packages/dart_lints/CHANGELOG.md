@@ -1,6 +1,6 @@
 ## 0.11.0
 
-**Requires analyzer 13 or 14** (was 9 or 10), which is what Flutter 3.50's
+**Requires analyzer 13.1 or later, below 15** (was 9 or 10), which is what Flutter 3.50's
 `flutter_test` resolves to. An app on an older Flutter stays on 0.10.0.
 
 - Every rule is ported to the analyzer 13 AST: a class, enum or extension
