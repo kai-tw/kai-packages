@@ -1,5 +1,6 @@
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 
@@ -81,21 +82,28 @@ class _Visitor extends ResolvedLintVisitor {
   /// doesn't register one.
   Iterable<Expression> _listenersOf(MethodInvocation node) {
     final String method = node.methodName.name;
-    final NodeList<Expression> arguments = node.argumentList.arguments;
+    final NodeList<Argument> arguments = node.argumentList.arguments;
     if (_registers.hasMatch(method)) {
-      return arguments.where((Expression a) => a is! NamedExpression);
+      return arguments.whereType<Expression>();
     }
     if (method == 'listen' && _isStream(node.realTarget?.staticType)) {
       return <Expression>[
-        for (final Expression a in arguments)
-          if (a is! NamedExpression)
-            a
-          else if (a.name.label.name case 'onError' || 'onDone')
-            a.expression,
+        for (final Argument a in arguments)
+          if (_streamListener(a) case final Expression listener) listener,
       ];
     }
     return const <Expression>[];
   }
+
+  /// A positional argument of `Stream.listen`, or the value of its `onError:`
+  /// or `onDone:`; `null` for any other named argument.
+  static Expression? _streamListener(Argument argument) => switch (argument) {
+    final Expression positional => positional,
+    NamedArgument(:final Token name, :final Expression argumentExpression)
+        when name.lexeme == 'onError' || name.lexeme == 'onDone' =>
+      argumentExpression,
+    _ => null,
+  };
 
   void _check(Expression listener) {
     final Expression named = listener is FunctionReference

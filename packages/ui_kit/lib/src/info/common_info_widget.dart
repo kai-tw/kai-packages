@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A centred placeholder for a calm informational message — icon + title,
 /// with optional [caption] body text and optional [actions] button row.

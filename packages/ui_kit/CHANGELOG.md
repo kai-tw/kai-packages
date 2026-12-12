@@ -1,3 +1,16 @@
+## 5.0.0
+
+- **BREAKING**: imports `package:material_ui` instead of the
+  `package:flutter/material.dart` that Flutter 3.50 deprecates. Needs
+  Flutter 3.50.
+
+  `material_ui` declares its own `Theme`, `ThemeData` and the rest, so they
+  are different types from Flutter's. In an app still built on
+  `package:flutter/material.dart`, these widgets would not find the app's
+  theme and would draw with the default one, without an error. Move the app
+  to `material_ui` first (`dart fix --apply --code=migrate_design_widgets`),
+  then take this version.
+
 ## 4.1.0
 
 - `CommonErrorWidget` takes `dense`, passed straight to

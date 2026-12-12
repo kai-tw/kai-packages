@@ -51,6 +51,10 @@ class _Visitor extends LintVisitor {
   /// belongs outside domain. Do NOT add `rxdart` to the ban list reflexively —
   /// the omission is deliberate.
   static const Set<String> _bannedExactPackages = <String>{
+    // Flutter's design libraries, split out of the framework in 3.50; the
+    // `flutter` prefix below no longer covers them.
+    'material_ui',
+    'cupertino_ui',
     'flutter_bloc',
     'bloc',
     'flutter_slidable',

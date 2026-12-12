@@ -1,3 +1,16 @@
+## 0.11.0
+
+**Requires analyzer 13 or 14** (was 9 or 10), which is what Flutter 3.50's
+`flutter_test` resolves to. An app on an older Flutter stays on 0.10.0.
+
+- Every rule is ported to the analyzer 13 AST: a class, enum or extension
+  type's name is read from `namePart`, its members from `body`; named
+  arguments are `NamedArgument`; parameters are `RegularFormalParameter`.
+  Each rule still reports what it did before.
+- `domain_pure_dart_imports` also bans `material_ui` and `cupertino_ui`,
+  which Flutter 3.50 split out of the framework. The `flutter` prefix no
+  longer covers them, so a domain file importing them went unreported.
+
 ## 0.10.0
 
 New rule: `listener_naming` (core bundle, on by default).

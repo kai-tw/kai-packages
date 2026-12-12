@@ -87,7 +87,7 @@ class _Visitor extends ResolvedLintVisitor {
         report(
           ruleName: 'avoid_listenable_mock',
           message:
-              '${node.name.lexeme} mocks ${impl.name.lexeme} which $prong. '
+              '${node.namePart.typeName.lexeme} mocks ${impl.name.lexeme} which $prong. '
               'Rewrite the seam (callbacks / narrow interface) or use a '
               'hand-written fake backed by a real StreamController.',
           offset: impl.name.charOffset,

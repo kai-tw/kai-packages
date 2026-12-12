@@ -146,7 +146,7 @@ class _Visitor extends LintVisitor {
       return;
     }
 
-    final _MemberSummary members = _summarizeMembers(node.members);
+    final _MemberSummary members = _summarizeMembers(node.body.members);
 
     // A bare `abstract` class with no constructor is already uninstantiable
     // by the language itself — Effective Dart's own recommended shape for a
@@ -163,11 +163,11 @@ class _Visitor extends LintVisitor {
       report(
         ruleName: 'avoid_static_only_class',
         message:
-            "'${node.name.lexeme}' has no member that is not static. Move "
+            "'${node.namePart.typeName.lexeme}' has no member that is not static. Move "
             'each member onto the type it describes, or fold a closed set '
             'into an enum — a private constructor does not turn a '
             'namespace into a unit.',
-        offset: node.name.offset,
+        offset: node.namePart.typeName.offset,
       );
     }
 
@@ -213,7 +213,7 @@ class _Visitor extends LintVisitor {
   bool _participatesInHierarchy(ClassDeclaration node) =>
       node.extendsClause != null ||
       node.withClause != null ||
-      _extendedInUnit.contains(node.name.lexeme);
+      _extendedInUnit.contains(node.namePart.typeName.lexeme);
 }
 
 /// The three facts a class's member list is scanned for: whether it has any

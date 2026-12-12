@@ -88,9 +88,9 @@ class _Visitor extends LintVisitor {
 
   /// The expression passed as the `child:` named argument, or null.
   Expression? _childArgument(InstanceCreationExpression node) {
-    for (final Expression arg in node.argumentList.arguments) {
-      if (arg is NamedExpression && arg.name.label.name == 'child') {
-        return arg.expression;
+    for (final Argument arg in node.argumentList.arguments) {
+      if (arg is NamedArgument && arg.name.lexeme == 'child') {
+        return arg.argumentExpression;
       }
     }
 

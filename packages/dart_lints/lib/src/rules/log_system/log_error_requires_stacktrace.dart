@@ -123,8 +123,8 @@ class _Visitor extends LintVisitor {
   }
 
   bool _hasNamedArg(MethodInvocation node, String name) {
-    for (final Expression arg in node.argumentList.arguments) {
-      if (arg is NamedExpression && arg.name.label.name == name) {
+    for (final Argument arg in node.argumentList.arguments) {
+      if (arg is NamedArgument && arg.name.lexeme == name) {
         return true;
       }
     }

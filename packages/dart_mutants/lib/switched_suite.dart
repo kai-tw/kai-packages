@@ -20,10 +20,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:test_api/backend.dart';
-import 'package:test_api/src/backend/declarer.dart';
-import 'package:test_api/src/backend/invoker.dart';
-import 'package:test_api/src/backend/live_test.dart';
-import 'package:test_api/src/backend/test.dart';
 import 'package:test_core/src/runner/configuration.dart';
 import 'package:test_core/src/runner/engine.dart';
 import 'package:test_core/src/runner/parse_metadata.dart';

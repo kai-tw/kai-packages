@@ -109,9 +109,17 @@ class _Visitor extends ResolvedLintVisitor {
   void visitClassDeclaration(ClassDeclaration node) {
     final ClassElement? element = node.declaredFragment?.element;
     if (element != null) {
-      final String? problem = _problem(node, node.name.lexeme, element);
+      final String? problem = _problem(
+        node,
+        node.namePart.typeName.lexeme,
+        element,
+      );
       if (problem != null) {
-        report(ruleName: rule.name, message: problem, offset: node.name.offset);
+        report(
+          ruleName: rule.name,
+          message: problem,
+          offset: node.namePart.typeName.offset,
+        );
       }
     }
     super.visitClassDeclaration(node);

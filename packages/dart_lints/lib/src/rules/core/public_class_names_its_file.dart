@@ -130,7 +130,9 @@ class _Visitor extends LintVisitor {
     }
     final List<ClassDeclaration> classes = node.declarations
         .whereType<ClassDeclaration>()
-        .where((ClassDeclaration c) => !c.name.lexeme.startsWith('_'))
+        .where(
+          (ClassDeclaration c) => !c.namePart.typeName.lexeme.startsWith('_'),
+        )
         .toList();
     if (classes.isEmpty) {
       return null;
@@ -151,7 +153,9 @@ class _Visitor extends LintVisitor {
     List<ClassDeclaration> classes,
   ) {
     final ClassDeclaration? primary = classes
-        .where((ClassDeclaration c) => _snake(c.name.lexeme) == base)
+        .where(
+          (ClassDeclaration c) => _snake(c.namePart.typeName.lexeme) == base,
+        )
         .firstOrNull;
     if (primary == null) {
       final ClassDeclaration first = classes.first;
@@ -159,10 +163,10 @@ class _Visitor extends LintVisitor {
         ruleName: _ruleName,
         message:
             "No public class names '$base.dart'. Rename the file to "
-            "'${_snake(first.name.lexeme)}.dart', or rename "
-            "'${first.name.lexeme}' to match the file — a class that cannot "
+            "'${_snake(first.namePart.typeName.lexeme)}.dart', or rename "
+            "'${first.namePart.typeName.lexeme}' to match the file — a class that cannot "
             'be found from its own name is found by nobody.',
-        offset: first.name.offset,
+        offset: first.namePart.typeName.offset,
       );
       return null;
     }
@@ -181,15 +185,15 @@ class _Visitor extends LintVisitor {
         <String, ClassDeclaration>{
           for (final ClassDeclaration c
               in node.declarations.whereType<ClassDeclaration>())
-            c.name.lexeme: c,
+            c.namePart.typeName.lexeme: c,
         };
 
-    final String owner = primary.name.lexeme;
+    final String owner = primary.namePart.typeName.lexeme;
     for (final ClassDeclaration c in classes) {
       if (identical(c, primary)) {
         continue;
       }
-      final String other = c.name.lexeme;
+      final String other = c.namePart.typeName.lexeme;
       if (other.startsWith(owner) || _descendsFrom(c, owner, declaredHere)) {
         continue;
       }
@@ -200,7 +204,7 @@ class _Visitor extends LintVisitor {
             'of its contract nor a subtype of it. Move it to '
             "'${_snake(other)}.dart' — the filename names only '$owner', so "
             "'$other' is reachable only by whoever already knows it is here.",
-        offset: c.name.offset,
+        offset: c.namePart.typeName.offset,
       );
     }
   }
@@ -210,7 +214,7 @@ class _Visitor extends LintVisitor {
   /// subtypes) or imported (five siblings that all extend `AppException`).
   void _checkFamily(List<ClassDeclaration> classes) {
     final Set<String> declaredHere = classes
-        .map((ClassDeclaration c) => c.name.lexeme)
+        .map((ClassDeclaration c) => c.namePart.typeName.lexeme)
         .toSet();
     final Map<String, ClassDeclaration> roots = <String, ClassDeclaration>{};
     for (final ClassDeclaration c in classes) {
@@ -229,10 +233,10 @@ class _Visitor extends LintVisitor {
       report(
         ruleName: _ruleName,
         message:
-            "'${c.name.lexeme}' descends from '$extra', but this file already "
+            "'${c.namePart.typeName.lexeme}' descends from '$extra', but this file already "
             "holds the '${names.first}' family. A family file names one "
             'family; split the second one out.',
-        offset: c.name.offset,
+        offset: c.namePart.typeName.offset,
       );
     }
   }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A step counter for a short, fixed-length wizard: [total] short pills,
 /// filled solid through [current] and faint after it.

@@ -1,3 +1,12 @@
+## 0.2.0
+
+- **BREAKING**: imports `package:material_ui` instead of the
+  `package:flutter/material.dart` that Flutter 3.50 deprecates. Its
+  `ThemeData` is a different type from Flutter's, so an app passing a theme
+  to the harness must build it from `material_ui` as well. Needs Flutter
+  3.50.
+- Requires analyzer 13 or 14 (was 9 or 10) for the preview scanner.
+
 ## 0.1.2
 
 Precaches every image the mounted tree will paint, not only `Image` widgets.

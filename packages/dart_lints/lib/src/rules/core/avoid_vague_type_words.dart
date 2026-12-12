@@ -83,7 +83,7 @@ class _Visitor extends ResolvedLintVisitor {
 
   @override
   void visitClassDeclaration(ClassDeclaration node) {
-    _check(node.name, node.declaredFragment?.element);
+    _check(node.namePart.typeName, node.declaredFragment?.element);
     super.visitClassDeclaration(node);
   }
 
@@ -101,7 +101,7 @@ class _Visitor extends ResolvedLintVisitor {
 
   @override
   void visitEnumDeclaration(EnumDeclaration node) {
-    _check(node.name, null);
+    _check(node.namePart.typeName, null);
     super.visitEnumDeclaration(node);
   }
 
@@ -116,7 +116,7 @@ class _Visitor extends ResolvedLintVisitor {
 
   @override
   void visitExtensionTypeDeclaration(ExtensionTypeDeclaration node) {
-    _check(node.name, null);
+    _check(node.namePart.typeName, null);
     super.visitExtensionTypeDeclaration(node);
   }
 

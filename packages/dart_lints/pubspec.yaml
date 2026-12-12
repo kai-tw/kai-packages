@@ -3,7 +3,7 @@ description: >-
   Configurable custom Dart lint rules, shared across my projects. Areas and
   enabled rules come from a per-repo YAML file, so the same rule set serves an
   app and a pure-Dart library without either inheriting the other's house rules.
-version: 0.10.0
+version: 0.11.0
 repository: https://github.com/kai-tw/kai-packages/tree/main/packages/dart_lints
 
 environment:
@@ -27,7 +27,7 @@ dependencies:
   # comment cited dart_style's range as a third constraint; dart_style is not a
   # dependency of this package, so that was an observation about one app's
   # lockfile written down as if it bound the package.
-  analyzer: ">=9.0.0 <11.0.0"
+  analyzer: ">=13.0.0 <15.0.0"
   glob: ^2.1.0
   path: ^1.9.0
   yaml: ^3.1.0

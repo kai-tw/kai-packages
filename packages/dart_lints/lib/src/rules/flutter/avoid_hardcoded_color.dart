@@ -112,12 +112,14 @@ class _Visitor extends LintVisitor {
   static bool _isWrittenDown(ArgumentList arguments) =>
       arguments.arguments.isNotEmpty && arguments.arguments.every(_isLiteral);
 
-  static bool _isLiteral(Expression expression) => switch (expression) {
+  static bool _isLiteral(Argument expression) => switch (expression) {
     Literal() => true,
     // `-1`, and `(0xff)`.
     PrefixExpression(operand: final Expression inner) ||
     ParenthesizedExpression(expression: final Expression inner) ||
-    NamedExpression(expression: final Expression inner) => _isLiteral(inner),
+    NamedArgument(
+      argumentExpression: final Expression inner,
+    ) => _isLiteral(inner),
     _ => false,
   };
 

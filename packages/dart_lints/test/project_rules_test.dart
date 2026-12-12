@@ -28,12 +28,12 @@ class _ShoutingVisitor extends LintVisitor {
 
   @override
   void visitClassDeclaration(ClassDeclaration node) {
-    final String name = node.name.lexeme;
+    final String name = node.namePart.typeName.lexeme;
     if (name == name.toUpperCase()) {
       report(
         ruleName: 'no_shouting',
         message: '$name is shouting.',
-        offset: node.name.offset,
+        offset: node.namePart.typeName.offset,
       );
     }
   }

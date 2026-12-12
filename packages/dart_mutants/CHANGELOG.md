@@ -1,3 +1,12 @@
+## 0.17.0
+
+**Requires analyzer 13 or 14** (was 9 or 10), and with it `test_core` 0.6.19
+and `test_api` 0.7.14: the versions Flutter 3.50's `flutter_test` resolves
+to. An app on an older Flutter stays on 0.16.0.
+
+- A named argument is now `NamedArgument` in the AST, which isn't an
+  expression, so widening a switched expression stops at it as before.
+
 ## 0.16.0
 
 **Test slots now come from test_toolkit**, which replaces test_queue. Every

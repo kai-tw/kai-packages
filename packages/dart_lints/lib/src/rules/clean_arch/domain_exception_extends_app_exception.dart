@@ -69,7 +69,7 @@ class _Visitor extends ResolvedLintVisitor {
     );
 
     // Skip a base class itself if it is declared here.
-    if (baseClasses.contains(node.name.lexeme)) {
+    if (baseClasses.contains(node.namePart.typeName.lexeme)) {
       return;
     }
 
@@ -77,9 +77,9 @@ class _Visitor extends ResolvedLintVisitor {
       report(
         ruleName: 'domain_exception_extends_app_exception',
         message:
-            '${node.name.lexeme} in domain/exceptions/ must extend '
+            '${node.namePart.typeName.lexeme} in domain/exceptions/ must extend '
             'AppException (directly or via a feature base class).',
-        offset: node.name.offset,
+        offset: node.namePart.typeName.offset,
       );
     }
   }

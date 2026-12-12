@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Puts the harness's font family and fallback chain on **every** text style
 /// the theme carries.
