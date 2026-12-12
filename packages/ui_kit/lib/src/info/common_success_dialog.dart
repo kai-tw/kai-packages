@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A success-confirmation dialog. [title] and [content] may both be left
 /// `null` for a pure checkmark (rendered larger in that case) — that is a

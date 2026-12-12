@@ -85,14 +85,14 @@ class _Visitor extends LintVisitor {
 
   @override
   void visitClassDeclaration(ClassDeclaration node) {
-    final String name = node.name.lexeme;
+    final String name = node.namePart.typeName.lexeme;
     if (_inEntities && !name.startsWith('_')) {
       final String? problem = _problem(name);
       if (problem != null) {
         report(
           ruleName: 'domain_entity_suffix',
           message: problem,
-          offset: node.name.offset,
+          offset: node.namePart.typeName.offset,
         );
       }
     }

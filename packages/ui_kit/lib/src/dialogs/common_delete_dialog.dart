@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The standard confirm-then-delete dialog: a destructive action gated by a
 /// confirmation, with the delete button itself managing [onDelete]'s async

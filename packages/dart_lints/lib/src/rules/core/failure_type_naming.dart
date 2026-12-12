@@ -85,12 +85,12 @@ class _Visitor extends ResolvedLintVisitor {
   void visitClassDeclaration(ClassDeclaration node) {
     final ClassElement? element = node.declaredFragment?.element;
     if (element != null && !_exempt(element)) {
-      final String? problem = _problem(node.name.lexeme, element);
+      final String? problem = _problem(node.namePart.typeName.lexeme, element);
       if (problem != null) {
         report(
           ruleName: 'failure_type_naming',
           message: problem,
-          offset: node.name.offset,
+          offset: node.namePart.typeName.offset,
         );
       }
     }

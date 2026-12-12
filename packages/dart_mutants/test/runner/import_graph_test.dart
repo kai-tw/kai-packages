@@ -103,6 +103,31 @@ void main() {
     expect(_for('lib/target.dart'), <String>['test/a_test.dart']);
   });
 
+  test('[decision] a call of Isolate.spawnUri inside package:test_core does '
+      'not keep a test file: every test file leads there', () {
+    _config(<Map<String, Object?>>[
+      <String, Object?>{'name': 'app', 'rootUri': '../', 'packageUri': 'lib/'},
+      <String, Object?>{
+        'name': 'test_core',
+        'rootUri': '../../test_core',
+        'packageUri': 'lib/',
+      },
+    ]);
+    _write(
+      'test_core/lib/setup.dart',
+      "import 'dart:isolate';\n"
+          'void run() => Isolate.spawnUri(Uri.file("x.dart"), [], null);\n',
+    );
+    _write('app/test/a_test.dart', "import 'package:test_core/setup.dart';");
+    _write(
+      'app/test/b_test.dart',
+      "import 'package:test_core/setup.dart';\n"
+          "import 'package:app/target.dart';\n",
+    );
+
+    expect(_for('lib/target.dart'), <String>['test/b_test.dart']);
+  });
+
   test('[boundary] import cycles end, and each target gets its own list', () {
     _write('app/lib/a.dart', "import 'b.dart';");
     _write('app/lib/b.dart', "import 'a.dart';\nimport 'target.dart';");

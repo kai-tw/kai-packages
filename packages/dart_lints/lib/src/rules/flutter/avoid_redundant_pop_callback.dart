@@ -76,8 +76,8 @@ class _Visitor extends LintVisitor {
       super.visitInstanceCreationExpression(node);
       return;
     }
-    final NamedExpression? onPressed = _findNamedArg(node, 'onPressed');
-    if (onPressed == null || !_isJustPop(onPressed.expression)) {
+    final NamedArgument? onPressed = _findNamedArg(node, 'onPressed');
+    if (onPressed == null || !_isJustPop(onPressed.argumentExpression)) {
       super.visitInstanceCreationExpression(node);
       return;
     }
@@ -92,9 +92,9 @@ class _Visitor extends LintVisitor {
     super.visitInstanceCreationExpression(node);
   }
 
-  NamedExpression? _findNamedArg(InstanceCreationExpression node, String name) {
-    for (final Expression arg in node.argumentList.arguments) {
-      if (arg is NamedExpression && arg.name.label.name == name) {
+  NamedArgument? _findNamedArg(InstanceCreationExpression node, String name) {
+    for (final Argument arg in node.argumentList.arguments) {
+      if (arg is NamedArgument && arg.name.lexeme == name) {
         return arg;
       }
     }
@@ -127,7 +127,7 @@ class _Visitor extends LintVisitor {
     return _isConfiguredPop(call);
   }
 
-  LintFix _buildFix(InstanceCreationExpression node, NamedExpression arg) {
+  LintFix _buildFix(InstanceCreationExpression node, NamedArgument arg) {
     final int removalEnd = _computeRemovalEnd(arg);
     final List<SourceEdit> edits = <SourceEdit>[
       SourceEdit(
@@ -143,7 +143,7 @@ class _Visitor extends LintVisitor {
   }
 
   /// Returns the offset up to which source should be removed for [arg].
-  int _computeRemovalEnd(NamedExpression arg) {
+  int _computeRemovalEnd(NamedArgument arg) {
     final Token endToken = arg.endToken;
     final Token? next = endToken.next;
     int removalEnd = arg.end;

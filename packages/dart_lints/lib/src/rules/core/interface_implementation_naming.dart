@@ -121,7 +121,7 @@ class _Visitor extends ResolvedLintVisitor {
       ])
         if (_isOwnInterface(t.element, package)) ?t.element.name,
     ];
-    final String name = node.name.lexeme;
+    final String name = node.namePart.typeName.lexeme;
     if (interfaces.isEmpty || interfaces.any((String i) => _fits(name, i))) {
       return;
     }
@@ -131,7 +131,7 @@ class _Visitor extends ResolvedLintVisitor {
       message:
           '$name implements $interface, so it is named ${_form(interface)} — '
           "this project's form for an implementation.",
-      offset: node.name.offset,
+      offset: node.namePart.typeName.offset,
     );
   }
 
@@ -179,7 +179,9 @@ class _Visitor extends ResolvedLintVisitor {
       element.methods.every((MethodElement m) => m.isStatic || m.isAbstract) &&
       element.getters.every((GetterElement g) => g.isStatic || g.isAbstract) &&
       element.setters.every((SetterElement s) => s.isStatic || s.isAbstract) &&
-      element.fields.every((FieldElement f) => f.isSynthetic || f.isStatic);
+      element.fields.every(
+        (FieldElement f) => !f.isOriginDeclaration || f.isStatic,
+      );
 
   /// The package [library] belongs to, or `null` when it is not in one.
   static String? _packageOf(LibraryElement library) {

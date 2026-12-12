@@ -127,8 +127,8 @@ class _Visitor extends LintVisitor {
     if (current is ClassDeclaration && _isAllowedClass(current)) {
       return true;
     }
-    if (current is NamedExpression &&
-        current.name.label.name == 'create' &&
+    if (current is NamedArgument &&
+        current.name.lexeme == 'create' &&
         _isInBlocProviderCreation(current)) {
       return true;
     }
@@ -155,7 +155,7 @@ class _Visitor extends LintVisitor {
     return false;
   }
 
-  bool _isInBlocProviderCreation(NamedExpression namedArg) {
+  bool _isInBlocProviderCreation(NamedArgument namedArg) {
     final AstNode? parent = namedArg.parent?.parent;
     if (parent is! InstanceCreationExpression) {
       return false;

@@ -3,7 +3,7 @@ description: >-
   A headless design-mockup renderer for Flutter apps: mounts the real widgets
   and photographs them across breakpoint x state x theme x locale, with no
   simulator and no golden files.
-version: 0.1.2
+version: 0.2.0
 repository: https://github.com/kai-tw/kai-packages/tree/main/packages/design_mockups
 issue_tracker: https://github.com/kai-tw/kai-packages/issues
 # Consumed by git tag, not from pub.dev.
@@ -18,7 +18,7 @@ dependencies:
   # The preview scanner reads the consuming app's source to build the spec
   # registry, so the analyzer is a real dependency of the `scan` entry point,
   # not a dev-time convenience.
-  analyzer: ">=9.0.0 <11.0.0"
+  analyzer: ">=13.1.0 <15.0.0"
   # NOT `design_mockups_annotations`, deliberately — see
   # `lib/src/model/mockup_sizes.dart` for why the two packages stay strangers
   # and why duplicating five string constants is the cheaper half of that
@@ -34,6 +34,7 @@ dependencies:
   # keeps the harness out of the app's release compilation root.
   flutter_test:
     sdk: flutter
+  material_ui: ^1.13.0
   path: ^1.9.0
   # The scanner reads the consuming project's own `pubspec.yaml` for its
   # package name, so previews under `lib/` are imported by `package:` URI

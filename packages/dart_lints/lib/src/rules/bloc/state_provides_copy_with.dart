@@ -85,7 +85,7 @@ class _Visitor extends ResolvedLintVisitor {
   @override
   void visitClassDeclaration(ClassDeclaration node) {
     // Detection: a single-class cubit state.
-    final String name = node.name.lexeme;
+    final String name = node.namePart.typeName.lexeme;
     if (!name.endsWith(stateSuffix)) {
       return;
     }
@@ -113,7 +113,7 @@ class _Visitor extends ResolvedLintVisitor {
             'Add copyWith so the state holder can emit field updates '
             'without reconstructing the whole state — or, if it has genuinely '
             'distinct variants, model it as a Dart 3 sealed union instead.',
-        offset: node.name.offset,
+        offset: node.namePart.typeName.offset,
       );
     }
   }
@@ -131,13 +131,13 @@ class _Visitor extends ResolvedLintVisitor {
   }
 
   bool _declaresCopyWith(ClassDeclaration node) {
-    return node.members.whereType<MethodDeclaration>().any(
+    return node.body.members.whereType<MethodDeclaration>().any(
       (MethodDeclaration m) => m.name.lexeme == 'copyWith',
     );
   }
 
   bool _hasMultipleInstanceFields(ClassDeclaration node) {
-    final int count = node.members
+    final int count = node.body.members
         .whereType<FieldDeclaration>()
         .where((FieldDeclaration f) => f.staticKeyword == null)
         .expand((FieldDeclaration f) => f.fields.variables)

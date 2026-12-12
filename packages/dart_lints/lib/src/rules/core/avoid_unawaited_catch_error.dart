@@ -77,9 +77,10 @@ class _Visitor extends LintVisitor {
   @override
   void visitMethodInvocation(MethodInvocation node) {
     // Match `unawaited(<single positional arg>)`.
-    if (node.methodName.name == 'unawaited' &&
-        node.argumentList.arguments.length == 1) {
-      final Expression arg = _unwrapParens(node.argumentList.arguments.single);
+    if (node.argumentList.arguments case [
+      final Expression positional,
+    ] when node.methodName.name == 'unawaited') {
+      final Expression arg = _unwrapParens(positional);
       // The wrapped expression must itself be a `<receiver>.catchError(...)`
       // method invocation. We only flag the **outermost** call shape —
       // chains like `unawaited(foo.catchError(...).then(...))` (outer

@@ -43,20 +43,18 @@ jobs:
       # Flutter SDK, not bare Dart: ui_kit depends on `flutter: sdk:
       # flutter`, which plain dart-lang/setup-dart can't resolve.
       #
-      # Pinned to 3.47.2. This used to track the newest stable release,
-      # until 3.50.0 broke every job at `flutter pub get`: its flutter_test
-      # needs test_api 0.7.14, the test_core that matches it needs analyzer
-      # 13 or later, and dart_lints, dart_mutants and design_mockups still
-      # cap analyzer below 11. 3.50 also deprecates
-      # `package:flutter/material.dart` in favour of the separate
-      # material_ui package, which ui_kit and design_mockups import. Moving
-      # to 3.50 means doing both at once, together with the apps that use
-      # these packages. Every job below sets up the same way, and so does
-      # package-tag.yml, so change the version in all of them together.
+      # Pinned, not tracking the newest stable release: a new Flutter can
+      # move what flutter_test pins, and 3.50.0 did — its test_api 0.7.14
+      # needs analyzer 13, which dart_lints, dart_mutants and design_mockups
+      # had to be ported to before `flutter pub get` would resolve. 3.50 also
+      # deprecated `package:flutter/material.dart`; ui_kit, design_mockups
+      # and the plugin examples import material_ui instead. Every job below
+      # sets up the same way, and so does package-tag.yml, so change the
+      # version in all of them together.
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-          flutter-version: '3.47.2'
+          flutter-version: '3.50.3'
           cache: true
 
       # One resolution for the whole workspace, from the root.
@@ -88,7 +86,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-          flutter-version: '3.47.2'
+          flutter-version: '3.50.3'
           cache: true
       - run: flutter pub get
 
@@ -96,7 +94,7 @@ jobs:
         working-directory: packages/dart_mutants
 
   # The workspace has one lockfile, so every other job resolves analyzer to
-  # the same version (10.x today) and the `>=9.0.0` floor that dart_lints,
+  # the same version (14.x today) and the `>=13.1.0` floor that dart_lints,
   # dart_mutants and design_mockups declare is never exercised. It went
   # untested long enough for dart_mutants to call a member that only exists
   # from analyzer 10 on. This job overrides analyzer to the floor and runs what
@@ -109,10 +107,10 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-          flutter-version: '3.47.2'
+          flutter-version: '3.50.3'
           cache: true
       - run: |
-          printf '\ndependency_overrides:\n  analyzer: 9.0.0\n' >> pubspec.yaml
+          printf '\ndependency_overrides:\n  analyzer: 13.1.0\n' >> pubspec.yaml
           flutter pub get
 
       - run: dart run dart_lints
@@ -132,7 +130,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-          flutter-version: '3.47.2'
+          flutter-version: '3.50.3'
           cache: true
       - run: flutter pub get
 
@@ -200,7 +198,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-          flutter-version: '3.47.2'
+          flutter-version: '3.50.3'
           cache: true
       - run: flutter pub get
 
@@ -228,7 +226,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-          flutter-version: '3.47.2'
+          flutter-version: '3.50.3'
           cache: true
 
       - run: flutter pub get
@@ -258,7 +256,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-          flutter-version: '3.47.2'
+          flutter-version: '3.50.3'
           cache: true
       - run: flutter pub get
 
@@ -298,7 +296,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-          flutter-version: '3.47.2'
+          flutter-version: '3.50.3'
           cache: true
 
       - run: flutter pub get

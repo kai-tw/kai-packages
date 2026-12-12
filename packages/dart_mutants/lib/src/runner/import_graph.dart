@@ -16,7 +16,9 @@ import 'worker_sandbox.dart';
 /// here cannot execute the target, and its coverage would only say so. The
 /// one way around the directives is `Isolate.spawnUri`, which loads a file
 /// by its path at run time: a test file that leads to a call of it is kept
-/// for every target, whatever it imports.
+/// for every target, whatever it imports. Calls inside the test framework's
+/// own packages don't count. Every test file leads to them, and they load
+/// the runner's own bootstrap code, which the test file didn't choose.
 ///
 /// [testFiles] are as `TestInvocation.testFiles` gives them, relative to
 /// [root]; [targets] are relative to the current directory or absolute, and
@@ -110,7 +112,7 @@ class _Graph {
     } on FileSystemException {
       return const <String>[];
     }
-    if (source.contains('spawnUri')) {
+    if (source.contains('spawnUri') && !_packages.isTestFramework(file)) {
       _spawning.add(file);
     }
     final CompilationUnit unit = parseString(
@@ -180,6 +182,24 @@ class _Packages {
   }
 
   static String _asDirectory(String uri) => uri.endsWith('/') ? uri : '$uri/';
+
+  /// The packages of `package:test` itself. Since test_core 0.6.22,
+  /// `package:test/test.dart` leads to a global-setup runner that calls
+  /// `Isolate.spawnUri` on a bootstrap file it writes, so counting them would
+  /// keep every test file for every target.
+  static const List<String> _testFramework = <String>[
+    'test',
+    'test_api',
+    'test_core',
+  ];
+
+  /// Whether [file] is in the `lib/` of one of [_testFramework].
+  bool isTestFramework(String file) => _testFramework.any(
+    (String name) => switch (_lib[name]) {
+      final String lib => p.isWithin(lib, file),
+      null => false,
+    },
+  );
 
   /// The file [uri] names, written in the file at [base]; `null` for a
   /// `dart:` library, an unknown package, or a URI that does not parse.

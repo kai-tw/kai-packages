@@ -60,7 +60,7 @@ class _Visitor extends ResolvedLintVisitor {
   }
 
   void _check(ClassDeclaration node, ClassElement element) {
-    final NameWords member = NameWords(node.name.lexeme);
+    final NameWords member = NameWords(node.namePart.typeName.lexeme);
     for (final InterfaceType parent in _directSupertypes(element)) {
       final InterfaceElement base = parent.element;
       if (base is! ClassElement || !base.isSealed) {
@@ -79,7 +79,7 @@ class _Visitor extends ResolvedLintVisitor {
             '${family.category}<Case>${family.kind}. A member named '
             'otherwise cannot be traced to its family at a switch arm, a log '
             'line or a stack frame.',
-        offset: node.name.offset,
+        offset: node.namePart.typeName.offset,
       );
       // One report per class: a class under two sealed bases that fits
       // neither has one naming problem to solve, not two.

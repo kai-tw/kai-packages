@@ -1,5 +1,5 @@
 import 'package:connectivity_status/connectivity_status.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   // Required before touching any platform channel — building the

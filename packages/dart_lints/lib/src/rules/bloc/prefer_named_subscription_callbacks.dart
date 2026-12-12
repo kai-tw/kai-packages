@@ -69,7 +69,7 @@ class _Visitor extends ResolvedLintVisitor {
   }
 
   void _checkArgs(MethodInvocation node) {
-    for (final Expression arg in node.argumentList.arguments) {
+    for (final Argument arg in node.argumentList.arguments) {
       if (arg is FunctionExpression) {
         report(
           ruleName: 'prefer_named_subscription_callbacks',
@@ -80,15 +80,15 @@ class _Visitor extends ResolvedLintVisitor {
               'greppable.',
           offset: arg.offset,
         );
-      } else if (arg is NamedExpression) {
-        if (arg.name.label.name == 'onError' &&
-            arg.expression is FunctionExpression) {
+      } else if (arg is NamedArgument) {
+        if (arg.name.lexeme == 'onError' &&
+            arg.argumentExpression is FunctionExpression) {
           report(
             ruleName: 'prefer_named_subscription_callbacks',
             message:
                 'onError received an inline closure inside a Cubit. Pass '
                 'a named method reference (e.g. _onEventError).',
-            offset: arg.expression.offset,
+            offset: arg.argumentExpression.offset,
           );
         }
       }

@@ -10,6 +10,7 @@ dependencies:
     sdk: flutter
   keychain:
     path: ../
+  material_ui: ^1.13.0
 
 dev_dependencies:
   # Resolves `package:lints` for the repo-wide analysis_options.yaml this

@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:keychain/keychain.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   // This example has no DI framework of its own: build the repository once

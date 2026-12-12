@@ -95,8 +95,8 @@ class _Visitor extends ResolvedLintVisitor {
   }
 
   Expression? _firstPositionalArg(MethodInvocation node) {
-    for (final Expression arg in node.argumentList.arguments) {
-      if (arg is! NamedExpression) {
+    for (final Argument arg in node.argumentList.arguments) {
+      if (arg is Expression) {
         return arg;
       }
     }

@@ -57,7 +57,7 @@ class _Visitor extends LintVisitor {
       report(
         ruleName: 'prefer_cubit_over_bloc',
         message:
-            '${node.name.lexeme} extends $discouragedBase — use '
+            '${node.namePart.typeName.lexeme} extends $discouragedBase — use '
             '$preferredBase instead.',
         offset: supertype.name.charOffset,
       );

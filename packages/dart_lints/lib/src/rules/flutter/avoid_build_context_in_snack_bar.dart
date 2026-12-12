@@ -62,14 +62,14 @@ class _Visitor extends ResolvedLintVisitor {
 
     // Scan: any constructor parameter typed BuildContext.
     for (final ConstructorDeclaration ctor
-        in node.members.whereType<ConstructorDeclaration>()) {
+        in node.body.members.whereType<ConstructorDeclaration>()) {
       for (final FormalParameter param in ctor.parameters.parameters) {
         final NamedType? type = _parameterType(param);
         if (type != null && type.name.lexeme == 'BuildContext') {
           report(
             ruleName: 'avoid_buildcontext_in_snackbar',
             message:
-                '${node.name.lexeme} is a SnackBar subclass taking a '
+                '${node.namePart.typeName.lexeme} is a SnackBar subclass taking a '
                 'BuildContext — pass the resolved AppLocalizations by value '
                 'instead. The shell resolves l10n once at the dispatch '
                 'boundary (lib/app/CLAUDE.md §Notification Bus Flow).',
@@ -96,15 +96,10 @@ class _Visitor extends ResolvedLintVisitor {
   /// named wrapper. Returns null for `this.`-fields, `super.`-forwarding,
   /// closures, and untyped params — none carry a `BuildContext` annotation.
   NamedType? _parameterType(FormalParameter param) {
-    final FormalParameter inner = param is DefaultFormalParameter
-        ? param.parameter
-        : param;
-
-    if (inner is SimpleFormalParameter) {
-      final TypeAnnotation? type = inner.type;
-      return type is NamedType ? type : null;
+    if (param is! RegularFormalParameter || param.functionTypedSuffix != null) {
+      return null;
     }
-
-    return null;
+    final TypeAnnotation? type = param.type;
+    return type is NamedType ? type : null;
   }
 }

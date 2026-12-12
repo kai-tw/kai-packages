@@ -200,7 +200,7 @@ Expression _widened(Expression node) {
   Expression widest = node;
   for (
     AstNode? parent = widest.parent;
-    parent is Expression && parent is! NamedExpression;
+    parent is Expression;
     parent = widest.parent
   ) {
     widest = parent;

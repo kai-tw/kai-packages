@@ -112,7 +112,7 @@ class _Visitor extends ResolvedLintVisitor {
 
   @override
   void visitClassDeclaration(ClassDeclaration node) {
-    final String name = node.name.lexeme;
+    final String name = node.namePart.typeName.lexeme;
     if (name.startsWith('_')) {
       return;
     }
@@ -131,7 +131,7 @@ class _Visitor extends ResolvedLintVisitor {
         message:
             "$name uses the reserved '${reserved.suffix}' suffix on a widget. "
             '${reserved.hint}',
-        offset: node.name.offset,
+        offset: node.namePart.typeName.offset,
       );
       return;
     }

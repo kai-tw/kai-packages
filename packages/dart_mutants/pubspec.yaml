@@ -5,7 +5,7 @@ description: >-
   comparisons) and whether a line's effect is asserted at all (statement
   deletion, condition negation), by walking the same analyzer AST dart_lints
   already does rather than pattern-matching source text.
-version: 0.16.0
+version: 0.17.0
 repository: https://github.com/kai-tw/kai-packages/tree/main/packages/dart_mutants
 publish_to: none
 
@@ -15,13 +15,16 @@ environment:
 resolution: workspace
 
 dependencies:
-  analyzer: ">=9.0.0 <11.0.0"
+  analyzer: ">=13.1.0 <15.0.0"
   args: ^2.5.0
   path: ^1.9.0
   # The switched run's in-test runner (lib/switched_suite.dart) uses their
   # own libraries, which are not a public interface; hence the narrow range.
-  test_api: ">=0.7.0 <0.8.0"
-  test_core: ">=0.6.17 <0.7.0"
+  # The floors follow analyzer: test_core 0.6.19 is the first to accept
+  # analyzer 13, and the test_api it needs (0.7.14) exports Declarer,
+  # Invoker, LiveTest and Test from its public backend.dart.
+  test_api: ">=0.7.14 <0.8.0"
+  test_core: ">=0.6.19 <0.7.0"
   # Every caller on a machine shares test_toolkit's slots, so a mutation run
   # and a `flutter test` started elsewhere count against one budget.
   # A git tag rather than a path: consuming apps resolve dart_mutants from
