@@ -575,12 +575,12 @@ void main() {
     });
 
     test(
-      'D-8: metered source throws PlatformException → _readMetered catches → '
+      'D-8: metered source throws PlatformException → _isMetered catches → '
       'null → heuristic fallback → [mobile] → cellular; no throw escapes getStatus',
       () async {
         // Collaborator failure mode: platform channel throws
         // PlatformException (e.g. missing ACCESS_NETWORK_STATE on Android).
-        // _readMetered() must catch it and return null so the allowlist
+        // _isMetered must catch it and return null so the allowlist
         // fallback applies. getStatus() must not propagate the throw.
         final FakeConnectivityMeteredDataSource fake =
             FakeConnectivityMeteredDataSource();
@@ -634,7 +634,7 @@ void main() {
     );
 
     test(
-      'D-9: metered source throws TimeoutException → _readMetered catches → '
+      'D-9: metered source throws TimeoutException → _isMetered catches → '
       'null → heuristic fallback → [mobile] → cellular; no throw escapes getStatus',
       () async {
         // Same absorb-and-fallback contract as D-8, for a probe that outran

@@ -94,7 +94,7 @@ class ConnectivityRepositoryImpl implements ConnectivityRepository {
     // Prefer the OS metered capability: it reflects the underlying transport
     // even when a VPN masks it, and flags a metered Wi-Fi hotspot — neither of
     // which the connection-type list alone can tell apart.
-    final bool? metered = await _readMetered();
+    final bool? metered = await _isMetered;
     if (metered != null) {
       return metered
           ? ConnectivityStatus.cellular
@@ -113,7 +113,7 @@ class ConnectivityRepositoryImpl implements ConnectivityRepository {
         : ConnectivityStatus.cellular;
   }
 
-  Future<bool?> _readMetered() async {
+  Future<bool?> get _isMetered async {
     try {
       return await _meteredSource.isActiveNetworkMetered;
     } on PlatformException catch (e, stackTrace) {

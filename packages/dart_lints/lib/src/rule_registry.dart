@@ -239,9 +239,14 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'bool_getter_naming',
       bundle: 'core',
-      options: <String, OptionKind>{'prefixes': OptionKind.stringList},
-      create: (Map<String, Object?> o) =>
-          BoolGetterNaming(prefixes: o['prefixes'] as List<String>?),
+      options: <String, OptionKind>{
+        'prefixes': OptionKind.stringList,
+        'queryVerbs': OptionKind.stringList,
+      },
+      create: (Map<String, Object?> o) => BoolGetterNaming(
+        prefixes: o['prefixes'] as List<String>?,
+        queryVerbs: o['queryVerbs'] as List<String>?,
+      ),
     ),
     RuleDescriptor(
       name: 'listener_naming',

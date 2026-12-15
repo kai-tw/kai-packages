@@ -9,11 +9,17 @@ void main() {
 
   setUp(() => fixture = NamingFixture());
 
-  Set<String> reported(String source, {List<String>? prefixes}) =>
-      reportedNames(
-        fixture.parsed(BoolGetterNaming(prefixes: prefixes), source),
-        source,
-      );
+  Set<String> reported(
+    String source, {
+    List<String>? prefixes,
+    List<String>? queryVerbs,
+  }) => reportedNames(
+    fixture.parsed(
+      BoolGetterNaming(prefixes: prefixes, queryVerbs: queryVerbs),
+      source,
+    ),
+    source,
+  );
 
   group('a boolean getter must be named as a question', () {
     test('[partition] `bool get aborted` is reported', () {
@@ -177,6 +183,148 @@ void main() {
       expect(reported('class C {\n  canRun() => true;\n}'), <String>{
         'canRun',
       });
+    });
+  });
+
+  group('a boolean method named for fetching a value is reported', () {
+    test('[partition] `Future<bool> checkSynced()` should be a '
+        'getter', () {
+      expect(
+        reported(
+          'class C {\n'
+          '  Future<bool> checkSynced() => Future<bool>.value(true);\n'
+          '}',
+        ),
+        <String>{'checkSynced'},
+      );
+    });
+
+    test(
+      '[partition] each default verb, sync, async, nullable or abstract',
+      () {
+        expect(
+          reported(
+            'abstract class C {\n'
+            '  bool checkReady() => true;\n'
+            '  bool getEnabled() => true;\n'
+            '  Future<bool> fetchSynced();\n'
+            '  Future<bool?> _readMetered() async => null;\n'
+            '  bool? computeDirty() => null;\n'
+            '  bool determineValid() => true;\n'
+            '  bool evaluateStale() => true;\n'
+            '  Future<bool> queryOnline() async => true;\n'
+            '}',
+          ),
+          <String>{
+            'checkReady',
+            'getEnabled',
+            'fetchSynced',
+            '_readMetered',
+            'computeDirty',
+            'determineValid',
+            'evaluateStale',
+            'queryOnline',
+          },
+        );
+      },
+    );
+
+    test('[partition] a top-level function too', () {
+      expect(reported('bool _readFlag() => true;'), <String>{'_readFlag'});
+    });
+
+    test('[boundary] the message suggests a question name, keeping the '
+        'underscore', () {
+      const String source =
+          'class C {\n'
+          '  Future<bool> checkSynced() async => true;\n'
+          '  Future<bool> _readCached() async => true;\n'
+          '}';
+      final List<String> messages = fixture
+          .parsed(BoolGetterNaming(), source)
+          .map((LintViolation v) => v.message)
+          .toList();
+      expect(messages, hasLength(2));
+      expect(messages[0], contains('`get isSynced`'));
+      expect(messages[0], contains('`Future<bool>`'));
+      expect(messages[1], contains('`get _isCached`'));
+    });
+
+    test('[decision] a command that reports success is left alone', () {
+      expect(
+        reported(
+          'class C {\n'
+          '  bool pause() => true;\n'
+          '  bool startTimer() => true;\n'
+          '  Future<bool> submit() async => true;\n'
+          '  bool _tryLock() => true;\n'
+          '}',
+        ),
+        isEmpty,
+      );
+    });
+
+    test('[decision] only a boolean return counts', () {
+      expect(
+        reported(
+          'class C {\n'
+          '  int getCount() => 1;\n'
+          '  Future<String> readName() async => "";\n'
+          '  void checkInvariants() {}\n'
+          '  checkReady() => true;\n'
+          '}',
+        ),
+        isEmpty,
+      );
+    });
+
+    test('[decision] with parameters, generic, or `@override`, left alone', () {
+      expect(
+        reported(
+          'class C {\n'
+          '  bool checkAccess(int user) => true;\n'
+          '  bool getFlag<T>() => true;\n'
+          '  @override\n'
+          '  bool checkReady() => true;\n'
+          '}',
+        ),
+        isEmpty,
+      );
+    });
+
+    test('[error-guessing] a verb needs a capital after it', () {
+      expect(
+        reported(
+          'class C {\n'
+          '  bool checkout() => true;\n'
+          '  bool getaway() => true;\n'
+          '  bool check() => true;\n'
+          '  bool ready() => true;\n'
+          '}',
+        ),
+        isEmpty,
+      );
+    });
+
+    test('[decision] `queryVerbs` replaces the default list', () {
+      expect(
+        reported(
+          'class C {\n'
+          '  bool loadCached() => true;\n'
+          '  bool checkReady() => true;\n'
+          '}',
+          queryVerbs: <String>['load'],
+        ),
+        <String>{'loadCached'},
+      );
+    });
+
+    test('[decision] the suggestion uses the first configured prefix', () {
+      const String source = 'class C {\n  bool checkRun() => true;\n}';
+      final LintViolation violation = fixture
+          .parsed(BoolGetterNaming(prefixes: <String>['should']), source)
+          .single;
+      expect(violation.message, contains('`get shouldRun`'));
     });
   });
 

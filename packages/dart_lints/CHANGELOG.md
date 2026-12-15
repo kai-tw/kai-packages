@@ -1,3 +1,27 @@
+## 0.12.0
+
+`bool_getter_naming` reports a fourth shape: a method that takes no
+parameters, returns `bool` or `Future<bool>` (nullable or not), and is named
+for fetching a value instead of asking a question. `Future<bool>
+checkSynced()` becomes `Future<bool> get isSynced`. Before this, the rule
+checked a method by its name only, so a method returning a boolean slipped
+past it unless its name already started with `is`, `can`, `has` or `was`.
+
+- The first word decides: `check`, `get`, `fetch`, `read`, `compute`,
+  `determine`, `evaluate` or `query`, followed by a capital. The new
+  `queryVerbs` option replaces that list.
+- The return type alone isn't enough. A parameterless method returning a
+  boolean is as often a command that reports whether it worked (`bool
+  pause()`, `Future<bool> submit()`), and a getter is the wrong shape for
+  that. Those are left alone.
+- The message suggests a name: the verb is replaced with the first of
+  `prefixes`, and a leading underscore is kept.
+- Methods with parameters or type parameters and `@override` members are
+  still left alone.
+
+Upgrading reports existing methods of this shape. Rename them, or disable the
+rule in an area until then.
+
 ## 0.11.0
 
 **Requires analyzer 13.1 or later, below 15** (was 9 or 10), which is what Flutter 3.50's
