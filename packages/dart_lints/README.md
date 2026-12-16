@@ -47,7 +47,37 @@ options:
   avoid_layer_violation:
     featureRoots: [lib/features, lib/modules]
     layers: [domain, data, presentation]
+  avoid_high_cyclomatic_complexity:
+    maxComplexity: 25      # error past this
+    warnComplexity: 15     # warning past this
+
+# A rule's most severe level: info, warning or error.
+severity:
+  function_verb_naming: error
 ```
+
+### Severity
+
+Every violation is an `error`, a `warning` or an `info`. **Only an error fails
+the run**; warnings and infos are printed and counted in the summary. Under
+GitHub Actions (`GITHUB_ACTIONS=true`) each one is also written as a workflow
+command, so it shows on the pull request's diff.
+
+Each rule has a default level: `error` for a rule that catches a defect, and
+`warning` for one whose subject is a judgment call: a name, a shape, a
+style. The naming rules below, `avoid_static_only_class`,
+`avoid_static_only_extension`, `avoid_multi_document_dartdoc`,
+`prefer_positive_condition`, `avoid_while_true`, `avoid_hardcoded_color`,
+`avoid_badge_wrapping_button`, `avoid_redundant_pop_callback`,
+`prefer_named_subscription_callbacks`, `state_provides_copywith`,
+`avoid_listenable_mock`, `avoid_catching_base_exception` and
+`avoid_catching_abstract_exception` are warnings.
+`avoid_high_cyclomatic_complexity` reports a warning past `warnComplexity` and
+an error past `maxComplexity`.
+
+`severity:` sets a rule's most severe level for the project, either way: a
+rule set to `warning` reports no errors, and a rule set to `error` reports its
+warnings as errors.
 
 ### Bundles
 
@@ -99,10 +129,9 @@ changes, with an acronym kept as one word (`HTTPClientError` is `HTTP`,
 | `require_notifier_suffix` | `riverpod` | the same for `Notifier`, `AsyncNotifier` and `StreamNotifier`, without the state-type check. A code-generated notifier reaches a `$`-prefixed generated base instead of `Notifier`, so no role matches it and it is not checked at all — name included, whether it is written `Todos` or `TodosNotifier` |
 | `domain_entity_suffix` | `clean_arch` | a public class in `<feature>/domain/entities/` ends in `Entity`; enums are not checked. `entityDirectory`, `suffix` and `forbiddenWords` (say `[Data]`) are the project's |
 
-⚠️ These are on by default in their bundles, so upgrading reports what an
-existing codebase already has. Nothing here has a warning level or a baseline:
-to adopt a rule over existing violations, disable it — in one area, or for the
-whole project — until the renames land, and enable it again.
+These are on by default in their bundles and report warnings (see
+*Severity*), so upgrading shows what an existing codebase already has without
+failing the run.
 
 ⚠️ `avoid_shared_preferences_outside_owner` reports **every**
 `shared_preferences` import until its `ownerPaths` is set, so a repository

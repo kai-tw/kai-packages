@@ -106,6 +106,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'avoid_catching_abstract_exception',
       bundle: 'core',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{
         'sanctionedBases': OptionKind.stringList,
       },
@@ -116,6 +117,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'avoid_catching_base_exception',
       bundle: 'core',
+      severity: LintSeverity.warning,
       create: (Map<String, Object?> o) => AvoidCatchingBaseException(),
     ),
     RuleDescriptor(
@@ -133,18 +135,16 @@ class RuleRegistry {
       bundle: 'core',
       create: (Map<String, Object?> o) => AvoidEmptyCatch(),
     ),
-    RuleDescriptor(
+    const RuleDescriptor(
       name: 'avoid_high_cyclomatic_complexity',
       bundle: 'core',
       options: <String, OptionKind>{
         'maxComplexity': OptionKind.integer,
+        'warnComplexity': OptionKind.integer,
         'exemptFlatDispatch': OptionKind.boolean,
       },
       requiredOptions: <String>{'maxComplexity'},
-      create: (Map<String, Object?> o) => AvoidHighCyclomaticComplexity(
-        maxComplexity: o['maxComplexity'] as int,
-        exemptFlatDispatch: o['exemptFlatDispatch'] as bool? ?? false,
-      ),
+      create: _createComplexityRule,
     ),
     RuleDescriptor(
       name: 'avoid_lint_suppression',
@@ -161,6 +161,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'avoid_multi_document_dartdoc',
       bundle: 'core',
+      severity: LintSeverity.warning,
       create: (Map<String, Object?> o) => AvoidMultiDocumentDartdoc(),
     ),
     RuleDescriptor(
@@ -176,6 +177,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'avoid_static_only_class',
       bundle: 'core',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{'exemptFiles': OptionKind.stringList},
       create: (Map<String, Object?> o) =>
           AvoidStaticOnlyClass(exemptFiles: o['exemptFiles'] as List<String>?),
@@ -183,6 +185,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'avoid_static_only_extension',
       bundle: 'core',
+      severity: LintSeverity.warning,
       create: (Map<String, Object?> o) => AvoidStaticOnlyExtension(),
     ),
     RuleDescriptor(
@@ -199,13 +202,11 @@ class RuleRegistry {
       name: 'avoid_top_level_identifiers',
       bundle: 'core',
       options: <String, OptionKind>{
-        'scope': OptionKind.string,
         'exemptFiles': OptionKind.stringList,
         'exemptAnnotations': OptionKind.stringList,
         'exemptTypeSuffixes': OptionKind.stringList,
       },
       create: (Map<String, Object?> o) => AvoidTopLevelIdentifiers(
-        scope: o['scope'] as String?,
         exemptFiles: o['exemptFiles'] as List<String>?,
         exemptAnnotations: o['exemptAnnotations'] as List<String>?,
         exemptTypeSuffixes: o['exemptTypeSuffixes'] as List<String>?,
@@ -229,6 +230,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'avoid_vague_type_words',
       bundle: 'core',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{
         'forbiddenWords': OptionKind.stringList,
         'scopedWords': OptionKind.mapList,
@@ -241,11 +243,13 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'avoid_while_true',
       bundle: 'core',
+      severity: LintSeverity.warning,
       create: (Map<String, Object?> o) => AvoidWhileTrue(),
     ),
     RuleDescriptor(
       name: 'bool_getter_naming',
       bundle: 'core',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{'prefixes': OptionKind.stringList},
       create: (Map<String, Object?> o) =>
           BoolGetterNaming(prefixes: o['prefixes'] as List<String>?),
@@ -253,6 +257,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'function_verb_naming',
       bundle: 'core',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{
         'extraVerbs': OptionKind.stringList,
         'prefixes': OptionKind.stringList,
@@ -267,6 +272,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'listener_naming',
       bundle: 'core',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{'prefix': OptionKind.string},
       create: (Map<String, Object?> o) =>
           ListenerNaming(prefix: o['prefix'] as String?),
@@ -274,6 +280,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'failure_type_naming',
       bundle: 'core',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{
         'failureWord': OptionKind.string,
         'exemptSubtypesOf': OptionKind.stringList,
@@ -286,6 +293,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'interface_implementation_naming',
       bundle: 'core',
+      severity: LintSeverity.warning,
       optIn: true,
       options: <String, OptionKind>{'style': OptionKind.string},
       requiredOptions: <String>{'style'},
@@ -295,11 +303,13 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'prefer_positive_condition',
       bundle: 'core',
+      severity: LintSeverity.warning,
       create: (Map<String, Object?> o) => PreferPositiveCondition(),
     ),
     RuleDescriptor(
       name: 'public_class_names_its_file',
       bundle: 'core',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{
         'acronyms': OptionKind.stringList,
         'exemptFiles': OptionKind.stringList,
@@ -314,11 +324,13 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'sealed_family_naming',
       bundle: 'core',
+      severity: LintSeverity.warning,
       create: (Map<String, Object?> o) => SealedFamilyNaming(),
     ),
     RuleDescriptor(
       name: 'avoid_badge_wrapping_button',
       bundle: 'flutter',
+      severity: LintSeverity.warning,
       create: (Map<String, Object?> o) => AvoidBadgeWrappingButton(),
     ),
     RuleDescriptor(
@@ -334,6 +346,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'avoid_hardcoded_color',
       bundle: 'flutter',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{'pathMarkers': OptionKind.stringList},
       create: (Map<String, Object?> o) =>
           AvoidHardcodedColor(pathMarkers: o['pathMarkers'] as List<String>?),
@@ -341,6 +354,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'avoid_listenable_mock',
       bundle: 'flutter',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{
         'mockBase': OptionKind.string,
         'listenableTypes': OptionKind.stringList,
@@ -358,6 +372,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'avoid_redundant_pop_callback',
       bundle: 'flutter',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{'popExpressions': OptionKind.stringList},
       create: (Map<String, Object?> o) => AvoidRedundantPopCallback(
         popExpressions: o['popExpressions'] as List<String>?,
@@ -366,6 +381,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'avoid_reserved_widget_suffix',
       bundle: 'flutter',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{
         'reservedSuffixes': OptionKind.mapList,
         'widgetSupertypes': OptionKind.stringList,
@@ -433,6 +449,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'domain_entity_suffix',
       bundle: 'clean_arch',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{
         'featureRoots': OptionKind.stringList,
         'layers': OptionKind.stringList,
@@ -508,6 +525,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'prefer_named_subscription_callbacks',
       bundle: 'bloc',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{'stateHolderBase': OptionKind.string},
       create: (Map<String, Object?> o) => PreferNamedSubscriptionCallbacks(
         stateHolderBase: o['stateHolderBase'] as String?,
@@ -516,6 +534,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'require_cubit_suffix',
       bundle: 'bloc',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{
         'stateHolderBase': OptionKind.string,
         'requiredSuffix': OptionKind.string,
@@ -541,6 +560,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'require_notifier_suffix',
       bundle: 'riverpod',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{
         'stateHolders': OptionKind.mapList,
         'stateSuffix': OptionKind.string,
@@ -561,6 +581,7 @@ class RuleRegistry {
     RuleDescriptor(
       name: 'state_provides_copywith',
       bundle: 'bloc',
+      severity: LintSeverity.warning,
       options: <String, OptionKind>{
         'stateBase': OptionKind.string,
         'stateSuffix': OptionKind.string,
@@ -620,6 +641,26 @@ class RuleRegistry {
       ),
     ),
   ];
+
+  /// `avoid_high_cyclomatic_complexity`, with its two lines checked against
+  /// each other: a warning line at or above the error line would never warn.
+  static AvoidHighCyclomaticComplexity _createComplexityRule(
+    Map<String, Object?> o,
+  ) {
+    final int maxComplexity = o['maxComplexity'] as int;
+    final int? warnComplexity = o['warnComplexity'] as int?;
+    if (warnComplexity != null && warnComplexity >= maxComplexity) {
+      throw DartLintsConfigException(
+        'avoid_high_cyclomatic_complexity: warnComplexity ($warnComplexity) '
+        'must be below maxComplexity ($maxComplexity)',
+      );
+    }
+    return AvoidHighCyclomaticComplexity(
+      maxComplexity: maxComplexity,
+      warnComplexity: warnComplexity,
+      exemptFlatDispatch: o['exemptFlatDispatch'] as bool? ?? true,
+    );
+  }
 
   /// The state-holder roles a naming rule checks: `stateHolders` when set;
   /// otherwise the single base named by `require_cubit_suffix`'s older

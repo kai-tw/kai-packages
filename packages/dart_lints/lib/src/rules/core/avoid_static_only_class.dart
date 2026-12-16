@@ -50,15 +50,6 @@ import '../../lint_rule_base.dart';
 /// cannot be instantiated either, so a class reported here is easily
 /// rewritten as a static-only extension instead; that rule reports it there.
 ///
-/// **Interacts with `avoid_top_level_identifiers`.** That rule's own
-/// prescribed fix for a top-level function is "namespace it as a static
-/// method on a class with a private constructor" — precisely the shape this
-/// rule forbids. Enabling both in the same project is coherent (a pure
-/// function's real home is an extension method, or the entity it operates
-/// on, or an enum for a closed set of related constants) but only if every
-/// top-level declaration the other rule catches actually has one of those
-/// homes available. Audit both together before enabling them side by side.
-///
 /// **Bad — private constructor blocks instantiation, changes nothing else:**
 /// ```dart
 /// class LocaleUtils {

@@ -1,5 +1,6 @@
 import 'package:glob/glob.dart';
 
+import '../lint_rule_base.dart';
 import 'analyzer_spec.dart';
 import 'area.dart';
 
@@ -18,6 +19,7 @@ class DartLintsConfig {
     this.excludeGlobs = const <Glob>[],
     this.coverageIgnore = const <Glob>[],
     this.options = const <String, Map<String, Object?>>{},
+    this.severities = const <String, LintSeverity>{},
   });
 
   /// The directory holding the config file. Every glob resolves against it.
@@ -35,6 +37,10 @@ class DartLintsConfig {
 
   /// Global rule options, keyed by rule name. An area may layer over these.
   final Map<String, Map<String, Object?>> options;
+
+  /// The project's `severity:` entries, keyed by rule name. Each replaces the
+  /// rule's own default as the most severe level its violations reach.
+  final Map<String, LintSeverity> severities;
 
   /// Deprecated: use [resolveOptionsFor].
   @Deprecated('Use resolveOptionsFor.')

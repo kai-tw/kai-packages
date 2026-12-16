@@ -8,6 +8,7 @@ import 'package:test/test.dart';
 List<LintViolation> _runLint(
   String source, {
   required int maxComplexity,
+  int? warnComplexity,
   bool exemptFlatDispatch = false,
 }) {
   final ParseStringResult result = parseString(
@@ -16,6 +17,7 @@ List<LintViolation> _runLint(
   );
   final AvoidHighCyclomaticComplexity rule = AvoidHighCyclomaticComplexity(
     maxComplexity: maxComplexity,
+    warnComplexity: warnComplexity,
     exemptFlatDispatch: exemptFlatDispatch,
   );
   final LintVisitor visitor = rule.createVisitor(
@@ -470,7 +472,7 @@ final Function f = (int x) {
     });
   });
 
-  group('exemptFlatDispatch — off by default, opt-in', () {
+  group('exemptFlatDispatch — on by default, can be turned off', () {
     const String cleanSwitchExpression = '''
 enum E { a, b }
 int f(E x) {
@@ -481,15 +483,15 @@ int f(E x) {
 }
 ''';
 
-    test('[boundary] reports when the option is off (the default)', () {
+    test('[boundary] reports when the option is turned off', () {
       expect(_runLint(cleanSwitchExpression, maxComplexity: 1), hasLength(1));
     });
 
     test(
       '[boundary] the rule constructor\'s own default — exemptFlatDispatch '
-      'omitted entirely, not just explicitly passed false — still reports',
+      'omitted entirely — exempts',
       () {
-        // _lint always forwards a value (its own `= false` default masks
+        // _runLint always forwards a value (its own `= false` default masks
         // AvoidHighCyclomaticComplexity's), so this constructs the rule
         // directly to exercise the constructor's default value itself.
         final ParseStringResult result = parseString(
@@ -504,7 +506,7 @@ int f(E x) {
           cleanSwitchExpression,
         );
         result.unit.accept(visitor);
-        expect(visitor.violations, hasLength(1));
+        expect(visitor.violations, isEmpty);
       },
     );
 
@@ -974,5 +976,65 @@ void f() {
         );
       },
     );
+  });
+
+  group('warnComplexity — a warning line below the error line', () {
+    // Complexity 4: three ifs.
+    const String four = '''
+int f(int a) {
+  if (a > 1) return 1;
+  if (a > 2) return 2;
+  if (a > 3) return 3;
+  return 0;
+}
+''';
+
+    test('[partition] at or below the warning line: nothing', () {
+      expect(_runLint(four, maxComplexity: 6, warnComplexity: 4), isEmpty);
+    });
+
+    test('[partition] over the warning line, at or below max: a warning', () {
+      final List<LintViolation> found = _runLint(
+        four,
+        maxComplexity: 4,
+        warnComplexity: 3,
+      );
+      expect(found.single.severity, LintSeverity.warning);
+      expect(found.single.message, contains('warning line of 3'));
+    });
+
+    test('[partition] over max: an error, reported once', () {
+      final List<LintViolation> found = _runLint(
+        four,
+        maxComplexity: 3,
+        warnComplexity: 2,
+      );
+      expect(found.single.severity, LintSeverity.error);
+      expect(found.single.message, contains('configured max of 3'));
+    });
+
+    test('[boundary] without warnComplexity, only errors are reported', () {
+      expect(_runLint(four, maxComplexity: 4), isEmpty);
+      expect(
+        _runLint(four, maxComplexity: 3).single.severity,
+        LintSeverity.error,
+      );
+    });
+
+    test('[decision] a flat dispatch is exempt from the warning too', () {
+      const String flat = '''
+enum E { a, b, c }
+int f(E x) => switch (x) { E.a => 1, E.b => 2, E.c => 3 };
+''';
+      expect(
+        _runLint(
+          flat,
+          maxComplexity: 10,
+          warnComplexity: 1,
+          exemptFlatDispatch: true,
+        ),
+        isEmpty,
+      );
+    });
   });
 }

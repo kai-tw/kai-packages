@@ -80,6 +80,7 @@ areas:
       - avoid_catching_base_exception
       # Off until test_toolkit is released; see the test area below.
       - require_test_process_setup
+      - avoid_top_level_identifiers
   # Declared before `production` below, for the same first-match reason.
   #
   # ONE file, and it must stay one file. LogSystem's public `info`, `warning`,
@@ -118,6 +119,8 @@ areas:
       # depend on it before then. Turning it back on means one
       # test/flutter_test_config.dart per Flutter package.
       - require_test_process_setup
+      # A test's `late` set-up variable is top-level mutable state by design.
+      - avoid_top_level_identifiers
 
 options:
   function_verb_naming:
@@ -126,12 +129,10 @@ options:
     # is the one being retired, not one to fix.
     exemptAnnotations: [Deprecated]
   avoid_high_cyclomatic_complexity:
-    # Kai's call, made 2026-08-30. 21 existing functions currently exceed
-    # this — that's deliberate, not an oversight: the point of landing the
-    # rule now is to stop new ones joining that list, not to force a
-    # cleanup pass of the existing 21 in the same change. Fixing any of
-    # them is separate, later work.
-    maxComplexity: 8
+    # Two lines: past 15 a function is marked for a reviewer to look at, past
+    # 25 the run fails. A lower hard limit led to code split only to pass it.
+    maxComplexity: 25
+    warnComplexity: 15
   failure_type_naming:
     # dart_lints names each rule class after the rule it implements:
     # `avoid_catching_error` is `AvoidCatchingError`. The last word there is the
@@ -139,9 +140,23 @@ options:
     # named by that scheme instead.
     exemptSubtypesOf: [LintRule, ResolvedLintRule, ProjectLintRule]
   avoid_top_level_identifiers:
-    # These packages are published libraries: their top-level declarations are
-    # the public API, not stray globals. The rule's premise does not hold here.
-    scope: library
+    exemptFiles:
+      # The federated-plugin template: the platform interface holds the
+      # current implementation in a static field a platform package replaces
+      # when it registers. That replacement is the plugin mechanism.
+      - _platform_interface.dart
+      # Three deliberate globals, each documented where it is declared, kept
+      # until each is given an owner: the logger facade's instance (a log line
+      # is called from everywhere), the redactor's host-supplied describer
+      # (set once by that facade's init), and the mutation runner's temp-space
+      # seam (replaced by tests).
+      - log_system/lib/src/log_system.dart
+      - log_system/lib/src/data/adapters/log_error_redactor.dart
+      - dart_mutants/lib/src/runner/process_command.dart
+    exemptAnnotations:
+      # A test seam: a static a test swaps for a fake. Reassigning it is its
+      # whole purpose.
+      - visibleForTesting
   public_class_names_its_file:
     exemptFiles:
       # Flutter's own convention: an app's entry point is always main.dart,

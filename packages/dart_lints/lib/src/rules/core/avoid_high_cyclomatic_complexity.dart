@@ -4,8 +4,16 @@ import 'package:analyzer/source/line_info.dart';
 
 import '../../lint_rule_base.dart';
 
-/// Warns when a function, method, or constructor's cyclomatic complexity
-/// exceeds [maxComplexity].
+/// Reports a function, method, or constructor whose cyclomatic complexity
+/// exceeds [warnComplexity] (a warning) or [maxComplexity] (an error).
+///
+/// **Two lines, not one.** A single hard limit low enough to catch the
+/// genuinely tangled function also catches the function that is long only
+/// because its problem has many cases, and the cheapest way past it is to
+/// split code that reads better whole. So the lower line, [warnComplexity],
+/// only marks a function for a reviewer to look at, and the higher one,
+/// [maxComplexity], fails the run where a function is almost certainly too
+/// complex.
 ///
 /// Cyclomatic complexity (McCabe, 1976) counts the independent paths through
 /// a unit of code: start at 1 for the unit itself, add 1 for every branch
@@ -72,7 +80,7 @@ import '../../lint_rule_base.dart';
 /// to this rule, so the deliberate choice here is to force that decision
 /// into config rather than pick a number this rule ships opinions about.
 ///
-/// **[exemptFlatDispatch] (opt-in, default `false`): a "flat dispatch" unit
+/// **[exemptFlatDispatch] (default `true`): a "flat dispatch" unit
 /// is never reported, however many arms it has.** A unit qualifies only when
 /// its ENTIRE body — after skipping any leading local declarations that are
 /// themselves branch-free — is exactly one `switch` (statement or
@@ -99,10 +107,8 @@ import '../../lint_rule_base.dart';
 /// parametrized test iterating every enum value exercises all N arms for
 /// the authoring cost of one, unlike a function whose paths interact and
 /// each need their own scenario. Because the argument is narrower and has
-/// not been validated against every consuming project, this stays opt-in —
-/// contrast [maxComplexity], which has no default because a value is
-/// mandatory; this option defaults to off because *not* exempting is the
-/// safe default.
+/// not been validated against every consuming project, a project can still
+/// turn it off with `exemptFlatDispatch: false`.
 ///
 /// **Bad — five independent paths hiding behind one method:**
 /// ```dart
@@ -128,14 +134,22 @@ import '../../lint_rule_base.dart';
 class AvoidHighCyclomaticComplexity extends LintRule {
   AvoidHighCyclomaticComplexity({
     required this.maxComplexity,
-    this.exemptFlatDispatch = false,
-  });
+    this.warnComplexity,
+    this.exemptFlatDispatch = true,
+  }) : assert(
+         warnComplexity == null || warnComplexity < maxComplexity,
+         'warnComplexity must be below maxComplexity',
+       );
 
-  /// The highest complexity a unit may have without being reported. Not
-  /// optional — see the class doc for why this rule ships no default.
+  /// The highest complexity a unit may have without an error. Not optional —
+  /// see the class doc for why this rule ships no default.
   final int maxComplexity;
 
-  /// See the class doc's [exemptFlatDispatch] section. Off by default.
+  /// The highest complexity a unit may have without a warning. Null reports
+  /// nothing below [maxComplexity].
+  final int? warnComplexity;
+
+  /// See the class doc's [exemptFlatDispatch] section. On by default.
   final bool exemptFlatDispatch;
 
   @override
@@ -152,7 +166,14 @@ class AvoidHighCyclomaticComplexity extends LintRule {
     String filePath,
     LineInfo lineInfo,
     String source,
-  ) => _Visitor(filePath, lineInfo, source, maxComplexity, exemptFlatDispatch);
+  ) => _Visitor(
+    filePath,
+    lineInfo,
+    source,
+    maxComplexity,
+    warnComplexity,
+    exemptFlatDispatch,
+  );
 }
 
 class _Visitor extends LintVisitor {
@@ -161,10 +182,12 @@ class _Visitor extends LintVisitor {
     super.lineInfo,
     super.source,
     this.maxComplexity,
+    this.warnComplexity,
     this.exemptFlatDispatch,
   );
 
   final int maxComplexity;
+  final int? warnComplexity;
   final bool exemptFlatDispatch;
 
   /// The nearest enclosing named unit, for labelling a closure's report —
@@ -250,20 +273,28 @@ class _Visitor extends LintVisitor {
     }
     final _ComplexityCounter counter = _ComplexityCounter();
     body.accept(counter);
-    if (counter.complexity <= maxComplexity) {
+    final int complexity = counter.complexity;
+    final bool overMax = complexity > maxComplexity;
+    final int? warnAt = warnComplexity;
+    if (!overMax && (warnAt == null || complexity <= warnAt)) {
       return;
     }
     if (exemptFlatDispatch && _isFlatDispatch(body)) {
       return;
     }
+    final int limit = overMax ? maxComplexity : warnAt!;
     report(
       ruleName: 'avoid_high_cyclomatic_complexity',
-      message:
-          '$label has cyclomatic complexity ${counter.complexity}, over '
-          'the configured max of $maxComplexity. Each independent path '
-          'needs its own test — split it, or extract a piece with its '
-          'own name and its own tests.',
+      message: overMax
+          ? '$label has cyclomatic complexity $complexity, over the '
+                'configured max of $limit. Each independent path needs its '
+                'own test — split it, or extract a piece with its own name '
+                'and its own tests.'
+          : '$label has cyclomatic complexity $complexity, over the '
+                'warning line of $limit. If it is hard to follow, split it; '
+                'if its cases are simply many, leave it.',
       offset: offset,
+      severity: overMax ? LintSeverity.error : LintSeverity.warning,
     );
   }
 

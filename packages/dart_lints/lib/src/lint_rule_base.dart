@@ -25,6 +25,25 @@ class LintFix {
   final List<SourceEdit> edits;
 }
 
+/// How much a violation matters. Only an [error] fails a run.
+///
+/// Declared least to most severe, so [index] orders them.
+enum LintSeverity {
+  /// Printed, never counted against the run.
+  info,
+
+  /// Printed and counted, but the run still passes: worth a look in review,
+  /// not worth blocking a change over.
+  warning,
+
+  /// Fails the run.
+  error;
+
+  /// The less severe of this and [other].
+  LintSeverity limitTo(LintSeverity other) =>
+      index <= other.index ? this : other;
+}
+
 /// A violation found by a lint rule.
 class LintViolation {
   const LintViolation({
@@ -34,6 +53,7 @@ class LintViolation {
     required this.line,
     required this.column,
     this.fix,
+    this.severity = LintSeverity.error,
   });
 
   final String ruleName;
@@ -43,9 +63,26 @@ class LintViolation {
   final int column;
   final LintFix? fix;
 
+  /// What the rule reported. The runner caps it at the severity the rule is
+  /// configured with, so a rule reports [LintSeverity.error] unless it has its
+  /// own reason to say less.
+  final LintSeverity severity;
+
+  /// A copy reported at [newSeverity].
+  LintViolation copyWithSeverity(LintSeverity newSeverity) => LintViolation(
+    ruleName: ruleName,
+    message: message,
+    filePath: filePath,
+    line: line,
+    column: column,
+    fix: fix,
+    severity: newSeverity,
+  );
+
   @override
   String toString() =>
-      '  info \u2022 $message \u2022 $filePath:$line:$column \u2022 $ruleName';
+      '  ${severity.name} \u2022 $message \u2022 $filePath:$line:$column '
+      '\u2022 $ruleName';
 }
 
 /// Base class for custom lint rules.
@@ -71,6 +108,7 @@ abstract class LintVisitor extends RecursiveAstVisitor<void> {
     required String message,
     required int offset,
     LintFix? fix,
+    LintSeverity severity = LintSeverity.error,
   }) {
     final CharacterLocation location = lineInfo.getLocation(offset);
     violations.add(
@@ -81,6 +119,7 @@ abstract class LintVisitor extends RecursiveAstVisitor<void> {
         line: location.lineNumber,
         column: location.columnNumber,
         fix: fix,
+        severity: severity,
       ),
     );
   }
@@ -147,6 +186,7 @@ abstract class ResolvedLintVisitor extends RecursiveAstVisitor<void> {
     required String message,
     required int offset,
     LintFix? fix,
+    LintSeverity severity = LintSeverity.error,
   }) {
     final CharacterLocation location = lineInfo.getLocation(offset);
     violations.add(
@@ -157,6 +197,7 @@ abstract class ResolvedLintVisitor extends RecursiveAstVisitor<void> {
         line: location.lineNumber,
         column: location.columnNumber,
         fix: fix,
+        severity: severity,
       ),
     );
   }
