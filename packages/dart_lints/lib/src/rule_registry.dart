@@ -36,6 +36,7 @@ import 'rules/core/avoid_void_async.dart';
 import 'rules/core/avoid_while_true.dart';
 import 'rules/core/bool_getter_naming.dart';
 import 'rules/core/failure_type_naming.dart';
+import 'rules/core/function_verb_naming.dart';
 import 'rules/core/interface_implementation_naming.dart';
 import 'rules/core/listener_naming.dart';
 import 'rules/core/prefer_positive_condition.dart';
@@ -242,6 +243,20 @@ class RuleRegistry {
       options: <String, OptionKind>{'prefixes': OptionKind.stringList},
       create: (Map<String, Object?> o) =>
           BoolGetterNaming(prefixes: o['prefixes'] as List<String>?),
+    ),
+    RuleDescriptor(
+      name: 'function_verb_naming',
+      bundle: 'core',
+      options: <String, OptionKind>{
+        'extraVerbs': OptionKind.stringList,
+        'prefixes': OptionKind.stringList,
+        'exemptAnnotations': OptionKind.stringList,
+      },
+      create: (Map<String, Object?> o) => FunctionVerbNaming(
+        extraVerbs: o['extraVerbs'] as List<String>?,
+        prefixes: o['prefixes'] as List<String>?,
+        exemptAnnotations: o['exemptAnnotations'] as List<String>?,
+      ),
     ),
     RuleDescriptor(
       name: 'listener_naming',
