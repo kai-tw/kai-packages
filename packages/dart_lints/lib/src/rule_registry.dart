@@ -26,6 +26,7 @@ import 'rules/core/avoid_multi_document_dartdoc.dart';
 import 'rules/core/avoid_production_null_assertion.dart';
 import 'rules/core/avoid_record_types.dart';
 import 'rules/core/avoid_static_only_class.dart';
+import 'rules/core/avoid_static_only_extension.dart';
 import 'rules/core/avoid_then_in_async.dart';
 import 'rules/core/avoid_throwing_generic_exception.dart';
 import 'rules/core/avoid_top_level_identifiers.dart';
@@ -178,6 +179,11 @@ class RuleRegistry {
       options: <String, OptionKind>{'exemptFiles': OptionKind.stringList},
       create: (Map<String, Object?> o) =>
           AvoidStaticOnlyClass(exemptFiles: o['exemptFiles'] as List<String>?),
+    ),
+    RuleDescriptor(
+      name: 'avoid_static_only_extension',
+      bundle: 'core',
+      create: (Map<String, Object?> o) => AvoidStaticOnlyExtension(),
     ),
     RuleDescriptor(
       name: 'avoid_then_in_async',

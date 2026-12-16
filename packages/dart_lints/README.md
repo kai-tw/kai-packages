@@ -57,7 +57,7 @@ pure-Dart library without either inheriting the other's assumptions.
 
 | Bundle | Rules | Looks up |
 |---|---|---|
-| `core` | 28 (one opt-in) | nothing but Dart |
+| `core` | 29 (one opt-in) | nothing but Dart |
 | `flutter` | 8 | Flutter / Material types |
 | `clean_arch` | 7 | a layered directory layout |
 | `bloc` | 6 | `Cubit` / `Bloc` |
