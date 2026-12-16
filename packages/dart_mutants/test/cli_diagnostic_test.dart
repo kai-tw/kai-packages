@@ -49,7 +49,7 @@ int total = 0;
 void work() {}
 ''';
 
-Future<void> _git(Directory dir, List<String> args) async {
+Future<void> _runGit(Directory dir, List<String> args) async {
   final ProcessResult r = await Process.run('git', <String>[
     '-c',
     'user.name=test',
@@ -65,12 +65,12 @@ Future<void> _git(Directory dir, List<String> args) async {
 /// A package whose `lib/work.dart` is [work], and whose one test calls
 /// `work()` and asserts nothing, so every mutant of `work.dart` that runs
 /// survives.
-Future<Directory> _fixture(String work) async {
+Future<Directory> _createFixture(String work) async {
   final Directory dir = Directory.systemTemp.createTempSync('dm_diagnostic_');
   addTearDown(() => dir.deleteSync(recursive: true));
   File(
     p.join(dir.path, 'pubspec.yaml'),
-  ).writeAsStringSync(dartFixturePubspec('fixture'));
+  ).writeAsStringSync(writeDartFixturePubspec('fixture'));
   Directory(p.join(dir.path, 'lib')).createSync();
   Directory(p.join(dir.path, 'test')).createSync();
   File(p.join(dir.path, 'lib', 'sink.dart')).writeAsStringSync(_sink);
@@ -95,13 +95,13 @@ void main() {
   return dir;
 }
 
-/// [_fixture] as a repository whose one commit holds [_emptyWork], then
+/// [_createFixture] as a repository whose one commit holds [_emptyWork], then
 /// `lib/work.dart` changed to [changed], uncommitted.
-Future<Directory> _changedFixture(String changed) async {
-  final Directory dir = await _fixture(_emptyWork);
-  await _git(dir, <String>['init', '-q', '-b', 'main']);
-  await _git(dir, <String>['add', '.']);
-  await _git(dir, <String>['commit', '-q', '-m', 'base']);
+Future<Directory> _createChangedFixture(String changed) async {
+  final Directory dir = await _createFixture(_emptyWork);
+  await _runGit(dir, <String>['init', '-q', '-b', 'main']);
+  await _runGit(dir, <String>['add', '.']);
+  await _runGit(dir, <String>['commit', '-q', '-m', 'base']);
   File(p.join(dir.path, 'lib', 'work.dart')).writeAsStringSync(changed);
   return dir;
 }
@@ -123,7 +123,7 @@ Future<ProcessResult> _review(Directory dir, List<String> extra) => Process.run(
   environment: cliEnvironment,
 );
 
-List<Map<String, Object?>> _comments(Directory dir) =>
+List<Map<String, Object?>> _readComments(Directory dir) =>
     (jsonDecode(File(p.join(dir.path, 'review.json')).readAsStringSync())
             as List<Object?>)
         .cast<Map<String, Object?>>();
@@ -131,7 +131,7 @@ List<Map<String, Object?>> _comments(Directory dir) =>
 /// One real run over [_callAndSurvivor] with `--output`: the CLI's result,
 /// and `lib/work.dart`'s entry of the JSON report it wrote.
 Future<(ProcessResult, Map<String, Object?>)> _runWithJsonFile() async {
-  final Directory dir = await _fixture(_callAndSurvivor);
+  final Directory dir = await _createFixture(_callAndSurvivor);
   final String out = p.join(dir.path, 'mutation.json');
   final ProcessResult result = await Process.run(
     'dart',
@@ -240,7 +240,7 @@ void main() {
     test(
       '[S8] exits 0: only an undetected mutant makes a run exit 1',
       () async {
-        final Directory dir = await _fixture(_callOnly);
+        final Directory dir = await _createFixture(_callOnly);
 
         final ProcessResult result = await Process.run(
           'dart',
@@ -266,7 +266,7 @@ void main() {
     test(
       '[S8] with only diagnostic mutants left, --fail-on-survivors exits 0',
       () async {
-        final Directory dir = await _changedFixture(_callOnly);
+        final Directory dir = await _createChangedFixture(_callOnly);
 
         final ProcessResult result = await _review(dir, const <String>[
           '--fail-on-survivors',
@@ -281,7 +281,7 @@ void main() {
       '[S8] with one undetected mutant beside the diagnostic one, '
       '--fail-on-survivors still exits 1',
       () async {
-        final Directory dir = await _changedFixture(_callAndSurvivor);
+        final Directory dir = await _createChangedFixture(_callAndSurvivor);
 
         final ProcessResult result = await _review(dir, const <String>[
           '--fail-on-survivors',
@@ -296,12 +296,12 @@ void main() {
       '[S9] the review has a comment for the survivor and none for the '
       'diagnostic mutant',
       () async {
-        final Directory dir = await _changedFixture(_callAndSurvivor);
+        final Directory dir = await _createChangedFixture(_callAndSurvivor);
 
         final ProcessResult result = await _review(dir, const <String>[]);
 
         expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
-        final List<Map<String, Object?>> comments = _comments(dir);
+        final List<Map<String, Object?>> comments = _readComments(dir);
         expect(comments.map((Map<String, Object?> c) => c['line']), <int>[7]);
         expect(
           comments.map((Map<String, Object?> c) => '${c['body']}'),
@@ -314,12 +314,12 @@ void main() {
     test(
       '[S9] a change whose only mutant is diagnostic writes an empty review',
       () async {
-        final Directory dir = await _changedFixture(_callOnly);
+        final Directory dir = await _createChangedFixture(_callOnly);
 
         final ProcessResult result = await _review(dir, const <String>[]);
 
         expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
-        expect(_comments(dir), isEmpty);
+        expect(_readComments(dir), isEmpty);
       },
       timeout: const Timeout(Duration(seconds: 120)),
     );

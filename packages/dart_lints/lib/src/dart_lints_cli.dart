@@ -60,8 +60,8 @@ class DartLintsCli {
       return;
     }
 
-    final String? areaArg = _valueOf(args, '--area=');
-    final DartLintsConfig config = _load(_valueOf(args, '--config='));
+    final String? areaArg = _readValue(args, '--area=');
+    final DartLintsConfig config = _load(_readValue(args, '--config='));
     if (areaArg != null && !config.areas.any((Area a) => a.name == areaArg)) {
       stderr.writeln(
         '$name: unknown area "$areaArg" — declared areas are '
@@ -140,7 +140,7 @@ Examples:
   dart run $name lib --skip-analyze
 ''';
 
-  static String? _valueOf(List<String> args, String prefix) => args
+  static String? _readValue(List<String> args, String prefix) => args
       .where((String a) => a.startsWith(prefix))
       .map((String a) => a.substring(prefix.length))
       .firstOrNull;

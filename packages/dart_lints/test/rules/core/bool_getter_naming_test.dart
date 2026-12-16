@@ -9,22 +9,25 @@ void main() {
 
   setUp(() => fixture = NamingFixture());
 
-  Set<String> reported(String source, {List<String>? prefixes}) =>
-      reportedNames(
-        fixture.parsed(BoolGetterNaming(prefixes: prefixes), source),
+  Set<String> collectReported(String source, {List<String>? prefixes}) =>
+      collectReportedNames(
+        fixture.runParsed(BoolGetterNaming(prefixes: prefixes), source),
         source,
       );
 
   group('a boolean getter must be named as a question', () {
     test('[partition] `bool get aborted` is reported', () {
-      expect(reported('class C {\n  bool get aborted => true;\n}'), <String>{
-        'aborted',
-      });
+      expect(
+        collectReported('class C {\n  bool get aborted => true;\n}'),
+        <String>{
+          'aborted',
+        },
+      );
     });
 
     test('[partition] each default prefix satisfies it', () {
       expect(
-        reported(
+        collectReported(
           'class C {\n'
           '  bool get isEmpty => true;\n'
           '  bool get canPop => true;\n'
@@ -38,14 +41,16 @@ void main() {
 
     test('[partition] a `Future<bool>` getter counts as boolean', () {
       expect(
-        reported('class C {\n  Future<bool> get ready async => true;\n}'),
+        collectReported(
+          'class C {\n  Future<bool> get ready async => true;\n}',
+        ),
         <String>{'ready'},
       );
     });
 
     test('[partition] nullable `bool?` and `Future<bool?>` count too', () {
       expect(
-        reported(
+        collectReported(
           'class C {\n'
           '  bool? get known => null;\n'
           '  Future<bool?> get metered async => null;\n'
@@ -57,7 +62,7 @@ void main() {
 
     test('[partition] a private getter is judged after its underscore', () {
       expect(
-        reported(
+        collectReported(
           'class C {\n'
           '  bool get _stopped => true;\n'
           '  bool get _isStopped => true;\n'
@@ -69,7 +74,7 @@ void main() {
 
     test('[partition] top-level, static and extension getters are checked', () {
       expect(
-        reported(
+        collectReported(
           'bool get ready => true;\n'
           'class C {\n  static bool get loaded => true;\n}\n'
           'extension E on int {\n  bool get positive => this > 0;\n}',
@@ -83,7 +88,7 @@ void main() {
       '`cancelled` are not questions',
       () {
         expect(
-          reported(
+          collectReported(
             'class C {\n'
             '  bool get issued => true;\n'
             '  bool get cancelled => true;\n'
@@ -97,14 +102,14 @@ void main() {
     );
 
     test('[error-guessing] a bare prefix is not a question', () {
-      expect(reported('class C {\n  bool get has => true;\n}'), <String>{
+      expect(collectReported('class C {\n  bool get has => true;\n}'), <String>{
         'has',
       });
     });
 
     test('[decision] `prefixes` replaces the default list', () {
       expect(
-        reported(
+        collectReported(
           'class C {\n'
           '  bool get shouldRun => true;\n'
           '  bool get hasRun => true;\n'
@@ -118,21 +123,21 @@ void main() {
 
   group('a getter named as a question must be boolean', () {
     test('[partition] `int get isCount` is reported', () {
-      expect(reported('class C {\n  int get isCount => 1;\n}'), <String>{
+      expect(collectReported('class C {\n  int get isCount => 1;\n}'), <String>{
         'isCount',
       });
     });
 
     test('[partition] `Future<int>` is not boolean', () {
       expect(
-        reported('class C {\n  Future<int> get hasCount async => 1;\n}'),
+        collectReported('class C {\n  Future<int> get hasCount async => 1;\n}'),
         <String>{'hasCount'},
       );
     });
 
     test('[error-guessing] a prefixed `bool` is a different type', () {
       expect(
-        reported(
+        collectReported(
           "import 'other.dart' as o;\n"
           'class C {\n  o.bool get isOther => throw 0;\n}',
         ),
@@ -142,14 +147,18 @@ void main() {
 
     test('[error-guessing] `Future<bool, int>` is not `Future<bool>`', () {
       expect(
-        reported('class C {\n  Future<bool, int> get isOdd => throw 0;\n}'),
+        collectReported(
+          'class C {\n  Future<bool, int> get isOdd => throw 0;\n}',
+        ),
         <String>{'isOdd'},
       );
     });
 
     test('[error-guessing] `Future<List<bool>>` is not boolean', () {
       expect(
-        reported('class C {\n  Future<List<bool>> get isAll => throw 0;\n}'),
+        collectReported(
+          'class C {\n  Future<List<bool>> get isAll => throw 0;\n}',
+        ),
         <String>{'isAll'},
       );
     });
@@ -157,24 +166,29 @@ void main() {
 
   group('a method named as a question with no parameters is reported', () {
     test('[partition] `bool isReady()` should be a getter', () {
-      expect(reported('class C {\n  bool isReady() => true;\n}'), <String>{
-        'isReady',
-      });
+      expect(
+        collectReported('class C {\n  bool isReady() => true;\n}'),
+        <String>{
+          'isReady',
+        },
+      );
     });
 
     test('[partition] an abstract `Future<bool> isAvailable()` too', () {
       expect(
-        reported('abstract class C {\n  Future<bool> isAvailable();\n}'),
+        collectReported('abstract class C {\n  Future<bool> isAvailable();\n}'),
         <String>{'isAvailable'},
       );
     });
 
     test('[partition] a top-level function too', () {
-      expect(reported('bool _hasFlutter() => true;'), <String>{'_hasFlutter'});
+      expect(collectReported('bool _hasFlutter() => true;'), <String>{
+        '_hasFlutter',
+      });
     });
 
     test('[partition] even without a return type', () {
-      expect(reported('class C {\n  canRun() => true;\n}'), <String>{
+      expect(collectReported('class C {\n  canRun() => true;\n}'), <String>{
         'canRun',
       });
     });
@@ -183,7 +197,7 @@ void main() {
   group('left alone', () {
     test('[decision] a method with parameters cannot be a getter', () {
       expect(
-        reported(
+        collectReported(
           'class C {\n'
           '  bool isAtLeast(int other) => true;\n'
           '  bool hasAny({int? count}) => true;\n'
@@ -194,16 +208,22 @@ void main() {
     });
 
     test('[decision] a generic method cannot be a getter', () {
-      expect(reported('class C {\n  bool isA<T>() => this is T;\n}'), isEmpty);
+      expect(
+        collectReported('class C {\n  bool isA<T>() => this is T;\n}'),
+        isEmpty,
+      );
     });
 
     test('[decision] a method not named as a question', () {
-      expect(reported('class C {\n  bool validate() => true;\n}'), isEmpty);
+      expect(
+        collectReported('class C {\n  bool validate() => true;\n}'),
+        isEmpty,
+      );
     });
 
     test('[decision] fields, whatever their names', () {
       expect(
-        reported(
+        collectReported(
           'class C {\n'
           '  final bool enabled = true;\n'
           '  final int isCount = 1;\n'
@@ -215,14 +235,16 @@ void main() {
 
     test('[decision] a local function cannot be a getter', () {
       expect(
-        reported('void f() {\n  bool isReady() => true;\n  isReady();\n}'),
+        collectReported(
+          'void f() {\n  bool isReady() => true;\n  isReady();\n}',
+        ),
         isEmpty,
       );
     });
 
     test('[decision] an `@override` takes its name from elsewhere', () {
       expect(
-        reported(
+        collectReported(
           'class C {\n'
           '  @override\n'
           '  bool get wantKeepAlive => true;\n'
@@ -236,7 +258,7 @@ void main() {
 
     test('[decision] a getter without a return type is not classified', () {
       expect(
-        reported(
+        collectReported(
           'class C {\n'
           '  get ready => true;\n'
           '  get isCount => 1;\n'
@@ -248,7 +270,7 @@ void main() {
 
     test('[decision] setters and operators', () {
       expect(
-        reported(
+        collectReported(
           'class C {\n'
           '  set enabled(bool value) {}\n'
           '  set isOn(int value) {}\n'
@@ -262,7 +284,7 @@ void main() {
 
   test('[boundary] the report points at the declared name', () {
     const String source = 'class C {\n  bool get aborted => true;\n}';
-    final List<LintViolation> violations = fixture.parsed(
+    final List<LintViolation> violations = fixture.runParsed(
       BoolGetterNaming(),
       source,
     );

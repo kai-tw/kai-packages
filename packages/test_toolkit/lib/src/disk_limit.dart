@@ -56,7 +56,7 @@ class DiskLimit {
   /// Where `df` can't be run or read, as on Windows, it says so on stderr and
   /// doesn't watch.
   Future<void> start() async {
-    final int? startFree = freeBytes(path);
+    final int? startFree = measureFreeBytes(path);
     if (startFree == null) {
       stderr.writeln(
         'test_toolkit: could not read the free disk space with `df`, so there '
@@ -71,9 +71,13 @@ class DiskLimit {
     );
   }
 
+  /// Deprecated: use [measureFreeBytes].
+  @Deprecated('Use measureFreeBytes.')
+  static int? freeBytes(String path) => measureFreeBytes(path);
+
   /// The free space on the disk that holds [path], in bytes, or `null` when
   /// `df` can't be run or read.
-  static int? freeBytes(String path) {
+  static int? measureFreeBytes(String path) {
     try {
       final ProcessResult result = Process.runSync('df', <String>[
         '-Pk',
@@ -106,7 +110,7 @@ class DiskLimit {
   static void _watch(_WatchSettings settings) {
     bool killing = false;
     Timer.periodic(settings.interval, (_) async {
-      final int? free = freeBytes(settings.path);
+      final int? free = measureFreeBytes(settings.path);
       if (killing || free == null) {
         return;
       }
@@ -116,8 +120,8 @@ class DiskLimit {
       }
       killing = true;
       stderr.writeln(
-        'test_toolkit: the disk has lost ${_gb(lost)} GB of free space since '
-        'this test process started, over its ${_gb(settings.maxWrittenBytes)} '
+        'test_toolkit: the disk has lost ${_formatGb(lost)} GB of free space since '
+        'this test process started, over its ${_formatGb(settings.maxWrittenBytes)} '
         'GB limit; killing it. Look for a file the test keeps writing, such '
         'as a log. The limit is set by prepareTestProcess() in '
         'flutter_test_config.dart.',
@@ -130,7 +134,7 @@ class DiskLimit {
     });
   }
 
-  static String _gb(int bytes) =>
+  static String _formatGb(int bytes) =>
       (bytes / (1024 * 1024 * 1024)).toStringAsFixed(1);
 }
 

@@ -53,7 +53,7 @@ class LoggerAdapter extends LogDataSource {
   final Logger _infoLogger;
 
   @override
-  Future<void> debug(
+  Future<void> logDebug(
     String message, {
     Object? error,
     StackTrace? stackTrace,
@@ -67,12 +67,12 @@ class LoggerAdapter extends LogDataSource {
   }
 
   @override
-  Future<void> info(String message) async {
+  Future<void> logInfo(String message) async {
     return _infoLogger.i(message);
   }
 
   @override
-  Future<void> warning(
+  Future<void> logWarning(
     String message, {
     Object? error,
     StackTrace? stackTrace,
@@ -81,7 +81,7 @@ class LoggerAdapter extends LogDataSource {
   }
 
   @override
-  Future<void> error(
+  Future<void> logError(
     String message, {
     Object? error,
     StackTrace? stackTrace,
@@ -90,7 +90,7 @@ class LoggerAdapter extends LogDataSource {
   }
 
   @override
-  Future<void> fatal(
+  Future<void> logFatal(
     String message, {
     Object? error,
     StackTrace? stackTrace,
@@ -99,7 +99,7 @@ class LoggerAdapter extends LogDataSource {
   }
 
   @override
-  Future<void> event(String name, {Map<String, Object>? parameters}) async {
+  Future<void> logEvent(String name, {Map<String, Object>? parameters}) async {
     return _logger.i('Event: $name\n$parameters');
   }
 }

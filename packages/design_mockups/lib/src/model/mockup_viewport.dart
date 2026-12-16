@@ -29,8 +29,12 @@ class MockupViewport {
   /// the case that does, where 2.0 produces a file nobody wants to open.
   final double? devicePixelRatio;
 
+  /// Deprecated: use [computePixelSizeAt].
+  @Deprecated('Use computePixelSizeAt.')
+  Size pixelSizeAt(double dpr) => computePixelSizeAt(dpr);
+
   /// Output PNG dimensions at [dpr].
-  Size pixelSizeAt(double dpr) =>
+  Size computePixelSizeAt(double dpr) =>
       Size(logicalSize.width * dpr, logicalSize.height * dpr);
 }
 

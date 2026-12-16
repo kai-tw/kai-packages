@@ -5,7 +5,7 @@ import 'package:dart_lints/src/rules/core/public_class_names_its_file.dart';
 import 'package:test/test.dart';
 
 /// Parses [source] syntactically and runs the rule's visitor over it.
-List<LintViolation> _lint(
+List<LintViolation> _runLint(
   String source, {
   String path = 'lib/foo.dart',
   List<String> acronyms = const <String>[],
@@ -29,12 +29,12 @@ List<LintViolation> _lint(
 void main() {
   group('the file is named by its one public class', () {
     test('[partition] the name matches', () {
-      expect(_lint('class Foo {}'), isEmpty);
+      expect(_runLint('class Foo {}'), isEmpty);
     });
 
     test('[boundary] multi-word names snake-case at every word', () {
       expect(
-        _lint(
+        _runLint(
           'class ArchiveSearchUseCase {}',
           path: 'lib/archive_search_use_case.dart',
         ),
@@ -46,7 +46,7 @@ void main() {
       '[boundary] a run of capitals is one word until a lower case follows',
       () {
         expect(
-          _lint(
+          _runLint(
             'class HTTPClientRepository {}',
             path: 'lib/http_client_repository.dart',
           ),
@@ -56,7 +56,7 @@ void main() {
     );
 
     test('[partition] no class answers to the filename', () {
-      final List<LintViolation> found = _lint(
+      final List<LintViolation> found = _runLint(
         'class Bar {}',
         path: 'lib/foo.dart',
       );
@@ -69,7 +69,7 @@ void main() {
       'correct at every call site, visible only against the filename',
       () {
         expect(
-          _lint(
+          _runLint(
             'class UploaderQueueItemIcon {}',
             path: 'lib/upload_queue_item_icon.dart',
           ),
@@ -81,7 +81,7 @@ void main() {
 
   group('a second public class needs an owner', () {
     test('[partition] unrelated second class reports', () {
-      final List<LintViolation> found = _lint(
+      final List<LintViolation> found = _runLint(
         'class Foo {}\nclass Helper {}',
         path: 'lib/foo.dart',
       );
@@ -91,7 +91,7 @@ void main() {
 
     test('[partition] a name-prefixed companion is part of the contract', () {
       expect(
-        _lint(
+        _runLint(
           'class ArchiveSearchUseCase {}\nclass ArchiveSearchUseCaseParam {}',
           path: 'lib/archive_search_use_case.dart',
         ),
@@ -103,7 +103,7 @@ void main() {
       '[boundary] a sealed variant — the language requires same-library',
       () {
         expect(
-          _lint(
+          _runLint(
             'sealed class Shape {}\nclass RoundedShape extends Shape {}',
             path: 'lib/shape.dart',
           ),
@@ -117,7 +117,7 @@ void main() {
       'Dart forbids splitting, so reporting it would name an impossible fix',
       () {
         expect(
-          _lint('''
+          _runLint('''
 sealed class AppNotificationEvent {}
 sealed class DataImportNotificationEvent extends AppNotificationEvent {}
 final class DataImportSucceededNotificationEvent
@@ -132,7 +132,7 @@ final class DataImportSucceededNotificationEvent
       '[boundary] an unrelated class in that same file is still reported — '
       'the transitive walk widens the exemption, it does not disable it',
       () {
-        final List<LintViolation> found = _lint('''
+        final List<LintViolation> found = _runLint('''
 sealed class AppNotificationEvent {}
 sealed class DataImportNotificationEvent extends AppNotificationEvent {}
 final class QuotaNoticeTarget extends Equatable {}
@@ -144,7 +144,7 @@ final class QuotaNoticeTarget extends Equatable {}
 
     test('[boundary] a supertype cycle terminates instead of hanging', () {
       expect(
-        _lint(
+        _runLint(
           'class Foo {}\nclass A extends B {}\nclass B extends A {}',
           path: 'lib/foo.dart',
         ),
@@ -154,7 +154,7 @@ final class QuotaNoticeTarget extends Equatable {}
 
     test('[partition] implements and with count as subtyping too', () {
       expect(
-        _lint(
+        _runLint(
           'class Foo {}\nclass A implements Foo {}\nclass B with Foo {}',
           path: 'lib/foo.dart',
         ),
@@ -165,7 +165,7 @@ final class QuotaNoticeTarget extends Equatable {}
     test(
       '[partition] a private class is unreachable, so it is not a sibling',
       () {
-        expect(_lint('class Foo {}\nclass _Helper {}'), isEmpty);
+        expect(_runLint('class Foo {}\nclass _Helper {}'), isEmpty);
       },
     );
 
@@ -173,7 +173,7 @@ final class QuotaNoticeTarget extends Equatable {}
       '[boundary] each unowned extra reports once, not once for the file',
       () {
         expect(
-          _lint(
+          _runLint(
             'class Foo {}\nclass A {}\nclass B {}',
             path: 'lib/foo.dart',
           ),
@@ -186,7 +186,7 @@ final class QuotaNoticeTarget extends Equatable {}
   group('acronyms are a house spelling, applied consistently', () {
     test('[partition] without the allowlist, WebView splits', () {
       expect(
-        _lint(
+        _runLint(
           'class HelpCenterWebView {}',
           path: 'lib/help_center_webview.dart',
         ),
@@ -196,7 +196,7 @@ final class QuotaNoticeTarget extends Equatable {}
 
     test('[partition] with it, the compressed filename is the correct one', () {
       expect(
-        _lint(
+        _runLint(
           'class HelpCenterWebView {}',
           path: 'lib/help_center_webview.dart',
           acronyms: <String>['WebView'],
@@ -207,7 +207,7 @@ final class QuotaNoticeTarget extends Equatable {}
 
     test('[boundary] the allowlist does not leak into unrelated names', () {
       expect(
-        _lint(
+        _runLint(
           'class HelpCenterWebView {}',
           path: 'lib/help_center_web_view.dart',
           acronyms: <String>['WebView'],
@@ -220,7 +220,7 @@ final class QuotaNoticeTarget extends Equatable {}
   group('a family file names one family', () {
     test('[partition] an in-file root plus its subtypes', () {
       expect(
-        _lint(
+        _runLint(
           '''
 abstract class CatalogException extends AppException {}
 class CatalogEntryNotFoundException extends CatalogException {}
@@ -235,7 +235,7 @@ class CatalogLockedException extends CatalogException {}
 
     test('[partition] siblings sharing one imported base, no root here', () {
       expect(
-        _lint(
+        _runLint(
           '''
 class ReportShareException extends AppException {}
 class ReportExportException extends AppException {}
@@ -248,7 +248,7 @@ class ReportExportException extends AppException {}
     });
 
     test('[boundary] two unrelated families in one file still report', () {
-      final List<LintViolation> found = _lint(
+      final List<LintViolation> found = _runLint(
         '''
 class ReportShareException extends AppException {}
 class WidgetGoneException extends FlutterError {}
@@ -264,7 +264,7 @@ class WidgetGoneException extends FlutterError {}
       '[boundary] the suffix is opt-in — unconfigured, it is a normal file',
       () {
         expect(
-          _lint(
+          _runLint(
             'class ReportShareException extends AppException {}',
             path: 'lib/report_exceptions.dart',
           ),
@@ -277,7 +277,7 @@ class WidgetGoneException extends FlutterError {}
   group('a `.design.dart` marker names the class beneath it', () {
     test('[partition] the class beneath the marker matches', () {
       expect(
-        _lint('class WelcomeView {}', path: 'lib/welcome_view.design.dart'),
+        _runLint('class WelcomeView {}', path: 'lib/welcome_view.design.dart'),
         isEmpty,
       );
     });
@@ -286,7 +286,7 @@ class WidgetGoneException extends FlutterError {}
       '[boundary] a stale class left behind by a rename still reports — '
       'the marker adjusts the basename, it does not exempt the file',
       () {
-        final List<LintViolation> found = _lint(
+        final List<LintViolation> found = _runLint(
           'class OnboardingWelcomeStep {}',
           path: 'lib/welcome_view.design.dart',
         );
@@ -296,7 +296,7 @@ class WidgetGoneException extends FlutterError {}
     );
 
     test('[boundary] an unrelated second class in it still reports', () {
-      final List<LintViolation> found = _lint(
+      final List<LintViolation> found = _runLint(
         'class WelcomeView {}\nclass Helper {}',
         path: 'lib/welcome_view.design.dart',
       );
@@ -308,19 +308,25 @@ class WidgetGoneException extends FlutterError {}
   group('files the rule has no claim on', () {
     test('[partition] a part-of fragment is addressed by its library', () {
       expect(
-        _lint("part of 'bar.dart';\nclass Anything {}", path: 'lib/foo.dart'),
+        _runLint(
+          "part of 'bar.dart';\nclass Anything {}",
+          path: 'lib/foo.dart',
+        ),
         isEmpty,
       );
     });
 
     test('[partition] generated output re-emits its own name', () {
-      expect(_lint('class Anything {}', path: 'lib/foo.g.dart'), isEmpty);
-      expect(_lint('class Anything {}', path: 'lib/foo.freezed.dart'), isEmpty);
+      expect(_runLint('class Anything {}', path: 'lib/foo.g.dart'), isEmpty);
+      expect(
+        _runLint('class Anything {}', path: 'lib/foo.freezed.dart'),
+        isEmpty,
+      );
     });
 
     test('[partition] an explicitly exempt file', () {
       expect(
-        _lint(
+        _runLint(
           'class DefaultFirebaseOptions {}',
           path: 'lib/firebase_options.dart',
           exemptFiles: <String>['firebase_options.dart'],
@@ -333,7 +339,7 @@ class WidgetGoneException extends FlutterError {}
       '[boundary] no public class at all — enums and typedefs are out of scope',
       () {
         expect(
-          _lint('enum Color { red }\ntypedef Cb = void Function();'),
+          _runLint('enum Color { red }\ntypedef Cb = void Function();'),
           isEmpty,
         );
       },

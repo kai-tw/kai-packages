@@ -5,7 +5,7 @@ description: >-
   comparisons) and whether a line's effect is asserted at all (statement
   deletion, condition negation), by walking the same analyzer AST dart_lints
   already does rather than pattern-matching source text.
-version: 0.17.0
+version: 0.18.0
 repository: https://github.com/kai-tw/kai-packages/tree/main/packages/dart_mutants
 publish_to: none
 
@@ -34,7 +34,7 @@ dependencies:
     git:
       url: https://github.com/kai-tw/kai-packages
       path: packages/test_toolkit
-      ref: test_toolkit-v0.1.0
+      ref: test_toolkit-v0.3.0
 
 dev_dependencies:
   lints: ^6.1.0

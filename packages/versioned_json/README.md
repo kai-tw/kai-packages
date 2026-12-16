@@ -196,7 +196,7 @@ final PlantValues merged = plantFieldwise.take(
   into: mine,
   from: theirs,
 );
-final Set<PlantField> edited = plantFieldwise.changed(before, after);
+final Set<PlantField> edited = plantFieldwise.findChangedFields(before, after);
 ```
 
 `nonValueFields` names fields the values JSON doesn't carry — a set merged
@@ -216,9 +216,9 @@ checks. Each returns a list of mismatches, so it works with any test framework:
 ```dart
 import 'package:versioned_json/testing.dart';
 
-expect(plantFieldwise.keyMismatches(fullySetPlant), isEmpty);
+expect(plantFieldwise.findKeyMismatches(fullySetPlant), isEmpty);
 expect(plantFieldwise.roundTripMismatches(sampleJson), isEmpty);
-expect(plantFieldwise.equivalenceMismatches(atUtc, sameInstantLocal), isEmpty);
+expect(plantFieldwise.findEquivalenceMismatches(atUtc, sameInstantLocal), isEmpty);
 ```
 
 `keyMismatches` fails when a new enum member has no key in `toJson`.

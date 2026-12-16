@@ -26,7 +26,7 @@ class SwitchedStats {
   /// Each lane's copy of the package, in bytes, measured as the run ends.
   List<int> workerDiskBytes = <int>[];
 
-  void aloneFor(String reason) =>
+  void countAlone(String reason) =>
       aloneReasons[reason] = (aloneReasons[reason] ?? 0) + 1;
 
   Map<String, Object?> toJson() => <String, Object?>{

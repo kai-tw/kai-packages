@@ -8,7 +8,7 @@ import 'package:dart_mutants/src/runner/run_journal.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
-Mutant _mutant(int offset) => Mutant(
+Mutant _makeMutant(int offset) => Mutant(
   filePath: 'lib/a.dart',
   offset: offset,
   length: 1,
@@ -38,14 +38,14 @@ void main() {
   test('[partition] a result recorded in one run is recalled in the next', () {
     RunJournal.open(path, header).record(
       MutantResult(
-        mutant: _mutant(3),
+        mutant: _makeMutant(3),
         verdict: MutantVerdict.undetected,
         uncovered: true,
       ),
     );
 
     final RunJournal again = RunJournal.open(path, header);
-    final MutantResult? r = again.recall(_mutant(3));
+    final MutantResult? r = again.recall(_makeMutant(3));
 
     expect(again.discarded, isNull);
     expect(again.recordedCount, 1);
@@ -55,10 +55,10 @@ void main() {
 
   test('[partition] a mutant with no recorded result is not recalled', () {
     RunJournal.open(path, header).record(
-      MutantResult(mutant: _mutant(3), verdict: MutantVerdict.detected),
+      MutantResult(mutant: _makeMutant(3), verdict: MutantVerdict.detected),
     );
 
-    expect(RunJournal.open(path, header).recall(_mutant(4)), isNull);
+    expect(RunJournal.open(path, header).recall(_makeMutant(4)), isNull);
   });
 
   test(
@@ -67,13 +67,13 @@ void main() {
     () {
       RunJournal.open(path, header).record(
         MutantResult(
-          mutant: _mutant(3),
+          mutant: _makeMutant(3),
           verdict: MutantVerdict.timeout,
           timeout: const Duration(seconds: 30),
         ),
       );
 
-      expect(RunJournal.open(path, header).recall(_mutant(3)), isNull);
+      expect(RunJournal.open(path, header).recall(_makeMutant(3)), isNull);
     },
   );
 
@@ -82,7 +82,7 @@ void main() {
     'field that changed',
     () {
       RunJournal.open(path, header).record(
-        MutantResult(mutant: _mutant(3), verdict: MutantVerdict.detected),
+        MutantResult(mutant: _makeMutant(3), verdict: MutantVerdict.detected),
       );
 
       final RunJournal changed = RunJournal.open(path, <String, Object?>{
@@ -91,7 +91,7 @@ void main() {
       });
 
       expect(changed.discarded, contains('fingerprint'));
-      expect(changed.recall(_mutant(3)), isNull);
+      expect(changed.recall(_makeMutant(3)), isNull);
       expect(File(path).readAsLinesSync(), hasLength(1));
     },
   );
@@ -102,18 +102,18 @@ void main() {
     () {
       RunJournal.open(path, header)
         ..record(
-          MutantResult(mutant: _mutant(3), verdict: MutantVerdict.detected),
+          MutantResult(mutant: _makeMutant(3), verdict: MutantVerdict.detected),
         )
         ..record(
-          MutantResult(mutant: _mutant(5), verdict: MutantVerdict.invalid),
+          MutantResult(mutant: _makeMutant(5), verdict: MutantVerdict.invalid),
         );
       File(path).writeAsStringSync('{"mutant": "[', mode: FileMode.append);
 
       final RunJournal again = RunJournal.open(path, header);
 
       expect(again.discarded, isNull);
-      expect(again.recall(_mutant(3))?.verdict, MutantVerdict.detected);
-      expect(again.recall(_mutant(5))?.verdict, MutantVerdict.invalid);
+      expect(again.recall(_makeMutant(3))?.verdict, MutantVerdict.detected);
+      expect(again.recall(_makeMutant(5))?.verdict, MutantVerdict.invalid);
     },
   );
 
@@ -143,7 +143,7 @@ void main() {
     'opening',
     () {
       RunJournal.open(path, header).record(
-        MutantResult(mutant: _mutant(3), verdict: MutantVerdict.detected),
+        MutantResult(mutant: _makeMutant(3), verdict: MutantVerdict.detected),
       );
       File(path).writeAsStringSync(
         '{"coverage":{"tests":["test/a_test.dart"],"files":{}}}\n',
@@ -154,7 +154,7 @@ void main() {
 
       expect(again.discarded, isNull);
       expect(again.recordedCount, 1);
-      expect(again.recall(_mutant(3))?.verdict, MutantVerdict.detected);
+      expect(again.recall(_makeMutant(3))?.verdict, MutantVerdict.detected);
     },
   );
 
@@ -163,7 +163,7 @@ void main() {
     'verdict of its own, is started over',
     () {
       RunJournal.open(path, <String, Object?>{'format': 4, ...header}).record(
-        MutantResult(mutant: _mutant(3), verdict: MutantVerdict.undetected),
+        MutantResult(mutant: _makeMutant(3), verdict: MutantVerdict.undetected),
       );
 
       final RunJournal opened = RunJournal.open(path, <String, Object?>{
@@ -173,7 +173,7 @@ void main() {
 
       expect(RunJournal.format, 5);
       expect(opened.discarded, 'it was recorded with a different format');
-      expect(opened.recall(_mutant(3)), isNull);
+      expect(opened.recall(_makeMutant(3)), isNull);
     },
   );
 
@@ -186,7 +186,7 @@ void main() {
         'dartMutantsVersion': '0.5.0',
         ...header,
       }).record(
-        MutantResult(mutant: _mutant(3), verdict: MutantVerdict.detected),
+        MutantResult(mutant: _makeMutant(3), verdict: MutantVerdict.detected),
       );
 
       final RunJournal opened = RunJournal.open(path, <String, Object?>{
@@ -196,7 +196,7 @@ void main() {
 
       expect(RunJournal.format, greaterThan(1));
       expect(opened.discarded, 'it was recorded with a different format');
-      expect(opened.recall(_mutant(3)), isNull);
+      expect(opened.recall(_makeMutant(3)), isNull);
     },
   );
 
@@ -229,30 +229,31 @@ void main() {
       File(p.join(pkg.path, 'test', 'a_test.dart')).writeAsStringSync('//\n');
     });
 
-    String fingerprint() => RunJournal.fingerprint(pkg.path, const <String>[]);
+    String computeFingerprint() =>
+        RunJournal.computeFingerprint(pkg.path, const <String>[]);
 
     test('[state] is the same for the same content', () {
-      expect(fingerprint(), fingerprint());
+      expect(computeFingerprint(), computeFingerprint());
     });
 
     test('[partition] changes when a test changes', () {
-      final String before = fingerprint();
+      final String before = computeFingerprint();
       File(p.join(pkg.path, 'test', 'a_test.dart')).writeAsStringSync('//x\n');
-      expect(fingerprint(), isNot(before));
+      expect(computeFingerprint(), isNot(before));
     });
 
     test('[partition] changes when a file is renamed, content unchanged', () {
-      final String before = fingerprint();
+      final String before = computeFingerprint();
       File(
         p.join(pkg.path, 'lib', 'a.dart'),
       ).renameSync(p.join(pkg.path, 'lib', 'b.dart'));
-      expect(fingerprint(), isNot(before));
+      expect(computeFingerprint(), isNot(before));
     });
 
     test('[partition] does not see a file outside lib/ and test/', () {
-      final String before = fingerprint();
+      final String before = computeFingerprint();
       File(p.join(pkg.path, 'README.md')).writeAsStringSync('changed\n');
-      expect(fingerprint(), before);
+      expect(computeFingerprint(), before);
     });
   });
 }

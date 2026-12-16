@@ -144,7 +144,7 @@ class HttpDateTimeSource implements TimeSource {
   /// -1 rather than null so the range checks in [_isPlausibleDate] and
   /// [_isPlausibleTime] are the single place a malformed field is rejected —
   /// every out-of-range value, however it got that way, fails there.
-  static int _int(String? raw) => int.tryParse((raw ?? '').trim()) ?? -1;
+  static int _parseInt(String? raw) => int.tryParse((raw ?? '').trim()) ?? -1;
 
   static DateTime? _parseImfFixdate(String input) {
     final RegExpMatch? match = _imfFixdate.firstMatch(input);
@@ -152,12 +152,12 @@ class HttpDateTimeSource implements TimeSource {
       return null;
     }
     return _build(
-      year: _int(match.group(3)),
+      year: _parseInt(match.group(3)),
       month: match.group(2) ?? '',
-      day: _int(match.group(1)),
-      hour: _int(match.group(4)),
-      minute: _int(match.group(5)),
-      second: _int(match.group(6)),
+      day: _parseInt(match.group(1)),
+      hour: _parseInt(match.group(4)),
+      minute: _parseInt(match.group(5)),
+      second: _parseInt(match.group(6)),
     );
   }
 
@@ -166,17 +166,17 @@ class HttpDateTimeSource implements TimeSource {
     if (match == null) {
       return null;
     }
-    final int shortYear = _int(match.group(3));
+    final int shortYear = _parseInt(match.group(3));
     if (shortYear < 0) {
       return null;
     }
     return _build(
       year: shortYear >= 70 ? 1900 + shortYear : 2000 + shortYear,
       month: match.group(2) ?? '',
-      day: _int(match.group(1)),
-      hour: _int(match.group(4)),
-      minute: _int(match.group(5)),
-      second: _int(match.group(6)),
+      day: _parseInt(match.group(1)),
+      hour: _parseInt(match.group(4)),
+      minute: _parseInt(match.group(5)),
+      second: _parseInt(match.group(6)),
     );
   }
 
@@ -186,12 +186,12 @@ class HttpDateTimeSource implements TimeSource {
       return null;
     }
     return _build(
-      year: _int(match.group(6)),
+      year: _parseInt(match.group(6)),
       month: match.group(1) ?? '',
-      day: _int(match.group(2)),
-      hour: _int(match.group(3)),
-      minute: _int(match.group(4)),
-      second: _int(match.group(5)),
+      day: _parseInt(match.group(2)),
+      hour: _parseInt(match.group(3)),
+      minute: _parseInt(match.group(4)),
+      second: _parseInt(match.group(5)),
     );
   }
 

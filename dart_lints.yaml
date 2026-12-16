@@ -80,6 +80,20 @@ areas:
       - avoid_catching_base_exception
       # Off until test_toolkit is released; see the test area below.
       - require_test_process_setup
+  # Declared before `production` below, for the same first-match reason.
+  #
+  # ONE file, and it must stay one file. LogSystem's public `info`, `warning`,
+  # `error`, `fatal`, `event` and `init` keep the shape every logger has —
+  # `log.info(...)` — and every consuming app calls them, so
+  # function_verb_naming's premise (a noun name hides a call) doesn't hold for
+  # this facade. The interfaces behind it are named `logInfo` and the like.
+  # No other rule is disabled here, so this area has no other differences
+  # from `production`.
+  log_system_facade:
+    paths:
+      - "packages/log_system/lib/src/log_system.dart"
+    disable:
+      - function_verb_naming
   production:
     paths:
       - "packages/*/lib/**"
@@ -106,6 +120,11 @@ areas:
       - require_test_process_setup
 
 options:
+  function_verb_naming:
+    # A public name renamed to a verb keeps its old name for a release as a
+    # @Deprecated forwarder, so consuming apps keep compiling. The old name
+    # is the one being retired, not one to fix.
+    exemptAnnotations: [Deprecated]
   avoid_high_cyclomatic_complexity:
     # Kai's call, made 2026-08-30. 21 existing functions currently exceed
     # this — that's deliberate, not an oversight: the point of landing the

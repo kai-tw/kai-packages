@@ -15,9 +15,13 @@ class MemoryProbe {
   final CommandOutput _run;
   final Future<String?> Function() _readMeminfo;
 
+  /// Deprecated: use [readTotalBytes].
+  @Deprecated('Use readTotalBytes.')
+  Future<int?> totalBytes() => readTotalBytes();
+
   /// The machine's installed memory in bytes, or `null` where it cannot be
   /// read.
-  Future<int?> totalBytes() async {
+  Future<int?> readTotalBytes() async {
     if (Platform.isMacOS) {
       final String? out = await _run('sysctl', <String>['-n', 'hw.memsize']);
       return out == null ? null : int.tryParse(out.trim());
@@ -28,9 +32,13 @@ class MemoryProbe {
     return null;
   }
 
+  /// Deprecated: use [readAvailableBytes].
+  @Deprecated('Use readAvailableBytes.')
+  Future<int?> availableBytes() => readAvailableBytes();
+
   /// The bytes a new process could use without pushing the machine into
   /// swap, or `null` where they cannot be read.
-  Future<int?> availableBytes() async {
+  Future<int?> readAvailableBytes() async {
     if (Platform.isMacOS) {
       return parseVmStat(await _run('vm_stat', const <String>[]) ?? '');
     }

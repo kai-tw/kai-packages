@@ -152,7 +152,7 @@ void main() {
             p.join(root.path, 'dart_test.yaml'),
           ).writeAsStringSync(c.value.$2);
         }
-        expect(configRefusal(parse('dart', c.value.$1)!), c.value.$3);
+        expect(checkConfig(parse('dart', c.value.$1)!), c.value.$3);
       });
     }
   });
@@ -200,7 +200,7 @@ void main() {
             'test',
             '--no-pub',
             'test',
-          ])!.withTestFiles(
+          ])!.restrictToTestFiles(
             <String>['test/a_test.dart'],
             extra: <String>['--coverage'],
           );

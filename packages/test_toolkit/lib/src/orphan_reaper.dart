@@ -34,14 +34,14 @@ class OrphanReaper {
   /// Kills every stray test process this user owns, and returns them.
   /// With [dryRun], only returns them.
   Future<List<ProcessRow>> reap({bool dryRun = false}) async {
-    final List<ProcessRow> suspects = _strays(_readTable());
+    final List<ProcessRow> suspects = _findStrays(_readTable());
     if (suspects.isEmpty) {
       return suspects;
     }
     await Future<void>.delayed(confirmDelay);
     final ProcessTable now = _readTable();
     final List<ProcessRow> confirmed = <ProcessRow>[
-      for (final ProcessRow row in now.stillRunning(suspects))
+      for (final ProcessRow row in now.filterStillRunning(suspects))
         if (row.ppid == 1) row,
     ];
     if (!dryRun) {
@@ -50,7 +50,7 @@ class OrphanReaper {
     return confirmed;
   }
 
-  List<ProcessRow> _strays(ProcessTable table) {
+  List<ProcessRow> _findStrays(ProcessTable table) {
     final int? uid = table.find(pid)?.uid;
     if (uid == null) {
       return <ProcessRow>[];

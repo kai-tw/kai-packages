@@ -7,7 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 /// A mutant replacing the [occurrence]th [original] in [source].
-Mutant _mutant(
+Mutant _makeMutant(
   String source,
   String original,
   String replacement, {
@@ -62,7 +62,7 @@ void main() {
 void main() {
   test('[partition] an expression mutant becomes a conditional on its id', () {
     final SwitchedFile file = switchMutants(_program, <int, Mutant>{
-      3: _mutant(_program, '>', '>='),
+      3: _makeMutant(_program, '>', '>='),
     });
     expect(file.switched, <int>{3});
     expect(file.source, contains('(_dmOn(3) ? (a >= b) : (a > b))'));
@@ -72,7 +72,7 @@ void main() {
 
   test('[partition] a statement mutant becomes an if on its id', () {
     final SwitchedFile file = switchMutants(_program, <int, Mutant>{
-      7: _mutant(_program, 'log(a);', ';'),
+      7: _makeMutant(_program, 'log(a);', ';'),
     });
     expect(file.source, contains('if (_dmOn(7)) { ; } else { log(a); }'));
     _expectParses(file.source);
@@ -83,11 +83,11 @@ void main() {
     'switched inside its unmodified branch',
     () {
       final SwitchedFile file = switchMutants(_program, <int, Mutant>{
-        1: _mutant(_program, '>', '<'),
-        2: _mutant(_program, '>', '>='),
-        3: _mutant(_program, 'a > b', 'true'),
-        4: _mutant(_program, 'log(a);', ';'),
-        5: _mutant(_program, 'log(a)', 'log(b)'),
+        1: _makeMutant(_program, '>', '<'),
+        2: _makeMutant(_program, '>', '>='),
+        3: _makeMutant(_program, 'a > b', 'true'),
+        4: _makeMutant(_program, 'log(a);', ';'),
+        5: _makeMutant(_program, 'log(a)', 'log(b)'),
       });
       expect(file.switched, <int>{1, 2, 3, 4, 5});
       expect(
@@ -116,7 +116,7 @@ void main() {
 bool f(String? s) => s != null && s.isEmpty;
 ''';
       final SwitchedFile file = switchMutants(source, <int, Mutant>{
-        0: _mutant(source, '!=', '=='),
+        0: _makeMutant(source, '!=', '=='),
       });
       expect(
         file.source,
@@ -143,9 +143,9 @@ void f() {
 }
 ''';
     final SwitchedFile file = switchMutants(source, <int, Mutant>{
-      0: _mutant(source, '+', '-'),
-      1: _mutant(source, '-', '+'),
-      2: _mutant(source, 'final int y = 4;', ';'),
+      0: _makeMutant(source, '+', '-'),
+      1: _makeMutant(source, '-', '+'),
+      2: _makeMutant(source, 'final int y = 4;', ';'),
     });
     expect(file.switched, isEmpty);
     expect(file.skipped, <int, String>{
@@ -163,7 +163,7 @@ part of 'lib.dart';
 int f(int a) => a + 1;
 ''';
     final SwitchedFile file = switchMutants(source, <int, Mutant>{
-      0: _mutant(source, '+', '-'),
+      0: _makeMutant(source, '+', '-'),
     });
     expect(file.switched, isEmpty);
     expect(file.skipped, <int, String>{0: 'part file'});
@@ -176,8 +176,8 @@ int f(int a) => a + 1;
       final Directory dir = Directory.systemTemp.createTempSync('schemata');
       addTearDown(() => dir.deleteSync(recursive: true));
       final SwitchedFile file = switchMutants(_program, <int, Mutant>{
-        0: _mutant(_program, '>', '<'),
-        1: _mutant(_program, 'log(a);', ';'),
+        0: _makeMutant(_program, '>', '<'),
+        1: _makeMutant(_program, 'log(a);', ';'),
       });
       final String path = p.join(dir.path, 'main.dart');
       File(path).writeAsStringSync(file.source);

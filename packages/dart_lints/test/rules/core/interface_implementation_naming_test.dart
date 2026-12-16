@@ -59,9 +59,9 @@ class Name implements Comparable<Name> {
 }
 ''';
 
-Future<Set<String>> _reported(String style, {String? path}) async =>
-    reportedNames(
-      await NamingFixture().resolved(
+Future<Set<String>> _collectReported(String style, {String? path}) async =>
+    collectReportedNames(
+      await NamingFixture().runResolved(
         InterfaceImplementationNaming(style: style),
         _source,
         path: path ?? 'lib/subject.dart',
@@ -72,7 +72,7 @@ Future<Set<String>> _reported(String style, {String? path}) async =>
 void main() {
   test('[partition] impl: only <Interface>Impl passes, for an implements or '
       'an extends of a purely abstract class', () async {
-    expect(await _reported('impl'), <String>{
+    expect(await _collectReported('impl'), <String>{
       'SqliteReaderRepository',
       'SqliteBookStore',
       'ReaderRepositorySqliteImpl',
@@ -83,7 +83,7 @@ void main() {
   test(
     '[partition] tech_prefix: only <Technology><Interface> passes',
     () async {
-      expect(await _reported('tech_prefix'), <String>{
+      expect(await _collectReported('tech_prefix'), <String>{
         'ReaderRepositoryImpl',
         'BookStoreImpl',
         'ReaderRepositorySqliteImpl',
@@ -94,7 +94,7 @@ void main() {
 
   test('[partition] impl_or_prefix: both forms pass, and neither a bare name '
       'nor a prefixed Impl does', () async {
-    expect(await _reported('impl_or_prefix'), <String>{
+    expect(await _collectReported('impl_or_prefix'), <String>{
       'ReaderRepositorySqliteImpl',
       'FileReader',
     });
@@ -119,7 +119,7 @@ class SqliteReaderRepository implements ReaderRepository {
 }
 ''';
     expect(
-      await NamingFixture().resolved(
+      await NamingFixture().runResolved(
         InterfaceImplementationNaming(style: 'impl_or_prefix'),
         source,
       ),
@@ -130,14 +130,17 @@ class SqliteReaderRepository implements ReaderRepository {
   test('[decision] a class with a concrete member is not an interface, an '
       'abstract implementation is not an implementation, and an SDK interface '
       'is not the package\'s', () async {
-    final Set<String> reported = await _reported('impl');
+    final Set<String> reported = await _collectReported('impl');
     expect(reported, isNot(contains('Square')));
     expect(reported, isNot(contains('CachedReaderRepository')));
     expect(reported, isNot(contains('Name')));
   });
 
   test('[boundary] a file outside the package\'s lib is not checked', () async {
-    expect(await _reported('impl', path: 'test/subject_test.dart'), isEmpty);
+    expect(
+      await _collectReported('impl', path: 'test/subject_test.dart'),
+      isEmpty,
+    );
   });
 
   test('[decision] a direct subtype of a sealed base is left to '
@@ -156,7 +159,7 @@ class ConnectionRefusedFailure implements ConnectionFailure {}
       'impl_or_prefix',
     ]) {
       expect(
-        await NamingFixture().resolved(
+        await NamingFixture().runResolved(
           InterfaceImplementationNaming(style: style),
           source,
         ),
@@ -165,7 +168,7 @@ class ConnectionRefusedFailure implements ConnectionFailure {}
       );
     }
     expect(
-      await NamingFixture().resolved(SealedFamilyNaming(), source),
+      await NamingFixture().runResolved(SealedFamilyNaming(), source),
       isEmpty,
       reason: 'the fixture names its members the way the family rule asks',
     );
@@ -192,8 +195,8 @@ class ConnectionRetryBackoffFailure extends ConnectionRetryFailure {
 }
 ''';
     expect(
-      reportedNames(
-        await NamingFixture().resolved(
+      collectReportedNames(
+        await NamingFixture().runResolved(
           InterfaceImplementationNaming(style: 'tech_prefix'),
           source,
         ),

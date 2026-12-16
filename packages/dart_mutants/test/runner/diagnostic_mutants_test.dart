@@ -76,7 +76,7 @@ class Box {
 /// test [testSource] as `test/fixture_test.dart`. The mutants are decided by
 /// what the analyzer resolves, so the fixture has to be a package the
 /// analyzer can resolve, not a string handed to a parser.
-Future<Directory> _fixture({
+Future<Directory> _createFixture({
   required Map<String, String> lib,
   required String testSource,
 }) async {
@@ -86,7 +86,7 @@ Future<Directory> _fixture({
   addTearDown(() => dir.deleteSync(recursive: true));
   File(
     p.join(dir.path, 'pubspec.yaml'),
-  ).writeAsStringSync(dartFixturePubspec('fixture'));
+  ).writeAsStringSync(writeDartFixturePubspec('fixture'));
   Directory(p.join(dir.path, 'lib')).createSync();
   Directory(p.join(dir.path, 'test')).createSync();
   for (final MapEntry<String, String> file in lib.entries) {
@@ -144,7 +144,7 @@ Future<MutationRunReport> _run(
   return report;
 }
 
-/// [_fixture] and [_run] in one, for a group whose tests share one run.
+/// [_createFixture] and [_run] in one, for a group whose tests share one run.
 ///
 /// A group declares its run as a `late final` field and awaits it in each
 /// test: the run then starts with the first test that reads it, so a group
@@ -155,7 +155,7 @@ Future<MutationRunReport> _runFixture({
   required List<String> files,
   required List<MutationOperator> operators,
 }) async => _run(
-  await _fixture(lib: lib, testSource: testSource),
+  await _createFixture(lib: lib, testSource: testSource),
   files,
   operators: operators,
 );
@@ -165,7 +165,7 @@ Future<FileMutationReport> _runFileFixture({
   required Map<String, String> lib,
   required String testSource,
   required List<MutationOperator> operators,
-}) async => _fileOf(
+}) async => _findFile(
   await _runFixture(
     lib: lib,
     testSource: testSource,
@@ -175,7 +175,7 @@ Future<FileMutationReport> _runFileFixture({
   'work.dart',
 );
 
-FileMutationReport _fileOf(MutationRunReport report, String name) =>
+FileMutationReport _findFile(MutationRunReport report, String name) =>
     report.files.singleWhere(
       (FileMutationReport f) => p.basename(f.filePath) == name,
     );
@@ -183,16 +183,16 @@ FileMutationReport _fileOf(MutationRunReport report, String name) =>
 /// `operatorName:line` of each mutant in [file]'s JSON list [key]
 /// (`undetectedMutants`, `diagnosticMutants`, ...). Read through `toJson`,
 /// the report's wire shape, so a test names what a caller of the JSON sees.
-List<String> _listed(FileMutationReport file, String key) => <String>[
+List<String> _listMutants(FileMutationReport file, String key) => <String>[
   for (final Object? mutant in file.toJson()[key]! as List<Object?>)
-    _where(mutant! as Map<String, Object?>),
+    _locate(mutant! as Map<String, Object?>),
 ];
 
-String _where(Map<String, Object?> mutant) =>
+String _locate(Map<String, Object?> mutant) =>
     '${mutant['operatorName']}:${mutant['line']}';
 
 /// The 1-based line of [source] that holds [needle].
-int _lineOf(String source, String needle) =>
+int _findLine(String source, String needle) =>
     source.split('\n').indexWhere((String l) => l.contains(needle)) + 1;
 
 void main() {
@@ -216,9 +216,9 @@ void work() {
       '[S1] is listed as diagnostic, not scored: it is in neither '
       'detected nor undetected, nor invalid, and the file has no rate',
       () async {
-        final FileMutationReport f = _fileOf(await report, 'work.dart');
+        final FileMutationReport f = _findFile(await report, 'work.dart');
 
-        expect(_listed(f, 'diagnosticMutants'), <String>[
+        expect(_listMutants(f, 'diagnosticMutants'), <String>[
           'statement_deletion:4',
         ]);
         expect(f.toJson()['diagnostic'], 1);
@@ -254,7 +254,7 @@ void work(String? b, String c) {
       '[S2] the `??` mutants of an interpolation are diagnostic as well, '
       'not survivors',
       () async {
-        final Directory dir = await _fixture(
+        final Directory dir = await _createFixture(
           lib: <String, String>{'sink.dart': _markedSink, 'work.dart': work},
           testSource: '''
 import 'package:fixture/work.dart';
@@ -275,9 +275,9 @@ void main() {
           operators: <MutationOperator>[NullCoalescingDeletion()],
         );
 
-        final FileMutationReport f = _fileOf(report, 'work.dart');
+        final FileMutationReport f = _findFile(report, 'work.dart');
         // Both sides of the `??` are offered, so two mutants.
-        expect(_listed(f, 'diagnosticMutants'), <String>[
+        expect(_listMutants(f, 'diagnosticMutants'), <String>[
           'null_coalescing_deletion:4',
           'null_coalescing_deletion:4',
         ]);
@@ -301,7 +301,7 @@ void work(String? b, String c) {
       '[S3] runs as it always did: the mutants survive, and nothing is '
       'listed as diagnostic',
       () async {
-        final Directory dir = await _fixture(
+        final Directory dir = await _createFixture(
           lib: <String, String>{'plain.dart': _unmarkedSink, 'work.dart': work},
           testSource: '''
 import 'package:fixture/work.dart';
@@ -325,11 +325,11 @@ void main() {
           ],
         );
 
-        final FileMutationReport f = _fileOf(report, 'work.dart');
+        final FileMutationReport f = _findFile(report, 'work.dart');
         expect(f.toJson()['diagnostic'], 0);
-        expect(_listed(f, 'diagnosticMutants'), isEmpty);
+        expect(_listMutants(f, 'diagnosticMutants'), isEmpty);
         expect(
-          _listed(f, 'undetectedMutants'),
+          _listMutants(f, 'undetectedMutants'),
           unorderedEquals(<String>[
             'null_coalescing_deletion:4',
             'null_coalescing_deletion:4',
@@ -382,15 +382,15 @@ ${effects.map(((String, String) e) => '  ${e.$2}').join('\n')}
         '[S4] with $what in the argument, deleting it is a survivor to read, '
         'not diagnostic: deleting the statement would delete the effect',
         () async {
-          final FileMutationReport f = _fileOf(await report, 'work.dart');
-          final int line = _lineOf(work, statement);
+          final FileMutationReport f = _findFile(await report, 'work.dart');
+          final int line = _findLine(work, statement);
 
           expect(
-            _listed(f, 'diagnosticMutants'),
+            _listMutants(f, 'diagnosticMutants'),
             isNot(contains('statement_deletion:$line')),
           );
           expect(
-            _listed(f, 'undetectedMutants'),
+            _listMutants(f, 'undetectedMutants'),
             contains('statement_deletion:$line'),
           );
         },
@@ -457,11 +457,11 @@ void work() {
       test(
         '[S5] deleting or changing $what is not diagnostic',
         () async {
-          final FileMutationReport f = _fileOf(await report, 'work.dart');
-          final String mutant = '$operator:${_lineOf(work, needle)}';
+          final FileMutationReport f = _findFile(await report, 'work.dart');
+          final String mutant = '$operator:${_findLine(work, needle)}';
 
-          expect(_listed(f, 'diagnosticMutants'), isNot(contains(mutant)));
-          expect(_listed(f, 'undetectedMutants'), contains(mutant));
+          expect(_listMutants(f, 'diagnosticMutants'), isNot(contains(mutant)));
+          expect(_listMutants(f, 'undetectedMutants'), contains(mutant));
         },
       );
     }
@@ -489,10 +489,10 @@ Future<void> work() async {
         final FileMutationReport f = await file;
 
         expect(
-          _listed(f, 'diagnosticMutants'),
+          _listMutants(f, 'diagnosticMutants'),
           contains('statement_deletion:4'),
         );
-        expect(_listed(f, 'undetectedMutants'), isEmpty);
+        expect(_listMutants(f, 'undetectedMutants'), isEmpty);
       },
     );
 
@@ -503,10 +503,10 @@ Future<void> work() async {
         final FileMutationReport f = await file;
 
         expect(
-          _listed(f, 'diagnosticMutants'),
+          _listMutants(f, 'diagnosticMutants'),
           contains('statement_deletion:5'),
         );
-        expect(_listed(f, 'undetectedMutants'), isEmpty);
+        expect(_listMutants(f, 'undetectedMutants'), isEmpty);
       },
     );
   });
@@ -532,7 +532,7 @@ void plainWork() {
       'with: the same `Sink.info(..)` text is diagnostic in one file and a '
       'survivor in the other',
       () async {
-        final Directory dir = await _fixture(
+        final Directory dir = await _createFixture(
           lib: <String, String>{
             'sink.dart': _markedSink,
             'plain.dart': _unmarkedSink,
@@ -559,14 +559,14 @@ void main() {
           operators: <MutationOperator>[StatementDeletion()],
         );
 
-        final FileMutationReport marked = _fileOf(report, 'marked_work.dart');
-        final FileMutationReport plain = _fileOf(report, 'plain_work.dart');
-        expect(_listed(marked, 'diagnosticMutants'), <String>[
+        final FileMutationReport marked = _findFile(report, 'marked_work.dart');
+        final FileMutationReport plain = _findFile(report, 'plain_work.dart');
+        expect(_listMutants(marked, 'diagnosticMutants'), <String>[
           'statement_deletion:4',
         ]);
-        expect(_listed(marked, 'undetectedMutants'), isEmpty);
-        expect(_listed(plain, 'diagnosticMutants'), isEmpty);
-        expect(_listed(plain, 'undetectedMutants'), <String>[
+        expect(_listMutants(marked, 'undetectedMutants'), isEmpty);
+        expect(_listMutants(plain, 'diagnosticMutants'), isEmpty);
+        expect(_listMutants(plain, 'undetectedMutants'), <String>[
           'statement_deletion:4',
         ]);
       },
@@ -587,7 +587,7 @@ void work() {
       '[S11] a command that is not the in-process analyzer cannot tell what '
       'a call resolves to, so the deletion runs as usual and survives',
       () async {
-        final Directory dir = await _fixture(
+        final Directory dir = await _createFixture(
           lib: <String, String>{'sink.dart': _markedSink, 'work.dart': work},
           testSource: _callsWork,
         );
@@ -601,10 +601,10 @@ void work() {
           ),
         );
 
-        final FileMutationReport f = _fileOf(report, 'work.dart');
+        final FileMutationReport f = _findFile(report, 'work.dart');
         expect(f.toJson()['diagnostic'], 0);
-        expect(_listed(f, 'diagnosticMutants'), isEmpty);
-        expect(_listed(f, 'undetectedMutants'), <String>[
+        expect(_listMutants(f, 'diagnosticMutants'), isEmpty);
+        expect(_listMutants(f, 'undetectedMutants'), <String>[
           'statement_deletion:4',
         ]);
       },
@@ -627,7 +627,7 @@ void work(bool x) {
       '[S13] negating the condition, and deleting the `if`, run as usual; '
       'only the call inside is diagnostic',
       () async {
-        final Directory dir = await _fixture(
+        final Directory dir = await _createFixture(
           lib: <String, String>{'sink.dart': _markedSink, 'work.dart': work},
           testSource: '''
 import 'package:fixture/work.dart';
@@ -651,12 +651,12 @@ void main() {
           ],
         );
 
-        final FileMutationReport f = _fileOf(report, 'work.dart');
-        expect(_listed(f, 'diagnosticMutants'), <String>[
+        final FileMutationReport f = _findFile(report, 'work.dart');
+        expect(_listMutants(f, 'diagnosticMutants'), <String>[
           'statement_deletion:5',
         ]);
         expect(
-          _listed(f, 'undetectedMutants'),
+          _listMutants(f, 'undetectedMutants'),
           unorderedEquals(<String>[
             'statement_deletion:4',
             'condition_negation:4',
@@ -703,10 +703,10 @@ void work() {
       () async {
         final FileMutationReport f = await file;
 
-        expect(_listed(f, 'diagnosticMutants'), isEmpty);
+        expect(_listMutants(f, 'diagnosticMutants'), isEmpty);
         expect(
-          _listed(f, 'undetectedMutants'),
-          contains('statement_deletion:${_lineOf(work, "channel.note")}'),
+          _listMutants(f, 'undetectedMutants'),
+          contains('statement_deletion:${_findLine(work, "channel.note")}'),
         );
       },
     );
@@ -717,10 +717,10 @@ void work() {
       () async {
         final FileMutationReport f = await file;
 
-        expect(_listed(f, 'diagnosticMutants'), isEmpty);
+        expect(_listMutants(f, 'diagnosticMutants'), isEmpty);
         expect(
-          _listed(f, 'undetectedMutants'),
-          contains('statement_deletion:${_lineOf(work, "log('y')")}'),
+          _listMutants(f, 'undetectedMutants'),
+          contains('statement_deletion:${_findLine(work, "log('y')")}'),
         );
       },
     );
@@ -791,8 +791,8 @@ void work() {
         '[B1] a marker on $where is recognised',
         () async {
           expect(
-            _listed(await file, 'diagnosticMutants'),
-            contains('statement_deletion:${_lineOf(work, needle)}'),
+            _listMutants(await file, 'diagnosticMutants'),
+            contains('statement_deletion:${_findLine(work, needle)}'),
           );
         },
       );
@@ -803,8 +803,8 @@ void work() {
       'recognised: a near miss and another tool\'s pragma both survive',
       () async {
         final FileMutationReport f = await file;
-        final List<String> diagnostic = _listed(f, 'diagnosticMutants');
-        final List<String> undetected = _listed(f, 'undetectedMutants');
+        final List<String> diagnostic = _listMutants(f, 'diagnosticMutants');
+        final List<String> undetected = _listMutants(f, 'undetectedMutants');
 
         for (final String needle in <String>[
           'Misnamed.plural',
@@ -812,7 +812,7 @@ void work() {
           'Misnamed.otherPrefix',
           'Misnamed.otherName',
         ]) {
-          final String mutant = 'statement_deletion:${_lineOf(work, needle)}';
+          final String mutant = 'statement_deletion:${_findLine(work, needle)}';
           expect(diagnostic, isNot(contains(mutant)), reason: needle);
           expect(undetected, contains(mutant), reason: needle);
         }
@@ -852,10 +852,10 @@ void work() {
         'survivor to read, not diagnostic',
         () async {
           final FileMutationReport f = await file;
-          final String mutant = 'statement_deletion:${_lineOf(work, needle)}';
+          final String mutant = 'statement_deletion:${_findLine(work, needle)}';
 
-          expect(_listed(f, 'diagnosticMutants'), isNot(contains(mutant)));
-          expect(_listed(f, 'undetectedMutants'), contains(mutant));
+          expect(_listMutants(f, 'diagnosticMutants'), isNot(contains(mutant)));
+          expect(_listMutants(f, 'undetectedMutants'), contains(mutant));
         },
       );
     }
@@ -866,10 +866,10 @@ void work() {
       () async {
         final FileMutationReport f = await file;
         final String mutant =
-            'statement_deletion:${_lineOf(work, "const Box()")}';
+            'statement_deletion:${_findLine(work, "const Box()")}';
 
-        expect(_listed(f, 'diagnosticMutants'), contains(mutant));
-        expect(_listed(f, 'undetectedMutants'), isNot(contains(mutant)));
+        expect(_listMutants(f, 'diagnosticMutants'), contains(mutant));
+        expect(_listMutants(f, 'undetectedMutants'), isNot(contains(mutant)));
       },
     );
   });
@@ -912,10 +912,10 @@ void work() {
         'diagnostic: the deletion could drop a throw or a write',
         () async {
           final FileMutationReport f = await file;
-          final String mutant = 'statement_deletion:${_lineOf(work, needle)}';
+          final String mutant = 'statement_deletion:${_findLine(work, needle)}';
 
-          expect(_listed(f, 'diagnosticMutants'), isNot(contains(mutant)));
-          expect(_listed(f, 'undetectedMutants'), contains(mutant));
+          expect(_listMutants(f, 'diagnosticMutants'), isNot(contains(mutant)));
+          expect(_listMutants(f, 'undetectedMutants'), contains(mutant));
         },
       );
     }
@@ -960,10 +960,10 @@ Future<void> work() async {
         'diagnostic: the deletion could drop a throw or a read',
         () async {
           final FileMutationReport f = await file;
-          final String mutant = 'statement_deletion:${_lineOf(work, needle)}';
+          final String mutant = 'statement_deletion:${_findLine(work, needle)}';
 
-          expect(_listed(f, 'diagnosticMutants'), isNot(contains(mutant)));
-          expect(_listed(f, 'undetectedMutants'), contains(mutant));
+          expect(_listMutants(f, 'diagnosticMutants'), isNot(contains(mutant)));
+          expect(_listMutants(f, 'undetectedMutants'), contains(mutant));
         },
       );
     }
@@ -990,10 +990,10 @@ void work() {
       () async {
         final FileMutationReport f = await file;
         final String mutant =
-            'statement_deletion:${_lineOf(work, 'Sink.items')}';
+            'statement_deletion:${_findLine(work, 'Sink.items')}';
 
-        expect(_listed(f, 'diagnosticMutants'), contains(mutant));
-        expect(_listed(f, 'undetectedMutants'), isNot(contains(mutant)));
+        expect(_listMutants(f, 'diagnosticMutants'), contains(mutant));
+        expect(_listMutants(f, 'undetectedMutants'), isNot(contains(mutant)));
       },
     );
   });
@@ -1020,10 +1020,10 @@ void work() {
       () async {
         final FileMutationReport f = await file;
         final String mutant =
-            'statement_deletion:${_lineOf(work, 'Sink.items')}';
+            'statement_deletion:${_findLine(work, 'Sink.items')}';
 
-        expect(_listed(f, 'diagnosticMutants'), contains(mutant));
-        expect(_listed(f, 'undetectedMutants'), isNot(contains(mutant)));
+        expect(_listMutants(f, 'diagnosticMutants'), contains(mutant));
+        expect(_listMutants(f, 'undetectedMutants'), isNot(contains(mutant)));
       },
     );
   });
@@ -1056,10 +1056,10 @@ void work() {
           final FileMutationReport f = await file;
 
           expect(
-            _listed(f, 'diagnosticMutants'),
-            contains('statement_deletion:${_lineOf(work, needle)}'),
+            _listMutants(f, 'diagnosticMutants'),
+            contains('statement_deletion:${_findLine(work, needle)}'),
           );
-          expect(_listed(f, 'undetectedMutants'), isEmpty);
+          expect(_listMutants(f, 'undetectedMutants'), isEmpty);
         },
       );
     }
@@ -1090,11 +1090,11 @@ void work() {
           ],
         );
 
-        expect(_listed(f, 'diagnosticMutants'), isEmpty);
+        expect(_listMutants(f, 'diagnosticMutants'), isEmpty);
         expect(f.toJson()['diagnostic'], 0);
         // The arrow body is not a mutation site; only the call to `viaArrow`
         // on line 6 is, and it is no marked call.
-        expect(_listed(f, 'undetectedMutants'), <String>[
+        expect(_listMutants(f, 'undetectedMutants'), <String>[
           'statement_deletion:6',
         ]);
       },
@@ -1114,7 +1114,7 @@ void work(bool x) {
     test(
       '[S13] negating the condition runs as usual, like the braced form',
       () async {
-        final Directory dir = await _fixture(
+        final Directory dir = await _createFixture(
           lib: <String, String>{'sink.dart': _markedSink, 'work.dart': work},
           testSource: '''
 import 'package:fixture/work.dart';
@@ -1138,12 +1138,12 @@ void main() {
           ],
         );
 
-        final FileMutationReport f = _fileOf(report, 'work.dart');
-        expect(_listed(f, 'diagnosticMutants'), isEmpty);
+        final FileMutationReport f = _findFile(report, 'work.dart');
+        expect(_listMutants(f, 'diagnosticMutants'), isEmpty);
         // Without braces the call is not a statement of its own: the `if`
         // as a whole is deleted and negated, and both are scored.
         expect(
-          _listed(f, 'undetectedMutants'),
+          _listMutants(f, 'undetectedMutants'),
           unorderedEquals(<String>[
             'statement_deletion:4',
             'condition_negation:4',

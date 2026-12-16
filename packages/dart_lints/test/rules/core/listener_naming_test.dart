@@ -23,7 +23,7 @@ void main() {
 
   /// The text of each argument reported in [members], which sit inside a
   /// class `C` that has a `Notifier n` and a `Stream<int> s`.
-  Future<List<String>> reported(String members, {String? prefix}) async {
+  Future<List<String>> collectReported(String members, {String? prefix}) async {
     final String source =
         '$_listenable\n'
         'class C {\n'
@@ -31,7 +31,7 @@ void main() {
         '  final Stream<int> s = const Stream<int>.empty();\n'
         '$members\n'
         '}\n';
-    final List<LintViolation> violations = await fixture.resolved(
+    final List<LintViolation> violations = await fixture.runResolved(
       ListenerNaming(prefix: prefix),
       source,
     );
@@ -47,7 +47,7 @@ void main() {
     '[partition] a method passed to addListener must start with on',
     () async {
       expect(
-        await reported('''
+        await collectReported('''
   void start() {
     n.addListener(_handleChange);
     n.addListener(_onChange);
@@ -62,7 +62,7 @@ void main() {
 
   test('[partition] any add…Listener and remove…Listener counts', () async {
     expect(
-      await reported('''
+      await collectReported('''
   void start() {
     n.removeListener(_changed);
     n.addStatusListener(_status);
@@ -79,7 +79,7 @@ void main() {
     'cancelOnError',
     () async {
       expect(
-        await reported('''
+        await collectReported('''
   void start() {
     s.listen(_data, onError: _failed, onDone: _done, cancelOnError: true);
     s.listen(_onData, onError: _onError, onDone: _onDone);
@@ -98,7 +98,7 @@ void main() {
 
   test('[partition] top-level and local functions are checked too', () async {
     expect(
-      await reported(
+      await collectReported(
         '''
   void start() {
     void tick() {}
@@ -119,7 +119,7 @@ void main() {
     'declared listener name to fix',
     () async {
       expect(
-        await reported('''
+        await collectReported('''
   final void Function() callback = () {};
   void start(void Function() given) {
     n.addListener(() {});
@@ -136,7 +136,7 @@ void main() {
     '[decision] listen on something that is not a Stream is left alone',
     () async {
       expect(
-        await reported(
+        await collectReported(
           '''
   void start(Radio r) {
     r.listen(_tune);
@@ -159,7 +159,7 @@ void main() {
     '`on` are not listener names',
     () async {
       expect(
-        await reported('''
+        await collectReported('''
   void start() {
     n.addListener(once);
     n.addListener(on);
@@ -174,7 +174,7 @@ void main() {
 
   test('[decision] `prefix` replaces `on`', () async {
     expect(
-      await reported('''
+      await collectReported('''
   void start() {
     n.addListener(_handleChange);
     n.addListener(_onChange);
@@ -187,7 +187,7 @@ void main() {
   });
 
   test('[partition] the message suggests a name with the prefix', () async {
-    final List<LintViolation> violations = await fixture.resolved(
+    final List<LintViolation> violations = await fixture.runResolved(
       ListenerNaming(),
       '$_listenable\n'
       'class C {\n'
@@ -205,7 +205,7 @@ void main() {
     'alone; `this.name` is checked',
     () async {
       expect(
-        await reported('''
+        await collectReported('''
   final StreamController<int> out = StreamController<int>();
   final List<int> seen = <int>[];
   void start() {
@@ -223,7 +223,7 @@ void main() {
   test(
     '[partition] a leading `handle` is replaced in the suggestion',
     () async {
-      final List<LintViolation> violations = await fixture.resolved(
+      final List<LintViolation> violations = await fixture.runResolved(
         ListenerNaming(),
         '$_listenable\n'
         'class C {\n'

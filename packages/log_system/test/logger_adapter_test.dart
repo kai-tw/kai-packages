@@ -18,14 +18,14 @@ void main() {
     adapter = LoggerAdapter(output: output);
   });
 
-  String printed() =>
+  String readPrinted() =>
       output.buffer.expand((OutputEvent e) => e.lines).join('\n');
 
   group('every level completes without throwing', () {
     test('debug, with and without an error', () async {
-      await expectLater(adapter.debug('d'), completes);
+      await expectLater(adapter.logDebug('d'), completes);
       await expectLater(
-        adapter.debug(
+        adapter.logDebug(
           'd',
           error: StateError('x'),
           stackTrace: StackTrace.current,
@@ -35,21 +35,21 @@ void main() {
     });
 
     test('info', () async {
-      await expectLater(adapter.info('i'), completes);
+      await expectLater(adapter.logInfo('i'), completes);
     });
 
     test('warning, with and without an error', () async {
-      await expectLater(adapter.warning('w'), completes);
+      await expectLater(adapter.logWarning('w'), completes);
       await expectLater(
-        adapter.warning('w', error: StateError('x')),
+        adapter.logWarning('w', error: StateError('x')),
         completes,
       );
     });
 
     test('error, with and without an error object', () async {
-      await expectLater(adapter.error('e'), completes);
+      await expectLater(adapter.logError('e'), completes);
       await expectLater(
-        adapter.error(
+        adapter.logError(
           'e',
           error: StateError('x'),
           stackTrace: StackTrace.current,
@@ -60,15 +60,15 @@ void main() {
 
     test('fatal', () async {
       await expectLater(
-        adapter.fatal('f', error: StateError('x')),
+        adapter.logFatal('f', error: StateError('x')),
         completes,
       );
     });
 
     test('event, with and without parameters', () async {
-      await expectLater(adapter.event('opened'), completes);
+      await expectLater(adapter.logEvent('opened'), completes);
       await expectLater(
-        adapter.event('opened', parameters: <String, Object>{'count': 3}),
+        adapter.logEvent('opened', parameters: <String, Object>{'count': 3}),
         completes,
       );
     });
@@ -91,23 +91,23 @@ void main() {
     );
 
     test('debug prints the real exception text, unredacted', () async {
-      await adapter.debug('load failed', error: error);
-      expect(printed(), contains('private-book.epub'));
+      await adapter.logDebug('load failed', error: error);
+      expect(readPrinted(), contains('private-book.epub'));
     });
 
     test('warning prints the real exception text, unredacted', () async {
-      await adapter.warning('load failed', error: error);
-      expect(printed(), contains('private-book.epub'));
+      await adapter.logWarning('load failed', error: error);
+      expect(readPrinted(), contains('private-book.epub'));
     });
 
     test('error prints the real exception text, unredacted', () async {
-      await adapter.error('load failed', error: error);
-      expect(printed(), contains('private-book.epub'));
+      await adapter.logError('load failed', error: error);
+      expect(readPrinted(), contains('private-book.epub'));
     });
 
     test('fatal prints the real exception text, unredacted', () async {
-      await adapter.fatal('load failed', error: error);
-      expect(printed(), contains('private-book.epub'));
+      await adapter.logFatal('load failed', error: error);
+      expect(readPrinted(), contains('private-book.epub'));
     });
   });
 
@@ -117,7 +117,7 @@ void main() {
     // with a single shared `output` and checking which configuration a given
     // call went through is the only way to tell the two loggers apart from
     // outside — there is no other observable difference.
-    await adapter.info('i');
+    await adapter.logInfo('i');
     // A method-count-0 printer's box art is a single line; asserting the
     // event produced exactly the message line (plus the printer's box
     // border) rather than a multi-line stack dump is the signal.
@@ -125,9 +125,9 @@ void main() {
   });
 
   test('event includes the parameters map in the printed line', () async {
-    await adapter.event('opened', parameters: <String, Object>{'count': 3});
-    expect(printed(), contains('opened'));
-    expect(printed(), contains('count'));
-    expect(printed(), contains('3'));
+    await adapter.logEvent('opened', parameters: <String, Object>{'count': 3});
+    expect(readPrinted(), contains('opened'));
+    expect(readPrinted(), contains('count'));
+    expect(readPrinted(), contains('3'));
   });
 }

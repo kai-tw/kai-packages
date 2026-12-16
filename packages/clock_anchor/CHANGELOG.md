@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0
+
+Methods are renamed to start with a verb, as `dart_lints`'
+`function_verb_naming` asks:
+
+- `ClockAnchorService.now` → `readNow`
+- `TimeAnchor.timeAt` → `computeTimeAt`, `ageAt` → `measureAgeAt`,
+  `uncertaintyAt` → `estimateUncertaintyAt`, `discrepancyAt` →
+  `measureDiscrepancyAt`
+
+The old names still work, as `@Deprecated` forwarders, and go in a later
+release. Behaviour is unchanged.
+
 ## 0.2.0
 
 **BREAKING**: two boolean getters are renamed so each reads as a yes-or-no

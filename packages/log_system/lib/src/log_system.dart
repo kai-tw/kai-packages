@@ -49,22 +49,22 @@ class LogSystem {
 
   final LogRepository _repository;
 
-  void _debug(String message, {Object? error, StackTrace? stackTrace}) =>
-      _repository.debug(message, error: error, stackTrace: stackTrace);
+  void _logDebug(String message, {Object? error, StackTrace? stackTrace}) =>
+      _repository.logDebug(message, error: error, stackTrace: stackTrace);
 
-  void _info(String message) => _repository.info(message);
+  void _logInfo(String message) => _repository.logInfo(message);
 
-  void _warning(String message, {Object? error, StackTrace? stackTrace}) =>
-      _repository.warning(message, error: error, stackTrace: stackTrace);
+  void _logWarning(String message, {Object? error, StackTrace? stackTrace}) =>
+      _repository.logWarning(message, error: error, stackTrace: stackTrace);
 
-  void _error(String message, {Object? error, StackTrace? stackTrace}) =>
-      _repository.error(message, error: error, stackTrace: stackTrace);
+  void _logError(String message, {Object? error, StackTrace? stackTrace}) =>
+      _repository.logError(message, error: error, stackTrace: stackTrace);
 
-  void _fatal(String message, {Object? error, StackTrace? stackTrace}) =>
-      _repository.fatal(message, error: error, stackTrace: stackTrace);
+  void _logFatal(String message, {Object? error, StackTrace? stackTrace}) =>
+      _repository.logFatal(message, error: error, stackTrace: stackTrace);
 
-  void _event(String name, {Map<String, Object>? parameters}) =>
-      _repository.event(name, parameters: parameters);
+  void _logEvent(String name, {Map<String, Object>? parameters}) =>
+      _repository.logEvent(name, parameters: parameters);
 
   /// Static members
 
@@ -181,7 +181,7 @@ class LogSystem {
           reportCrashes: reportCrashes,
           customKeys: customKeys,
           deferredCustomKeys: deferredCustomKeys,
-          clientFactory: realCrashlyticsClientForTest,
+          clientFactory: createRealCrashlyticsClientForTest,
         ),
       ),
     );
@@ -238,7 +238,7 @@ class LogSystem {
   /// own; only re-implementing that plugin's own native handshake would, and
   /// that is testing the SDK, not this package.
   ///
-  /// [init] passes [realCrashlyticsClientForTest] as the factory, which a test
+  /// [init] passes [createRealCrashlyticsClientForTest] as the factory, which a test
   /// can call on its own: resolving `FirebaseCrashlytics.instance` and wrapping
   /// it calls no method on it, so it runs against a mocked `FirebasePlatform`.
   @visibleForTesting
@@ -263,7 +263,7 @@ class LogSystem {
   /// The factory [init] hands [buildCrashlyticsReportForTest]: the real SDK
   /// singleton, wrapped. Named rather than a closure so a test can run it.
   @visibleForTesting
-  static FirebaseCrashlyticsClient realCrashlyticsClientForTest() =>
+  static FirebaseCrashlyticsClient createRealCrashlyticsClientForTest() =>
       FirebaseCrashlyticsClient.wrapping(FirebaseCrashlytics.instance);
 
   /// The two handlers every uncaught throw arrives at, wired once here so two
@@ -367,7 +367,7 @@ class LogSystem {
   /// about, while a [LogSink] deliberately cannot see which destination a
   /// level reached.
   @visibleForTesting
-  static void initWithRepositoryForTest(LogRepository repository) =>
+  static void initializeWithRepositoryForTest(LogRepository repository) =>
       _instance = LogSystem._(repository);
 
   /// Installs [system] as what every static below resolves through,
@@ -402,7 +402,7 @@ class LogSystem {
   /// entirely in release.
   @pragma('dart_mutants:diagnostic')
   static void debug(String message, {Object? error, StackTrace? stackTrace}) {
-    _instance?._debug(message, error: error, stackTrace: stackTrace);
+    _instance?._logDebug(message, error: error, stackTrace: stackTrace);
   }
 
   /// Takes no error object, and that asymmetry is deliberate: `info` describes
@@ -410,26 +410,26 @@ class LogSystem {
   /// an [error].
   @pragma('dart_mutants:diagnostic')
   static void info(String message) {
-    _instance?._info(message);
+    _instance?._logInfo(message);
   }
 
   /// Something went wrong but the app carried on. Reaches the crash reporter
   /// as a breadcrumb, never as a fault entry.
   @pragma('dart_mutants:diagnostic')
   static void warning(String message, {Object? error, StackTrace? stackTrace}) {
-    _instance?._warning(message, error: error, stackTrace: stackTrace);
+    _instance?._logWarning(message, error: error, stackTrace: stackTrace);
   }
 
   /// A fault worth a report. [error] is reduced to a non-identifying surrogate
   /// on the way out — pass the exception itself rather than describing it in
   /// [message], which crosses verbatim.
   static void error(String message, {Object? error, StackTrace? stackTrace}) {
-    _instance?._error(message, error: error, stackTrace: stackTrace);
+    _instance?._logError(message, error: error, stackTrace: stackTrace);
   }
 
   /// As [error], reported fatal.
   static void fatal(String message, {Object? error, StackTrace? stackTrace}) {
-    _instance?._fatal(message, error: error, stackTrace: stackTrace);
+    _instance?._logFatal(message, error: error, stackTrace: stackTrace);
   }
 
   /// A named occurrence, console only.
@@ -440,6 +440,6 @@ class LogSystem {
   /// change.
   @pragma('dart_mutants:diagnostic')
   static void event(String name, {Map<String, Object>? parameters}) {
-    _instance?._event(name, parameters: parameters);
+    _instance?._logEvent(name, parameters: parameters);
   }
 }

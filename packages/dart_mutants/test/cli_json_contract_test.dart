@@ -19,7 +19,7 @@ final String _binPath = p.join(
   'dart_mutants.dart',
 );
 
-Future<Directory> _fixtureWithOneUndetectedMutant() async {
+Future<Directory> _createFixtureWithOneUndetectedMutant() async {
   final Directory dir = Directory.systemTemp.createTempSync(
     'cli_json_contract_test_',
   );
@@ -63,7 +63,7 @@ void main() {
     '[boundary] --json still prints a complete report to stdout when the '
     'exit code is non-zero',
     () async {
-      final Directory dir = await _fixtureWithOneUndetectedMutant();
+      final Directory dir = await _createFixtureWithOneUndetectedMutant();
       addTearDown(() => dir.deleteSync(recursive: true));
 
       final ProcessResult result = await Process.run(
@@ -113,7 +113,7 @@ void main() {
     '[partition] --select-by-coverage marks a mutant no test executes as '
     'uncovered, per mutant and per file, and says the run was selected',
     () async {
-      final Directory dir = await _fixtureWithOneUndetectedMutant();
+      final Directory dir = await _createFixtureWithOneUndetectedMutant();
       addTearDown(() => dir.deleteSync(recursive: true));
       // Loaded by a test, but only `covered` is ever called: `neglected`'s
       // line is reported by coverage, at zero hits.
@@ -199,7 +199,7 @@ void main() {
     '[partition] --baseline-factor 0 leaves the flat floor, and '
     '--baseline-timeout is accepted',
     () async {
-      final Directory dir = await _fixtureWithOneUndetectedMutant();
+      final Directory dir = await _createFixtureWithOneUndetectedMutant();
       addTearDown(() => dir.deleteSync(recursive: true));
 
       final ProcessResult result = await Process.run(
@@ -231,7 +231,7 @@ void main() {
     '[boundary] an aborted run (red baseline) still prints the abort '
     'reason as valid JSON, with an empty files map, not nothing',
     () async {
-      final Directory dir = await _fixtureWithOneUndetectedMutant();
+      final Directory dir = await _createFixtureWithOneUndetectedMutant();
       addTearDown(() => dir.deleteSync(recursive: true));
       File(p.join(dir.path, 'test', 'broken_test.dart')).writeAsStringSync(
         "import 'package:test/test.dart';\n\nvoid main() { test('x', () => throw Exception('red')); }\n",
@@ -276,7 +276,7 @@ void main() {
     'caller matching the report against its own requested list depends on '
     'the two forms being identical',
     () async {
-      final Directory dir = await _fixtureWithOneUndetectedMutant();
+      final Directory dir = await _createFixtureWithOneUndetectedMutant();
       addTearDown(() => dir.deleteSync(recursive: true));
 
       // Deliberately relative, and deliberately asserted as the same string
@@ -345,7 +345,7 @@ void main() {
     '[partition] --output writes the JSON report to the file, and stdout '
     'keeps the plan, one progress line per mutant, and the text report',
     () async {
-      final Directory dir = await _fixtureWithOneUndetectedMutant();
+      final Directory dir = await _createFixtureWithOneUndetectedMutant();
       addTearDown(() => dir.deleteSync(recursive: true));
       final String out = p.join(dir.path, 'reports', 'mutation.json');
 
@@ -405,7 +405,7 @@ void main() {
   test(
     '[boundary] --output is written for an aborted run too',
     () async {
-      final Directory dir = await _fixtureWithOneUndetectedMutant();
+      final Directory dir = await _createFixtureWithOneUndetectedMutant();
       addTearDown(() => dir.deleteSync(recursive: true));
       File(p.join(dir.path, 'test', 'broken_test.dart')).writeAsStringSync(
         "import 'package:test/test.dart';\n\nvoid main() { test('x', () => throw Exception('red')); }\n",
@@ -439,7 +439,7 @@ void main() {
     '[decision] --max-minutes refuses nothing up front: only a pace the '
     'mutants have held stops a run, and one mutant sets none',
     () async {
-      final Directory dir = await _fixtureWithOneUndetectedMutant();
+      final Directory dir = await _createFixtureWithOneUndetectedMutant();
       addTearDown(() => dir.deleteSync(recursive: true));
       final File target = File(p.join(dir.path, 'lib', 'uncovered.dart'));
       final String source = target.readAsStringSync();
@@ -525,7 +525,7 @@ void main() {
     '[state] --history appends one line per run, each a whole report with '
     'its statistics, aborted runs included',
     () async {
-      final Directory dir = await _fixtureWithOneUndetectedMutant();
+      final Directory dir = await _createFixtureWithOneUndetectedMutant();
       addTearDown(() => dir.deleteSync(recursive: true));
       final String history = p.join(dir.path, 'history', 'runs.jsonl');
       Future<ProcessResult> run() => Process.run(
@@ -583,8 +583,8 @@ void main() {
   group('review mode', () {
     /// The fixture as a git repository whose one commit is the code before
     /// the change; `uncovered.dart` then changes, uncommitted.
-    Future<Directory> changedFixture() async {
-      final Directory dir = await _fixtureWithOneUndetectedMutant();
+    Future<Directory> createChangedFixture() async {
+      final Directory dir = await _createFixtureWithOneUndetectedMutant();
       addTearDown(() => dir.deleteSync(recursive: true));
       for (final List<String> args in <List<String>>[
         <String>['init', '-q', '-b', 'main'],
@@ -637,7 +637,7 @@ void main() {
       '[partition] --diff finds the changed file itself, and --review writes '
       'each survivor as a comment at its line, exiting 0',
       () async {
-        final Directory dir = await changedFixture();
+        final Directory dir = await createChangedFixture();
 
         final ProcessResult result = await review(dir, const <String>[]);
 
@@ -661,7 +661,7 @@ void main() {
       '[decision] --fail-on-survivors makes a survivor exit 1, once the '
       'review file is written',
       () async {
-        final Directory dir = await changedFixture();
+        final Directory dir = await createChangedFixture();
 
         final ProcessResult result = await review(dir, const <String>[
           '--fail-on-survivors',

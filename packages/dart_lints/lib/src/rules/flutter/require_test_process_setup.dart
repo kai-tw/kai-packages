@@ -65,7 +65,7 @@ class RequireTestProcessSetup extends ResolvedLintRule {
   /// The `flutter_test_config.dart` that `flutter test` would use for a test
   /// in [directory]: the nearest one at or above it, up to and including
   /// [packageRoot].
-  String? nearestConfig(String directory, String packageRoot) =>
+  String? findNearestConfig(String directory, String packageRoot) =>
       _configFor.putIfAbsent(directory, () {
         final String candidate = p.join(directory, _configName);
         if (File(candidate).existsSync()) {
@@ -74,7 +74,7 @@ class RequireTestProcessSetup extends ResolvedLintRule {
         if (p.equals(directory, packageRoot)) {
           return null;
         }
-        return nearestConfig(p.dirname(directory), packageRoot);
+        return findNearestConfig(p.dirname(directory), packageRoot);
       });
 
   /// Whether the config at [path] imports `package:test_toolkit` and
@@ -129,11 +129,11 @@ class _Visitor extends ResolvedLintVisitor {
     if (flutterTest == null) {
       return;
     }
-    final String? packageRoot = _packageRoot(p.dirname(path));
+    final String? packageRoot = _findPackageRoot(p.dirname(path));
     if (packageRoot == null || !p.isWithin(p.join(packageRoot, 'test'), path)) {
       return;
     }
-    final String? config = rule.nearestConfig(p.dirname(path), packageRoot);
+    final String? config = rule.findNearestConfig(p.dirname(path), packageRoot);
     if (config == null) {
       report(
         ruleName: rule.name,
@@ -160,7 +160,7 @@ class _Visitor extends ResolvedLintVisitor {
   }
 
   /// The nearest directory at or above [directory] with a `pubspec.yaml`.
-  static String? _packageRoot(String directory) {
+  static String? _findPackageRoot(String directory) {
     String current = directory;
     while (!File(p.join(current, 'pubspec.yaml')).existsSync()) {
       final String parent = p.dirname(current);

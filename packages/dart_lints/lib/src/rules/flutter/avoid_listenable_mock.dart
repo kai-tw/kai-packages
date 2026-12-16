@@ -78,7 +78,7 @@ class _Visitor extends ResolvedLintVisitor {
       return;
     }
     for (final NamedType impl in implements_.interfaces) {
-      final InterfaceType? type = _interfaceType(impl);
+      final InterfaceType? type = _resolveInterfaceType(impl);
       if (type == null) {
         continue;
       }
@@ -101,7 +101,7 @@ class _Visitor extends ResolvedLintVisitor {
     return extends_ != null && extends_.superclass.name.lexeme == mockBase;
   }
 
-  InterfaceType? _interfaceType(NamedType node) {
+  InterfaceType? _resolveInterfaceType(NamedType node) {
     final DartType? type = node.type;
     if (type is InterfaceType) {
       return type;

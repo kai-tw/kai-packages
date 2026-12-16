@@ -66,7 +66,7 @@ void main() {
       final (Process holder, String first) = await startHolder();
       expect(first, 'locked');
       final TestSlots slots = TestSlots(slotDir, 1);
-      expect(slots.free(), 0);
+      expect(slots.countFree(), 0);
 
       final Future<TestSlot?> waiting = slots.acquire();
       holder.kill(ProcessSignal.sigkill);
@@ -114,7 +114,7 @@ void main(List<String> args) {
         'waiting',
       );
       final TestSlots slots = TestSlots(slotDir, 1);
-      expect(slots.free(), 1);
+      expect(slots.countFree(), 1);
 
       final Completer<void> giveUp = Completer<void>();
       final Future<TestSlot?> jumped = slots.acquire(until: giveUp.future);
@@ -165,7 +165,7 @@ void main(List<String> args) {
       // Freed afterwards, the slot is nobody's: the abandoned wait took none.
       holder.kill(ProcessSignal.sigkill);
       await holder.exitCode;
-      expect(slots.free(), 1);
+      expect(slots.countFree(), 1);
     },
   );
 
@@ -175,14 +175,14 @@ void main(List<String> args) {
       final TestSlots slots = TestSlots(slotDir, 1);
       final TestSlot slot = (await slots.acquire())!;
 
-      expect(slots.free(), 0);
-      expect(slots.free(), 0);
+      expect(slots.countFree(), 0);
+      expect(slots.countFree(), 0);
       final (Process other, String first) = await startHolder();
       expect(first, 'busy');
       await other.exitCode;
 
       slot.release();
-      expect(slots.free(), 1);
+      expect(slots.countFree(), 1);
     },
   );
 
@@ -262,7 +262,7 @@ void main(List<String> args) {
       final TestSlot second = (await slots.acquire())!;
 
       expect(<int>[first.number, second.number], <int>[3, 5]);
-      expect(slots.free(), 0);
+      expect(slots.countFree(), 0);
       expect(slotDir.listSync(), isEmpty, reason: 'no slot file is locked');
     });
 
@@ -295,10 +295,10 @@ void main(List<String> args) {
     });
 
     test('reads the slot numbers the parent names', () {
-      expect(TestSlots.slotNumbers('0,1'), <int>[0, 1]);
-      expect(TestSlots.slotNumbers(' 2 '), <int>[2]);
-      expect(() => TestSlots.slotNumbers('0,x'), throwsFormatException);
-      expect(() => TestSlots.slotNumbers('-1'), throwsFormatException);
+      expect(TestSlots.listSlotNumbers('0,1'), <int>[0, 1]);
+      expect(TestSlots.listSlotNumbers(' 2 '), <int>[2]);
+      expect(() => TestSlots.listSlotNumbers('0,x'), throwsFormatException);
+      expect(() => TestSlots.listSlotNumbers('-1'), throwsFormatException);
     });
   });
 }

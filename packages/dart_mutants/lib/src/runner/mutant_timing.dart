@@ -37,12 +37,12 @@ class MutantTiming {
     'operatorName': result.mutant.operatorName,
     'verdict': bucket,
     'worker': worker,
-    'seconds': seconds(elapsed),
-    'compileCheckSeconds': seconds(compileCheck),
+    'seconds': toSeconds(elapsed),
+    'compileCheckSeconds': toSeconds(compileCheck),
     'selected': selected,
-    if (test != null) 'testSeconds': seconds(test!),
-    if (result.timeout != null) 'timeoutSeconds': seconds(result.timeout!),
+    if (test != null) 'testSeconds': toSeconds(test!),
+    if (result.timeout != null) 'timeoutSeconds': toSeconds(result.timeout!),
   };
 
-  static double seconds(Duration d) => d.inMilliseconds / 1000;
+  static double toSeconds(Duration d) => d.inMilliseconds / 1000;
 }

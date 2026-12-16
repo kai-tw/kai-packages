@@ -16,7 +16,7 @@ A remote time is pinned to a monotonic tick reading taken at the same instant,
 and every later answer is derived from elapsed ticks:
 
 ```
-timeAt(ticksNow) = referenceUtc + (ticksNow - ticksAtReference)
+computeTimeAt(ticksNow) = referenceUtc + (ticksNow - ticksAtReference)
 ```
 
 There is no device-clock term in that expression. Change the phone's time once,

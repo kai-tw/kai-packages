@@ -3,7 +3,7 @@ import 'package:dart_mutants/src/runner/mutant_result.dart';
 import 'package:dart_mutants/src/runner/mutant_verdict.dart';
 import 'package:test/test.dart';
 
-Mutant _mutant() => const Mutant(
+Mutant _makeMutant() => const Mutant(
   filePath: 'lib/src/foo.dart',
   offset: 40,
   length: 2,
@@ -21,7 +21,7 @@ void main() {
     'object',
     () {
       final MutantResult result = MutantResult(
-        mutant: _mutant(),
+        mutant: _makeMutant(),
         verdict: MutantVerdict.undetected,
       );
 
@@ -42,7 +42,7 @@ void main() {
     () {
       expect(
         MutantResult(
-          mutant: _mutant(),
+          mutant: _makeMutant(),
           verdict: MutantVerdict.undetected,
           uncovered: true,
         ).toJson()['uncovered'],
@@ -50,7 +50,7 @@ void main() {
       );
       expect(
         MutantResult(
-          mutant: _mutant(),
+          mutant: _makeMutant(),
           verdict: MutantVerdict.undetected,
         ).toJson().containsKey('uncovered'),
         isFalse,
@@ -64,7 +64,7 @@ void main() {
     () {
       expect(
         MutantResult(
-          mutant: _mutant(),
+          mutant: _makeMutant(),
           verdict: MutantVerdict.timeout,
           timeout: const Duration(milliseconds: 31500),
         ).toJson()['timeoutSeconds'],
@@ -72,7 +72,7 @@ void main() {
       );
       expect(
         MutantResult(
-          mutant: _mutant(),
+          mutant: _makeMutant(),
           verdict: MutantVerdict.invalid,
         ).toJson().containsKey('timeoutSeconds'),
         isFalse,
@@ -87,7 +87,7 @@ void main() {
     () {
       for (final MutantVerdict verdict in MutantVerdict.values) {
         final MutantResult result = MutantResult(
-          mutant: _mutant(),
+          mutant: _makeMutant(),
           verdict: verdict,
         );
         expect(result.toJson()['verdict'], verdict.name);

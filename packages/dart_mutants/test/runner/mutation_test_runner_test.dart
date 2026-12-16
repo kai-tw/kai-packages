@@ -29,7 +29,7 @@ import '../support/fixture_pubspec.dart';
 /// subprocess, and this package's own file-mutation logic. A mock of any one
 /// of them would test that the mock behaves as scripted, not that the real
 /// pipeline gets the classification right.
-Future<Directory> _fixturePackage() async {
+Future<Directory> _createFixturePackage() async {
   final Directory dir = Directory.systemTemp.createTempSync(
     'mutation_test_runner_test_',
   );
@@ -268,15 +268,15 @@ void main() {
 /// end, so it has to be proven against the check a caller gets when they pass
 /// nothing. The runner does not own the check it is handed, so the test closes
 /// it.
-MutationTestRunner _runnerFor(Directory dir) {
+MutationTestRunner _buildRunner(Directory dir) {
   final InProcessAnalyzerCheck check = InProcessAnalyzerCheck(<String>[
     dir.path,
   ]);
   addTearDown(check.close);
-  return _runnerWithCheck(dir, check);
+  return _buildRunnerWithCheck(dir, check);
 }
 
-MutationTestRunner _runnerWithCheck(
+MutationTestRunner _buildRunnerWithCheck(
   Directory dir,
   CompileCheck check,
 ) => MutationTestRunner(
@@ -317,8 +317,8 @@ void main() {
     tearDownAll(() => dir.deleteSync(recursive: true));
 
     setUpAll(() async {
-      dir = await _fixturePackage();
-      report = await _runnerFor(dir).run(<String>[
+      dir = await _createFixturePackage();
+      report = await _buildRunner(dir).run(<String>[
         p.join(dir.path, 'lib', 'detected.dart'),
         p.join(dir.path, 'lib', 'undetected.dart'),
         p.join(dir.path, 'lib', 'detected_and_undetected.dart'),
@@ -581,7 +581,7 @@ void main() {
       '[partition] is compiled alone and scored the same way, beside the '
       'switched ones',
       () async {
-        final Directory dir = await _fixturePackage();
+        final Directory dir = await _createFixturePackage();
         addTearDown(() => dir.deleteSync(recursive: true));
         // The ternary sits in a constant context, which cannot read the
         // environment; the comparison beside it can be switched.
@@ -604,7 +604,7 @@ void main() {
 }
 ''',
         );
-        final MutationRunReport report = await _runnerFor(dir).run(<String>[
+        final MutationRunReport report = await _buildRunner(dir).run(<String>[
           p.join(dir.path, 'lib', 'constant.dart'),
         ]);
 
@@ -635,7 +635,7 @@ void main() {
       'its mutants are compiled alone and scored, rather than the run '
       'stopping',
       () async {
-        final Directory dir = await _fixturePackage();
+        final Directory dir = await _createFixturePackage();
         addTearDown(() => dir.deleteSync(recursive: true));
         // Switched, `given ?? 'none'` reads as `String?`, so `label` is
         // inferred nullable — fine here, and an error in the test, which
@@ -655,7 +655,7 @@ void main() {
 ''',
         );
 
-        final MutationRunReport report = await _runnerFor(dir).run(<String>[
+        final MutationRunReport report = await _buildRunner(dir).run(<String>[
           p.join(dir.path, 'lib', 'inferred.dart'),
         ]);
 
@@ -678,7 +678,7 @@ void main() {
       'default in-process check does — the opt-in path still ships, so it '
       'still has to be proven through a real run and not only in isolation',
       () async {
-        final Directory dir = await _fixturePackage();
+        final Directory dir = await _createFixturePackage();
         addTearDown(() => dir.deleteSync(recursive: true));
         final List<String> files = <String>[
           p.join(dir.path, 'lib', 'invalid.dart'),
@@ -687,13 +687,13 @@ void main() {
           p.join(dir.path, 'lib', 'invalid_mixed.dart'),
         ];
 
-        final MutationRunReport viaSubprocess = await _runnerWithCheck(
+        final MutationRunReport viaSubprocess = await _buildRunnerWithCheck(
           dir,
           const AnalyzerProcessCheck(
             ProcessCommand('dart', <String>['analyze']),
           ),
         ).run(files);
-        final MutationRunReport viaInProcess = await _runnerFor(
+        final MutationRunReport viaInProcess = await _buildRunner(
           dir,
         ).run(files);
 
@@ -732,7 +732,7 @@ void main() {
       'ONLY that file — the others keep the primary, every file is scored as '
       'a working check would score it, and the fallback is announced',
       () async {
-        final Directory dir = await _fixturePackage();
+        final Directory dir = await _createFixturePackage();
         addTearDown(() => dir.deleteSync(recursive: true));
         final String kept = p.join(dir.path, 'lib', 'detected.dart');
         final String rejected = p.join(
@@ -741,10 +741,10 @@ void main() {
           'detected_and_undetected.dart',
         );
         final _RecordingCheck primary = _RecordingCheck(
-          _realCheck(dir),
+          _buildRealCheck(dir),
           rejected: <String>{rejected},
         );
-        final _RecordingCheck fallback = _RecordingCheck(_realCheck(dir));
+        final _RecordingCheck fallback = _RecordingCheck(_buildRealCheck(dir));
         final List<String> fellBack = <String>[];
 
         final MutationRunReport report = await MutationTestRunner(
@@ -789,7 +789,7 @@ void main() {
       'file is mutated — so a rejection late in the target list aborts '
       'with nothing earlier already mutated and scored',
       () async {
-        final Directory dir = await _fixturePackage();
+        final Directory dir = await _createFixturePackage();
         addTearDown(() => dir.deleteSync(recursive: true));
         final String first = p.join(dir.path, 'lib', 'detected.dart');
         final String second = p.join(
@@ -802,7 +802,7 @@ void main() {
           second: File(second).readAsStringSync(),
         };
         final _RecordingCheck primary = _RecordingCheck(
-          _realCheck(dir),
+          _buildRealCheck(dir),
           rejected: <String>{second},
         );
 
@@ -840,7 +840,7 @@ void main() {
       '[decision] with a fallback that rejects the file too, the run aborts '
       'the same way',
       () async {
-        final Directory dir = await _fixturePackage();
+        final Directory dir = await _createFixturePackage();
         addTearDown(() => dir.deleteSync(recursive: true));
         final String target = p.join(dir.path, 'lib', 'detected.dart');
 
@@ -849,11 +849,11 @@ void main() {
             'test',
           ], workingDirectory: dir.path),
           compileCheck: _RecordingCheck(
-            _realCheck(dir),
+            _buildRealCheck(dir),
             rejected: <String>{target},
           ),
           fallbackCompileCheck: _RecordingCheck(
-            _realCheck(dir),
+            _buildRealCheck(dir),
             rejected: <String>{target},
           ),
           mutantTimeout: const Duration(seconds: 10),
@@ -869,11 +869,11 @@ void main() {
       'that would reject it cannot abort the run over a file with '
       'nothing to judge',
       () async {
-        final Directory dir = await _fixturePackage();
+        final Directory dir = await _createFixturePackage();
         addTearDown(() => dir.deleteSync(recursive: true));
         final String empty = p.join(dir.path, 'lib', 'no_mutants.dart');
         final _RecordingCheck primary = _RecordingCheck(
-          _realCheck(dir),
+          _buildRealCheck(dir),
           rejected: <String>{empty},
         );
 
@@ -895,16 +895,16 @@ void main() {
       '[partition] a primary that accepts every file is used, and the '
       'fallback is never even asked',
       () async {
-        final Directory dir = await _fixturePackage();
+        final Directory dir = await _createFixturePackage();
         addTearDown(() => dir.deleteSync(recursive: true));
         final String target = p.join(dir.path, 'lib', 'detected.dart');
-        final _RecordingCheck fallback = _RecordingCheck(_realCheck(dir));
+        final _RecordingCheck fallback = _RecordingCheck(_buildRealCheck(dir));
 
         final MutationRunReport report = await MutationTestRunner(
           testCommand: ProcessCommand('dart', <String>[
             'test',
           ], workingDirectory: dir.path),
-          compileCheck: _realCheck(dir),
+          compileCheck: _buildRealCheck(dir),
           fallbackCompileCheck: fallback,
           mutantTimeout: const Duration(seconds: 10),
         ).run(<String>[target]);
@@ -920,7 +920,7 @@ void main() {
       '[boundary] aborts before touching any file, rather than scoring '
       'against a suite that was already failing',
       () async {
-        final Directory dir = await _fixturePackage();
+        final Directory dir = await _createFixturePackage();
         addTearDown(() => dir.deleteSync(recursive: true));
         File(p.join(dir.path, 'test', 'broken_test.dart')).writeAsStringSync(
           "import 'package:test/test.dart';\n\nvoid main() { test('x', () => throw Exception('always red')); }\n",
@@ -929,7 +929,7 @@ void main() {
           p.join(dir.path, 'lib', 'detected.dart'),
         ).readAsStringSync();
 
-        final MutationRunReport report = await _runnerFor(dir).run(<String>[
+        final MutationRunReport report = await _buildRunner(dir).run(<String>[
           p.join(dir.path, 'lib', 'detected.dart'),
         ]);
 
@@ -964,7 +964,7 @@ void main() {
     tearDownAll(() => dir.deleteSync(recursive: true));
 
     setUpAll(() async {
-      dir = await _fixturePackage();
+      dir = await _createFixturePackage();
       final InProcessAnalyzerCheck check = InProcessAnalyzerCheck(<String>[
         dir.path,
       ]);
@@ -1613,7 +1613,7 @@ void main() {
     });
 
     setUpAll(() async {
-      dir = await _fixturePackage();
+      dir = await _createFixturePackage();
       temps = Directory.systemTemp.createTempSync('runner_temps_');
       File(p.join(dir.path, 'test', 'slow_test.dart')).writeAsStringSync('''
 import 'package:test/test.dart';
@@ -1814,7 +1814,7 @@ void main() {
         <String, MutationRunReport>{};
     final List<MutantProgress> progress = <MutantProgress>[];
 
-    List<String> targets() => <String>[
+    List<String> listTargets() => <String>[
       for (final String name in <String>[
         'detected.dart',
         'undetected.dart',
@@ -1828,7 +1828,7 @@ void main() {
     ];
 
     Map<String, (String, DateTime)> snapshot() => <String, (String, DateTime)>{
-      for (final String path in targets())
+      for (final String path in listTargets())
         path: (
           File(path).readAsStringSync(),
           File(path).lastModifiedSync(),
@@ -1854,7 +1854,7 @@ void main() {
           workers: workers,
           tempSpace: TempSpace(root: temps),
           onProgress: workers > 1 ? progress.add : null,
-        ).run(targets());
+        ).run(listTargets());
       } finally {
         await check.close();
       }
@@ -1866,7 +1866,7 @@ void main() {
     });
 
     setUpAll(() async {
-      dir = await _fixturePackage();
+      dir = await _createFixturePackage();
       temps = Directory.systemTemp.createTempSync('parallel_temps_');
       before = snapshot();
       // Parallel first, so the package has not been written to by anything
@@ -1880,19 +1880,19 @@ void main() {
 
     // Every result's budget left out: it comes from a test file's measured
     // unmutated run, which differs between runs by milliseconds.
-    Object? withoutBudgets(Object? json) => switch (json) {
+    Object? stripBudgets(Object? json) => switch (json) {
       final Map<String, Object?> map => <String, Object?>{
         for (final MapEntry<String, Object?> e in map.entries)
-          if (e.key != 'timeoutSeconds') e.key: withoutBudgets(e.value),
+          if (e.key != 'timeoutSeconds') e.key: stripBudgets(e.value),
       },
-      final List<Object?> list => list.map(withoutBudgets).toList(),
+      final List<Object?> list => list.map(stripBudgets).toList(),
       _ => json,
     };
 
-    Map<String, Object?> verdicts(MutationRunReport report) =>
+    Map<String, Object?> collectVerdicts(MutationRunReport report) =>
         <String, Object?>{
           for (final FileMutationReport f in report.files)
-            p.basename(f.filePath): withoutBudgets(f.toJson()),
+            p.basename(f.filePath): stripBudgets(f.toJson()),
         };
 
     for (final String mode in <String>['', ', selected']) {
@@ -1904,8 +1904,8 @@ void main() {
           expect(parallel.isAborted, isFalse, reason: parallel.abortReason);
           expect(parallel.stats!.workers, 2);
           expect(
-            verdicts(parallel),
-            verdicts(reports['sequential$mode']!),
+            collectVerdicts(parallel),
+            collectVerdicts(reports['sequential$mode']!),
           );
           // And they are the verdicts this fixture exists to produce.
           expect(_reportFor(parallel, 'hangs.dart').timedOut, 1);
@@ -1994,7 +1994,7 @@ void main() {
         // Passes under `dart test`, which never sets the variable, and fails
         // in a switched run, which always does: a stand-in for a test file
         // the switched run cannot run the way the test command does.
-        final Directory own = await _fixturePackage();
+        final Directory own = await _createFixturePackage();
         addTearDown(() => own.deleteSync(recursive: true));
         File(p.join(own.path, 'test', 'env_test.dart')).writeAsStringSync('''
 import 'dart:io';
@@ -2013,7 +2013,7 @@ void main() {
           testCommand: ProcessCommand('dart', <String>[
             'test',
           ], workingDirectory: own.path),
-          compileCheck: _realCheck(own),
+          compileCheck: _buildRealCheck(own),
           mutantTimeout: const Duration(seconds: 10),
           baselineFactor: 0,
           workers: 2,
@@ -2047,7 +2047,7 @@ void main() {
       '[error] one that is not dart test or flutter test aborts the run '
       'before the baseline, saying so',
       () async {
-        final Directory dir = await _fixturePackage();
+        final Directory dir = await _createFixturePackage();
         addTearDown(() => dir.deleteSync(recursive: true));
         final String target = p.join(
           dir.path,
@@ -2061,7 +2061,7 @@ void main() {
             '-c',
             'dart test',
           ], workingDirectory: dir.path),
-          compileCheck: _realCheck(dir),
+          compileCheck: _buildRealCheck(dir),
           mutantTimeout: const Duration(seconds: 10),
           baselineFactor: 0,
           selectByCoverage: true,
@@ -2080,7 +2080,7 @@ void main() {
       '[error] one passing an option a switched run cannot apply aborts the '
       'run before the baseline, naming it',
       () async {
-        final Directory dir = await _fixturePackage();
+        final Directory dir = await _createFixturePackage();
         addTearDown(() => dir.deleteSync(recursive: true));
 
         final MutationRunReport report = await MutationTestRunner(
@@ -2088,7 +2088,7 @@ void main() {
             'test',
             '--total-shards=2',
           ], workingDirectory: dir.path),
-          compileCheck: _realCheck(dir),
+          compileCheck: _buildRealCheck(dir),
         ).run(<String>[p.join(dir.path, 'lib', 'detected.dart')]);
 
         expect(report.abortKind, AbortKind.switchedRunUnavailable);
@@ -2103,7 +2103,7 @@ void main() {
       '[decision] dart_test.yaml and the command\'s filters decide which '
       'tests a mutant runs against, as they decide it for the command',
       () async {
-        final Directory dir = await _fixturePackage();
+        final Directory dir = await _createFixturePackage();
         addTearDown(() => dir.deleteSync(recursive: true));
         // A tag dart_test.yaml skips, a tag the command excludes, and a
         // suite-level @Skip: each test here fails always, so a run that
@@ -2143,7 +2143,7 @@ void main() {
             '--exclude-tags',
             'flaky',
           ], workingDirectory: dir.path),
-          compileCheck: _realCheck(dir),
+          compileCheck: _buildRealCheck(dir),
           mutantTimeout: const Duration(seconds: 10),
           baselineFactor: 0,
         ).run(<String>[p.join(dir.path, 'lib', 'detected.dart')]);
@@ -2161,11 +2161,11 @@ void main() {
     /// doesn't, so the file starts out with one `must_call_super` warning.
     /// [analysisOptions], when given, is the fixture's
     /// `analysis_options.yaml`.
-    Future<Directory> superCallFixture({
+    Future<Directory> createSuperCallFixture({
       String? analysisOptions,
       String header = '',
     }) async {
-      final Directory dir = await _fixturePackage();
+      final Directory dir = await _createFixturePackage();
       addTearDown(() => dir.deleteSync(recursive: true));
       File(p.join(dir.path, 'pubspec.yaml')).writeAsStringSync('''
 name: fixture
@@ -2249,7 +2249,7 @@ void main() {
       '[decision] is invalid, not a survivor: the empty super method makes '
       'it invisible to tests, and the analyzer already blocks it',
       () async {
-        final FileMutationReport f = await run(await superCallFixture());
+        final FileMutationReport f = await run(await createSuperCallFixture());
 
         expect(
           f.invalidMutants.map((MutantResult r) => r.mutant.original),
@@ -2267,7 +2267,7 @@ void main() {
       'since its analyzer no longer guards the call',
       () async {
         final FileMutationReport f = await run(
-          await superCallFixture(
+          await createSuperCallFixture(
             analysisOptions:
                 'analyzer:\n  errors:\n    must_call_super: ignore\n',
           ),
@@ -2286,7 +2286,7 @@ void main() {
       '[decision] runs as usual when the file ignores must_call_super',
       () async {
         final FileMutationReport f = await run(
-          await superCallFixture(
+          await createSuperCallFixture(
             header: '// ignore_for_file: must_call_super\n\n',
           ),
         );
@@ -2306,7 +2306,7 @@ void main() {
       '[boundary] only the given operators run — not silently falling back '
       'to the full defaultOperators() set',
       () async {
-        final Directory dir = await _fixturePackage();
+        final Directory dir = await _createFixturePackage();
         addTearDown(() => dir.deleteSync(recursive: true));
 
         final MutationTestRunner runner = MutationTestRunner(
@@ -2417,7 +2417,7 @@ void main() {
     // The only test file reaching `pace` sleeps 2s, so its own unmutated run
     // is what each budget below is derived from.
     Future<MutationRunReport> runWith(double factor) async {
-      final Directory dir = await _fixturePackage();
+      final Directory dir = await _createFixturePackage();
       addTearDown(() => dir.deleteSync(recursive: true));
       File(
         p.join(dir.path, 'lib', 'slow.dart'),
@@ -2437,7 +2437,7 @@ void main() {
         testCommand: ProcessCommand('dart', <String>[
           'test',
         ], workingDirectory: dir.path),
-        compileCheck: _realCheck(dir),
+        compileCheck: _buildRealCheck(dir),
         operators: <MutationOperator>[TernarySwap()],
         mutantTimeout: const Duration(seconds: 1),
         baselineFactor: factor,
@@ -2538,7 +2538,7 @@ void main() {
     late Directory temps;
 
     setUpAll(() async {
-      dir = await _fixturePackage();
+      dir = await _createFixturePackage();
       temps = Directory.systemTemp.createTempSync('runner_temps_');
       final StringBuffer lib = StringBuffer();
       final StringBuffer checks = StringBuffer();
@@ -2576,7 +2576,7 @@ $checks
       testCommand: ProcessCommand('dart', <String>[
         'test',
       ], workingDirectory: dir.path),
-      compileCheck: _realCheck(dir),
+      compileCheck: _buildRealCheck(dir),
       operators: <MutationOperator>[TernarySwap()],
       mutantTimeout: const Duration(seconds: 180),
       baselineTimeout: const Duration(seconds: 180),
@@ -2614,7 +2614,7 @@ $checks
 }
 
 /// A real in-process check over [dir], closed when the current test ends.
-InProcessAnalyzerCheck _realCheck(Directory dir) {
+InProcessAnalyzerCheck _buildRealCheck(Directory dir) {
   final InProcessAnalyzerCheck check = InProcessAnalyzerCheck(<String>[
     dir.path,
   ]);

@@ -10,13 +10,13 @@ import 'package:test/test.dart';
 /// [source], keyed by the operator that proposed it, before any compile
 /// check: this is about what the pool can *see*, which is the property that
 /// was missing.
-Map<String, int> _mutantsByOperator(String source) {
+Map<String, int> _countMutantsByOperator(String source) {
   final ParseStringResult result = parseString(
     content: source,
     throwIfDiagnostics: false,
   );
   final Map<String, int> byOperator = <String, int>{};
-  for (final MutationOperator operator in defaultOperators()) {
+  for (final MutationOperator operator in listDefaultOperators()) {
     final MutationVisitor visitor = operator.createVisitor(
       'lib/probe.dart',
       result.lineInfo,
@@ -30,20 +30,20 @@ Map<String, int> _mutantsByOperator(String source) {
   return byOperator;
 }
 
-Set<String> _operatorsFor(String source) =>
-    _mutantsByOperator(source).keys.toSet();
+Set<String> _listOperatorsFor(String source) =>
+    _countMutantsByOperator(source).keys.toSet();
 
 void main() {
   group('operator names are unique and stable', () {
     test('[boundary] no two operators share a name', () {
-      final List<String> names = defaultOperators()
+      final List<String> names = listDefaultOperators()
           .map((MutationOperator o) => o.name)
           .toList();
       expect(names.toSet(), hasLength(names.length));
     });
 
     test('[partition] every operator has a non-empty description', () {
-      for (final MutationOperator operator in defaultOperators()) {
+      for (final MutationOperator operator in listDefaultOperators()) {
         expect(
           operator.description,
           isNotEmpty,
@@ -57,7 +57,7 @@ void main() {
         content: 'bool f(bool a, bool b) => a && b;',
         throwIfDiagnostics: false,
       );
-      for (final MutationOperator operator in defaultOperators()) {
+      for (final MutationOperator operator in listDefaultOperators()) {
         final MutationVisitor visitor = operator.createVisitor(
           'lib/probe.dart',
           result.lineInfo,
@@ -88,7 +88,7 @@ void main() {
 
       test('[partition] a bare guard — the setState case', () {
         expect(
-          _operatorsFor('''
+          _listOperatorsFor('''
 class W {
   void f() {
     if (mounted) {
@@ -103,21 +103,21 @@ class W {
 
       test('[partition] plain statements in a method body', () {
         expect(
-          _operatorsFor('void f() { first(); second(); }'),
+          _listOperatorsFor('void f() { first(); second(); }'),
           contains('statement_deletion'),
         );
       });
 
       test('[partition] a compound condition', () {
         expect(
-          _operatorsFor('bool f(bool a, bool b, bool c) => a && b || c;'),
+          _listOperatorsFor('bool f(bool a, bool b, bool c) => a && b || c;'),
           contains('logical_operator_replacement'),
         );
       });
 
       test('[partition] arithmetic', () {
         expect(
-          _operatorsFor('int f(List<int> xs) => xs.length - 1;'),
+          _listOperatorsFor('int f(List<int> xs) => xs.length - 1;'),
           contains('arithmetic_operator_replacement'),
         );
       });
@@ -127,28 +127,28 @@ class W {
   group('the original four still cover what they always did', () {
     test('[partition] the ternary', () {
       expect(
-        _operatorsFor("String f(bool a) => a ? 'x' : 'y';"),
+        _listOperatorsFor("String f(bool a) => a ? 'x' : 'y';"),
         contains('ternary_swap'),
       );
     });
 
     test('[partition] null-coalescing', () {
       expect(
-        _operatorsFor('String f(String? a) => a ?? "d";'),
+        _listOperatorsFor('String f(String? a) => a ?? "d";'),
         contains('null_coalescing_deletion'),
       );
     });
 
     test('[partition] a relational comparison', () {
       expect(
-        _operatorsFor('bool f(int a, int b) => a <= b;'),
+        _listOperatorsFor('bool f(int a, int b) => a <= b;'),
         contains('relational_operator_replacement'),
       );
     });
 
     test('[partition] a switch expression', () {
       expect(
-        _operatorsFor('''
+        _listOperatorsFor('''
 String f(Object x) => switch (x) {
   int() => 'int',
   _ => 'other',
@@ -165,7 +165,7 @@ String f(Object x) => switch (x) {
     '"no mutants" from "not scanned"',
     () {
       expect(
-        _mutantsByOperator('String shout(String s) => s.toUpperCase();'),
+        _countMutantsByOperator('String shout(String s) => s.toUpperCase();'),
         isEmpty,
       );
     },

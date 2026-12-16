@@ -50,8 +50,10 @@ Future<void> _pump(
   );
 }
 
-double _captionWidth(WidgetTester tester, [String caption = _longCaption]) =>
-    tester.getSize(find.text(caption)).width;
+double _measureCaptionWidth(
+  WidgetTester tester, [
+  String caption = _longCaption,
+]) => tester.getSize(find.text(caption)).width;
 
 void main() {
   group('CommonInfoWidget content cap', () {
@@ -64,7 +66,10 @@ void main() {
         child: const CommonInfoWidget(title: 'Offline', caption: _longCaption),
       );
 
-      expect(_captionWidth(tester), CommonInfoWidget.defaultMaxContentWidth);
+      expect(
+        _measureCaptionWidth(tester),
+        CommonInfoWidget.defaultMaxContentWidth,
+      );
     });
 
     testWidgets('honours an explicit maxContentWidth', (
@@ -80,7 +85,7 @@ void main() {
         ),
       );
 
-      expect(_captionWidth(tester), 600.0);
+      expect(_measureCaptionWidth(tester), 600.0);
     });
 
     testWidgets('a null maxContentWidth falls back to the default', (
@@ -96,7 +101,10 @@ void main() {
         ),
       );
 
-      expect(_captionWidth(tester), CommonInfoWidget.defaultMaxContentWidth);
+      expect(
+        _measureCaptionWidth(tester),
+        CommonInfoWidget.defaultMaxContentWidth,
+      );
     });
 
     testWidgets('caps the actions row, not just the text', (
@@ -130,7 +138,7 @@ void main() {
       );
 
       expect(
-        _captionWidth(tester, _longCaptionJa),
+        _measureCaptionWidth(tester, _longCaptionJa),
         CommonInfoWidget.defaultMaxContentWidth,
       );
       expect(tester.takeException(), isNull);
@@ -149,7 +157,7 @@ void main() {
         width: 1000.0,
         child: const CommonInfoWidget(title: 'Offline', caption: _longCaption),
       );
-      final double defaultWidth = _captionWidth(tester);
+      final double defaultWidth = _measureCaptionWidth(tester);
 
       await _pump(
         tester,
@@ -161,7 +169,7 @@ void main() {
         ),
       );
 
-      expect(_captionWidth(tester), defaultWidth);
+      expect(_measureCaptionWidth(tester), defaultWidth);
       expect(defaultWidth, CommonInfoWidget.defaultMaxContentWidth);
     });
 
@@ -173,7 +181,7 @@ void main() {
         width: 400.0,
         child: const CommonInfoWidget(title: 'Offline', caption: _longCaption),
       );
-      final double defaultWidth = _captionWidth(tester);
+      final double defaultWidth = _measureCaptionWidth(tester);
 
       await _pump(
         tester,
@@ -185,7 +193,7 @@ void main() {
         ),
       );
 
-      expect(_captionWidth(tester) - defaultWidth, 16.0);
+      expect(_measureCaptionWidth(tester) - defaultWidth, 16.0);
     });
 
     testWidgets('in the transition band the gap is neither 16 nor 0', (
@@ -197,7 +205,7 @@ void main() {
         width: 520.0,
         child: const CommonInfoWidget(title: 'Offline', caption: _longCaption),
       );
-      final double defaultWidth = _captionWidth(tester);
+      final double defaultWidth = _measureCaptionWidth(tester);
 
       await _pump(
         tester,
@@ -210,8 +218,11 @@ void main() {
       );
 
       expect(defaultWidth, 472.0);
-      expect(_captionWidth(tester), CommonInfoWidget.defaultMaxContentWidth);
-      expect(_captionWidth(tester) - defaultWidth, 8.0);
+      expect(
+        _measureCaptionWidth(tester),
+        CommonInfoWidget.defaultMaxContentWidth,
+      );
+      expect(_measureCaptionWidth(tester) - defaultWidth, 8.0);
     });
 
     testWidgets('dense never renders flush against its host', (
@@ -278,7 +289,10 @@ void main() {
         ),
       );
 
-      expect(_captionWidth(tester), CommonInfoWidget.defaultMaxContentWidth);
+      expect(
+        _measureCaptionWidth(tester),
+        CommonInfoWidget.defaultMaxContentWidth,
+      );
     });
 
     testWidgets('CommonErrorSliverWidget is capped inside a CustomScrollView', (
@@ -297,7 +311,10 @@ void main() {
         ),
       );
 
-      expect(_captionWidth(tester), CommonInfoWidget.defaultMaxContentWidth);
+      expect(
+        _measureCaptionWidth(tester),
+        CommonInfoWidget.defaultMaxContentWidth,
+      );
       expect(tester.takeException(), isNull);
     });
   });

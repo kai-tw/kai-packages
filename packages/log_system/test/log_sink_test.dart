@@ -27,38 +27,38 @@ class _RecordingDataSource extends LogDataSource {
   final List<String> calls = <String>[];
 
   @override
-  Future<void> debug(
+  Future<void> logDebug(
     String message, {
     Object? error,
     StackTrace? stackTrace,
   }) async => calls.add('debug:$message');
 
   @override
-  Future<void> info(String message) async => calls.add('info:$message');
+  Future<void> logInfo(String message) async => calls.add('info:$message');
 
   @override
-  Future<void> warning(
+  Future<void> logWarning(
     String message, {
     Object? error,
     StackTrace? stackTrace,
   }) async => calls.add('warning:$message');
 
   @override
-  Future<void> error(
+  Future<void> logError(
     String message, {
     Object? error,
     StackTrace? stackTrace,
   }) async => calls.add('error:$message');
 
   @override
-  Future<void> fatal(
+  Future<void> logFatal(
     String message, {
     Object? error,
     StackTrace? stackTrace,
   }) async => calls.add('fatal:$message');
 
   @override
-  Future<void> event(String name, {Map<String, Object>? parameters}) async =>
+  Future<void> logEvent(String name, {Map<String, Object>? parameters}) async =>
       calls.add('event:$name');
 }
 
@@ -196,7 +196,7 @@ void main() {
       // `init`, which is the same wiring plus the global side effects.
       final _RecordingDataSource console = _RecordingDataSource();
       final _RecordingDataSource report = _RecordingDataSource();
-      LogSystem.initWithRepositoryForTest(
+      LogSystem.initializeWithRepositoryForTest(
         LogRepositoryImpl(console: console, report: report, sink: sink),
       );
 
@@ -220,7 +220,7 @@ void main() {
         sink: _ThrowingLogSink(),
       );
       await expectLater(
-        repository.error('e'),
+        repository.logError('e'),
         throwsA(isA<StateError>()),
         reason:
             'the throw belongs in the discarded future, where a zone handler '

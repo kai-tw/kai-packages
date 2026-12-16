@@ -26,7 +26,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
 
 /// A package on disk: [files] maps a path relative to the package root to
 /// its contents. A `pubspec.yaml` is added.
-Directory _package(Map<String, String> files) {
+Directory _createPackage(Map<String, String> files) {
   final Directory root = Directory.systemTemp.createTempSync(
     'require_test_process_setup_',
   );
@@ -42,7 +42,7 @@ Directory _package(Map<String, String> files) {
 
 /// Lints each of [paths] in [root] with one rule instance, as the runner
 /// does for an area.
-Future<List<LintViolation>> _lint(Directory root, List<String> paths) async {
+Future<List<LintViolation>> _runLint(Directory root, List<String> paths) async {
   final AnalysisContextCollection collection = AnalysisContextCollection(
     includedPaths: <String>[root.path],
   );
@@ -69,11 +69,11 @@ Future<List<LintViolation>> _lint(Directory root, List<String> paths) async {
 
 void main() {
   test('reports a Flutter test file with no config above it', () async {
-    final Directory root = _package(<String, String>{
+    final Directory root = _createPackage(<String, String>{
       'test/a/widget_test.dart': _flutterTest,
     });
 
-    final List<LintViolation> violations = await _lint(root, <String>[
+    final List<LintViolation> violations = await _runLint(root, <String>[
       'test/a/widget_test.dart',
     ]);
 
@@ -84,19 +84,19 @@ void main() {
   });
 
   test('passes a test file covered by a config further up', () async {
-    final Directory root = _package(<String, String>{
+    final Directory root = _createPackage(<String, String>{
       'test/flutter_test_config.dart': _preparingConfig,
       'test/a/b/widget_test.dart': _flutterTest,
     });
 
     expect(
-      await _lint(root, <String>['test/a/b/widget_test.dart']),
+      await _runLint(root, <String>['test/a/b/widget_test.dart']),
       isEmpty,
     );
   });
 
   test('accepts prepareTestProcess through an import prefix', () async {
-    final Directory root = _package(<String, String>{
+    final Directory root = _createPackage(<String, String>{
       'test/flutter_test_config.dart': _preparingConfig
           .replaceFirst("toolkit.dart';", "toolkit.dart' as toolkit;")
           .replaceFirst(
@@ -106,7 +106,7 @@ void main() {
       'test/widget_test.dart': _flutterTest,
     });
 
-    expect(await _lint(root, <String>['test/widget_test.dart']), isEmpty);
+    expect(await _runLint(root, <String>['test/widget_test.dart']), isEmpty);
   });
 
   test(
@@ -114,7 +114,7 @@ void main() {
     () async {
       // flutter test uses only the nearest config, so the one in test/ that
       // does call it never runs for test/a/.
-      final Directory root = _package(<String, String>{
+      final Directory root = _createPackage(<String, String>{
         'test/flutter_test_config.dart': _preparingConfig,
         'test/a/flutter_test_config.dart': '''
 import 'dart:async';
@@ -127,7 +127,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
         'test/other_test.dart': _flutterTest,
       });
 
-      final List<LintViolation> violations = await _lint(root, <String>[
+      final List<LintViolation> violations = await _runLint(root, <String>[
         'test/a/widget_test.dart',
         'test/other_test.dart',
       ]);
@@ -148,7 +148,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   test(
     'reports a config that calls prepareTestProcess without importing it',
     () async {
-      final Directory root = _package(<String, String>{
+      final Directory root = _createPackage(<String, String>{
         'test/flutter_test_config.dart': _preparingConfig.replaceFirst(
           "import 'package:test_toolkit/test_toolkit.dart';",
           "import 'helpers.dart';",
@@ -157,7 +157,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
       });
 
       expect(
-        await _lint(root, <String>['test/widget_test.dart']),
+        await _runLint(root, <String>['test/widget_test.dart']),
         hasLength(1),
       );
     },
@@ -166,7 +166,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   test(
     'reports a config that calls prepareTestProcess outside testExecutable',
     () async {
-      final Directory root = _package(<String, String>{
+      final Directory root = _createPackage(<String, String>{
         'test/flutter_test_config.dart': '''
 import 'dart:async';
 
@@ -182,7 +182,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
       });
 
       expect(
-        await _lint(root, <String>['test/widget_test.dart']),
+        await _runLint(root, <String>['test/widget_test.dart']),
         hasLength(1),
       );
     },
@@ -191,7 +191,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   test(
     'leaves alone what flutter_test_config.dart does not apply to',
     () async {
-      final Directory root = _package(<String, String>{
+      final Directory root = _createPackage(<String, String>{
         // Runs under `dart test`, which never reads the config.
         'test/pure_test.dart': '''
 import 'package:test/test.dart';
@@ -205,7 +205,7 @@ void main() {}
       });
 
       expect(
-        await _lint(root, <String>[
+        await _runLint(root, <String>[
           'test/pure_test.dart',
           'integration_test/app_test.dart',
           'test/helpers.dart',

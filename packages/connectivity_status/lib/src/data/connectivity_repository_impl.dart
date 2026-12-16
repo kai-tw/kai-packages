@@ -60,7 +60,7 @@ class ConnectivityRepositoryImpl implements ConnectivityRepository {
     // events, so don't hang short-window time-sensitive logic off this stream.
     _source
         .observeConnectivity()
-        .asyncMap(_statusFrom)
+        .asyncMap(_readStatusFrom)
         .listen(_subject.add, onError: _onStreamError);
   }
 
@@ -73,13 +73,13 @@ class ConnectivityRepositoryImpl implements ConnectivityRepository {
   @override
   Future<ConnectivityStatus> getStatus() async {
     final List<ConnectivityResult> results = await _source.checkConnectivity();
-    return _statusFrom(results);
+    return _readStatusFrom(results);
   }
 
   @override
   ValueStream<ConnectivityStatus> observeStatus() => _subject.stream;
 
-  Future<ConnectivityStatus> _statusFrom(
+  Future<ConnectivityStatus> _readStatusFrom(
     List<ConnectivityResult> results,
   ) async {
     // Offline gate: with no active link there is nothing to meter — skip the

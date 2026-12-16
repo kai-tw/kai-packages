@@ -75,7 +75,7 @@ void main() {
     flutter: flutter,
   );
 
-  FileSystemEntityType typeIn(WorkerSandbox sandbox, String path) =>
+  FileSystemEntityType readTypeIn(WorkerSandbox sandbox, String path) =>
       FileSystemEntity.typeSync(
         p.join(sandbox.directory, path),
         followLinks: false,
@@ -85,28 +85,31 @@ void main() {
       'directories to them are real', () {
     final WorkerSandbox sandbox = create();
 
-    expect(typeIn(sandbox, 'lib/src/a.dart'), FileSystemEntityType.file);
+    expect(readTypeIn(sandbox, 'lib/src/a.dart'), FileSystemEntityType.file);
     expect(
       File(p.join(sandbox.directory, 'lib/src/a.dart')).readAsStringSync(),
       'int a() => 1;\n',
     );
-    expect(typeIn(sandbox, 'lib/src/b.dart'), FileSystemEntityType.link);
-    expect(typeIn(sandbox, 'lib/pkg.dart'), FileSystemEntityType.link);
-    expect(typeIn(sandbox, 'lib/src'), FileSystemEntityType.directory);
-    expect(typeIn(sandbox, 'test'), FileSystemEntityType.directory);
-    expect(typeIn(sandbox, 'test/a_test.dart'), FileSystemEntityType.link);
+    expect(readTypeIn(sandbox, 'lib/src/b.dart'), FileSystemEntityType.link);
+    expect(readTypeIn(sandbox, 'lib/pkg.dart'), FileSystemEntityType.link);
+    expect(readTypeIn(sandbox, 'lib/src'), FileSystemEntityType.directory);
+    expect(readTypeIn(sandbox, 'test'), FileSystemEntityType.directory);
+    expect(readTypeIn(sandbox, 'test/a_test.dart'), FileSystemEntityType.link);
   });
 
   test('[partition] top-level files are copies, other top-level directories '
       'one link each, and build output is left out', () {
     final WorkerSandbox sandbox = create();
 
-    expect(typeIn(sandbox, 'pubspec.yaml'), FileSystemEntityType.file);
-    expect(typeIn(sandbox, 'assets'), FileSystemEntityType.link);
-    expect(typeIn(sandbox, 'ios'), FileSystemEntityType.link);
-    expect(typeIn(sandbox, 'build'), FileSystemEntityType.notFound);
-    expect(typeIn(sandbox, '.git'), FileSystemEntityType.notFound);
-    expect(typeIn(sandbox, '.dart_tool/test'), FileSystemEntityType.notFound);
+    expect(readTypeIn(sandbox, 'pubspec.yaml'), FileSystemEntityType.file);
+    expect(readTypeIn(sandbox, 'assets'), FileSystemEntityType.link);
+    expect(readTypeIn(sandbox, 'ios'), FileSystemEntityType.link);
+    expect(readTypeIn(sandbox, 'build'), FileSystemEntityType.notFound);
+    expect(readTypeIn(sandbox, '.git'), FileSystemEntityType.notFound);
+    expect(
+      readTypeIn(sandbox, '.dart_tool/test'),
+      FileSystemEntityType.notFound,
+    );
     expect(
       File(
         p.join(sandbox.directory, '.dart_tool', 'version'),
@@ -116,7 +119,10 @@ void main() {
   });
 
   test('[decision] under Flutter, the platform directories are left out', () {
-    expect(typeIn(create(flutter: true), 'ios'), FileSystemEntityType.notFound);
+    expect(
+      readTypeIn(create(flutter: true), 'ios'),
+      FileSystemEntityType.notFound,
+    );
   });
 
   test('[decision] the package config resolves this package to the worker, '
@@ -240,7 +246,7 @@ dependencies:
 
   test('[state] writing a target changes the worker only', () {
     final WorkerSandbox sandbox = create();
-    final String copy = sandbox.pathFor(p.join(package, 'lib/src/a.dart'));
+    final String copy = sandbox.resolvePath(p.join(package, 'lib/src/a.dart'));
 
     sandbox.write(copy, 'int a() => 2;\n');
 
@@ -283,7 +289,7 @@ dependencies:
               sum + File(p.join(sandbox.directory, path)).lengthSync(),
         );
 
-    expect(sandbox.diskBytes(), own);
+    expect(sandbox.measureDiskBytes(), own);
   });
 
   test('[state] the worker lives in the run\'s temporary space, and goes '

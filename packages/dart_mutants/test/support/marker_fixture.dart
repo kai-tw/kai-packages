@@ -9,16 +9,16 @@ import 'fixture_pubspec.dart';
 /// lines while they run (the id is `$DM_ID`). Each test file in each process
 /// writes its own file, `$DM_MARKER.<pid>.<file index>`, so no two writers
 /// ever share a file and there is nothing to race on. [readMarkers] merges
-/// them back; [peakProcesses] counts the distinct processes alive at once,
+/// them back; [countPeakProcesses] counts the distinct processes alive at once,
 /// which is what a test-slot limit has to bound.
-Future<Directory> markerFixture({
+Future<Directory> createMarkerFixture({
   required String name,
   int testFiles = 1,
   int delayMs = 1500,
 }) async {
   final Directory dir = Directory.systemTemp.createTempSync('dm_marker_');
   File(p.join(dir.path, 'pubspec.yaml')).writeAsStringSync(
-    dartFixturePubspec(name),
+    writeDartFixturePubspec(name),
   );
   Directory(p.join(dir.path, 'lib')).createSync();
   Directory(p.join(dir.path, 'test')).createSync();
@@ -93,7 +93,7 @@ List<MarkerEvent> readMarkers(File marker) {
 }
 
 /// The ids that started a test, in any process.
-Set<String> startedIds(File marker) => <String>{
+Set<String> readStartedIds(File marker) => <String>{
   for (final MarkerEvent e in readMarkers(marker))
     if (e.start) e.id,
 };
@@ -101,7 +101,7 @@ Set<String> startedIds(File marker) => <String>{
 /// The most distinct test processes with a test running at once. A slot
 /// stands for one process, and a process may run several test files, so this
 /// counts pids, not test files.
-int peakProcesses(File marker) {
+int countPeakProcesses(File marker) {
   final Map<int, int> open = <int, int>{};
   int peak = 0;
   for (final MarkerEvent e in readMarkers(marker)) {

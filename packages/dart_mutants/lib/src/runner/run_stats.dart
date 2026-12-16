@@ -52,35 +52,35 @@ class RunStats {
     'startedAt': startedAt.toUtc().toIso8601String(),
     if (finishedAt != null) ...<String, Object?>{
       'finishedAt': finishedAt!.toUtc().toIso8601String(),
-      'wallSeconds': MutantTiming.seconds(finishedAt!.difference(startedAt)),
+      'wallSeconds': MutantTiming.toSeconds(finishedAt!.difference(startedAt)),
     },
     'environment': environment,
     'loadAverage': <String, Object?>{
       'start': loadAtStart?.toJson(),
       'end': loadAtEnd?.toJson(),
     },
-    'phases': _phases(),
-    'verdicts': _breakdown((MutantTiming m) => m.bucket),
-    'operators': _breakdown((MutantTiming m) => m.result.mutant.operatorName),
-    'selection': _selection(),
+    'phases': _describePhases(),
+    'verdicts': _breakDown((MutantTiming m) => m.bucket),
+    'operators': _breakDown((MutantTiming m) => m.result.mutant.operatorName),
+    'selection': _describeSelection(),
     if (workers != null) 'workers': workers,
     if (switched != null) 'switched': switched!.toJson(),
     'mutants': mutants.map((MutantTiming m) => m.toJson()).toList(),
   };
 
   /// Seconds per phase that ran.
-  Map<String, Object?> _phases() => <String, Object?>{
+  Map<String, Object?> _describePhases() => <String, Object?>{
     for (final MapEntry<String, Duration?> phase in <String, Duration?>{
       'baselineSeconds': baseline,
       'compileCheckSeconds': compileCheck,
       'assetBuildSeconds': assetBuild,
     }.entries)
-      if (phase.value case final Duration took) phase.key: _s(took),
-    'mutantsSeconds': _s(_sum(mutants, (MutantTiming m) => m.elapsed)),
+      if (phase.value case final Duration took) phase.key: _toSeconds(took),
+    'mutantsSeconds': _toSeconds(_sum(mutants, (MutantTiming m) => m.elapsed)),
   };
 
   /// Count and seconds per [key], and — per operator — per verdict too.
-  Map<String, Object?> _breakdown(String Function(MutantTiming) key) {
+  Map<String, Object?> _breakDown(String Function(MutantTiming) key) {
     final Map<String, List<MutantTiming>> groups =
         <String, List<MutantTiming>>{};
     for (final MutantTiming m in mutants) {
@@ -90,20 +90,22 @@ class RunStats {
       for (final MapEntry<String, List<MutantTiming>> group in groups.entries)
         group.key: <String, Object?>{
           'count': group.value.length,
-          'seconds': _s(_sum(group.value, (MutantTiming m) => m.elapsed)),
-          'verdicts': _counts(group.value),
+          'seconds': _toSeconds(
+            _sum(group.value, (MutantTiming m) => m.elapsed),
+          ),
+          'verdicts': _countOutcomes(group.value),
         },
     };
   }
 
-  Map<String, Object?> _selection() => <String, Object?>{
+  Map<String, Object?> _describeSelection() => <String, Object?>{
     'selectedMutants': mutants.where((MutantTiming m) => m.selected).length,
     if (testFiles != null) 'testFiles': testFiles,
     if (testFilesLoadingTargets != null)
       'testFilesLoadingTargets': testFilesLoadingTargets,
   };
 
-  static Map<String, int> _counts(List<MutantTiming> group) {
+  static Map<String, int> _countOutcomes(List<MutantTiming> group) {
     final Map<String, int> counts = <String, int>{};
     for (final MutantTiming m in group) {
       counts[m.bucket] = (counts[m.bucket] ?? 0) + 1;
@@ -116,5 +118,5 @@ class RunStats {
     Duration Function(MutantTiming) of,
   ) => group.fold(Duration.zero, (Duration t, MutantTiming m) => t + of(m));
 
-  static double _s(Duration d) => MutantTiming.seconds(d);
+  static double _toSeconds(Duration d) => MutantTiming.toSeconds(d);
 }

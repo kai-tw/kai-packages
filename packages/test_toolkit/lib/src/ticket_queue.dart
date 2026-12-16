@@ -39,7 +39,7 @@ class TicketQueue {
   /// A new ticket, numbered after every ticket handed out before it.
   Ticket take() {
     directory.createSync(recursive: true);
-    final int number = _nextNumber();
+    final int number = _takeNextNumber();
     // Made and locked under another name, then renamed: a ticket that
     // appeared before its lock was taken would look like a dead one, and
     // be deleted while its process still waits.
@@ -52,12 +52,16 @@ class TicketQueue {
     return Ticket(number, () => _leave(path, file));
   }
 
+  /// Deprecated: use [countWaitingAhead].
+  @Deprecated('Use countWaitingAhead.')
+  int waitingAhead(Ticket ticket) => countWaitingAhead(ticket);
+
   /// How many processes that took a ticket before [ticket] are still
   /// waiting. Deletes the tickets of processes that died waiting.
-  int waitingAhead(Ticket ticket) {
+  int countWaitingAhead(Ticket ticket) {
     int ahead = 0;
     for (final FileSystemEntity entry in directory.listSync()) {
-      final int? number = _numberOf(entry.path);
+      final int? number = _parseNumber(entry.path);
       if (number == null || number >= ticket.number) {
         continue;
       }
@@ -90,7 +94,7 @@ class TicketQueue {
 
   /// The next ticket number, counted in the file `next` under a lock, so
   /// two processes never get the same one.
-  int _nextNumber() {
+  int _takeNextNumber() {
     final RandomAccessFile counter = File(
       p.join(directory.path, 'next'),
     ).openSync(mode: FileMode.append);
@@ -111,7 +115,7 @@ class TicketQueue {
     }
   }
 
-  static int? _numberOf(String path) {
+  static int? _parseNumber(String path) {
     final String name = p.basename(path);
     if (!name.startsWith(_prefix)) {
       return null;

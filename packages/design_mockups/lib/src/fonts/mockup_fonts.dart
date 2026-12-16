@@ -45,7 +45,7 @@ class MockupFonts {
   final MockupFontFamily? primary;
 
   /// The chain every text style falls through to, in order. Null means
-  /// [defaultFallbackFamilies] — one family per broad-coverage face the host
+  /// [listDefaultFallbackFamilies] — one family per broad-coverage face the host
   /// has. A LIST, because per-glyph fallback is what `fontFamilyFallback`
   /// does and it walks family NAMES; several files under one family name are
   /// weight alternates, not a chain.
@@ -66,9 +66,10 @@ class MockupFonts {
   String? get primaryFamily => primary?.family;
 
   /// The fallback family names, in order, for `TextStyle.fontFamilyFallback`.
-  List<String> get fallbackFamilies => (fallback ?? defaultFallbackFamilies())
-      .map((MockupFontFamily family) => family.family)
-      .toList();
+  List<String> get fallbackFamilies =>
+      (fallback ?? listDefaultFallbackFamilies())
+          .map((MockupFontFamily family) => family.family)
+          .toList();
 
   /// Registers every declared family and reports what actually resolved.
   ///
@@ -87,7 +88,7 @@ class MockupFonts {
       );
     }
 
-    final List<MockupFontFamily> families = _families();
+    final List<MockupFontFamily> families = _listFamilies();
 
     final List<String> loaded = <String>[];
     final List<String> missing = <String>[];
@@ -138,14 +139,14 @@ class MockupFonts {
   }
 
   /// Every family this declaration asks for, in load order.
-  List<MockupFontFamily> _families() => <MockupFontFamily>[
+  List<MockupFontFamily> _listFamilies() => <MockupFontFamily>[
     ?primary,
-    ...(fallback ?? defaultFallbackFamilies()),
+    ...(fallback ?? listDefaultFallbackFamilies()),
     ...extra,
     if (loadMaterialIcons)
       MockupFontFamily(
         family: kMaterialIconsFamily,
-        faces: materialIconFaces(),
+        faces: findMaterialIconFaces(),
         required: true,
       ),
   ];

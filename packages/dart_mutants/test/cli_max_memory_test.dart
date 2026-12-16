@@ -16,11 +16,11 @@ final String _binPath = p.join(
 /// leaves a loop that allocates until something stops it: here, the cap of
 /// 2500 steps, so a run whose memory limit failed peaks at 2.5 GB, and the
 /// mutant comes out `detected` instead of `overMemory`.
-Future<Directory> _fixture() async {
+Future<Directory> _createFixture() async {
   final Directory dir = Directory.systemTemp.createTempSync('cli_max_memory_');
   File(
     p.join(dir.path, 'pubspec.yaml'),
-  ).writeAsStringSync(dartFixturePubspec('fixture'));
+  ).writeAsStringSync(writeDartFixturePubspec('fixture'));
   File(p.join(dir.path, 'lib', 'fill.dart'))
     ..createSync(recursive: true)
     ..writeAsStringSync('''
@@ -64,7 +64,7 @@ void main() {
     '[partition] a mutant whose test process goes over --max-memory is '
     'killed, reported as over memory, and left out of the score',
     () async {
-      final Directory dir = await _fixture();
+      final Directory dir = await _createFixture();
       addTearDown(() => dir.deleteSync(recursive: true));
 
       final ProcessResult result = await Process.run(

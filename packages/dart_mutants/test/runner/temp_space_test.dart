@@ -5,7 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 /// A pid that was running a moment ago and no longer is.
-Future<int> _deadPid() async {
+Future<int> _findDeadPid() async {
   final Process process = await Process.start('true', <String>[]);
   await process.exitCode;
   return process.pid;
@@ -17,7 +17,7 @@ void main() {
   setUp(() => root = Directory.systemTemp.createTempSync('temp_space_test_'));
   tearDown(() => root.deleteSync(recursive: true));
 
-  List<String> names() =>
+  List<String> listNames() =>
       root.listSync().map((FileSystemEntity e) => p.basename(e.path)).toList()
         ..sort();
 
@@ -28,10 +28,10 @@ void main() {
     File(p.join(dir.path, 'report.json')).writeAsStringSync('{}');
 
     expect(p.basename(dir.path), startsWith('dart_mutants_${pid}_cov_'));
-    expect(TempSpace.ownerOf(p.basename(dir.path)), pid);
+    expect(TempSpace.findOwner(p.basename(dir.path)), pid);
 
     space.delete(dir);
-    expect(names(), isEmpty);
+    expect(listNames(), isEmpty);
   });
 
   test('[state] deleteAll removes every directory still tracked, and only '
@@ -45,7 +45,7 @@ void main() {
 
     space.deleteAll();
 
-    expect(names(), <String>['someone_else']);
+    expect(listNames(), <String>['someone_else']);
   });
 
   test('[boundary] deleting a directory that is already gone is not an '
@@ -76,7 +76,7 @@ void main() {
 
     expect(swept, 1);
     expect(
-      names(),
+      listNames(),
       <String>[
         'dart_mutants_${pid}_cov_x',
         'dart_mutants_111_file',
@@ -89,7 +89,7 @@ void main() {
 
   test('[state] by default a pid is judged by ps: a dead one is swept, a '
       'live one kept', () async {
-    final int dead = await _deadPid();
+    final int dead = await _findDeadPid();
     final Process live = await Process.start('sleep', <String>['30']);
     addTearDown(() => live.kill(ProcessSignal.sigkill));
     Directory(p.join(root.path, 'dart_mutants_${dead}_cov_x')).createSync();
@@ -98,7 +98,7 @@ void main() {
     ).createSync();
 
     expect(TempSpace(root: root).sweepStale(), 1);
-    expect(names(), <String>['dart_mutants_${live.pid}_cov_x']);
+    expect(listNames(), <String>['dart_mutants_${live.pid}_cov_x']);
   });
 
   test('[boundary] a root that does not exist sweeps nothing', () {

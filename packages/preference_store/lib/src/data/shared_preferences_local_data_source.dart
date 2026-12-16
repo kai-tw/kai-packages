@@ -2,66 +2,66 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'preference_local_data_source.dart';
 
-/// Every [PreferenceLocalDataSource] member except [storageKeyOf], which a
+/// Every [PreferenceLocalDataSource] member except [encodeStorageKey], which a
 /// subclass supplies for its own key enum.
 abstract class SharedPreferencesLocalDataSource<K extends Enum>
-    implements PreferenceLocalDataSource<K> {
+    extends PreferenceLocalDataSource<K> {
   SharedPreferencesLocalDataSource(this._prefs);
 
   final SharedPreferences _prefs;
 
   @override
   Future<void> setBool(K key, bool value) {
-    return _prefs.setBool(storageKeyOf(key), value);
+    return _prefs.setBool(encodeStorageKey(key), value);
   }
 
   @override
   Future<void> setDouble(K key, double value) {
-    return _prefs.setDouble(storageKeyOf(key), value);
+    return _prefs.setDouble(encodeStorageKey(key), value);
   }
 
   @override
   Future<void> setInt(K key, int value) {
-    return _prefs.setInt(storageKeyOf(key), value);
+    return _prefs.setInt(encodeStorageKey(key), value);
   }
 
   @override
   Future<void> setString(K key, String value) {
-    return _prefs.setString(storageKeyOf(key), value);
+    return _prefs.setString(encodeStorageKey(key), value);
   }
 
   @override
   Future<void> setStringList(K key, List<String> value) {
-    return _prefs.setStringList(storageKeyOf(key), value);
+    return _prefs.setStringList(encodeStorageKey(key), value);
   }
 
   @override
   Future<bool?> tryGetBool(K key) async {
-    final Object? value = _prefs.get(storageKeyOf(key));
+    final Object? value = _prefs.get(encodeStorageKey(key));
     return value is bool ? value : null;
   }
 
   @override
   Future<double?> tryGetDouble(K key) async {
-    final Object? value = _prefs.get(storageKeyOf(key));
+    final Object? value = _prefs.get(encodeStorageKey(key));
     return value is double ? value : null;
   }
 
   @override
   Future<int?> tryGetInt(K key) async {
-    final Object? value = _prefs.get(storageKeyOf(key));
+    final Object? value = _prefs.get(encodeStorageKey(key));
     return value is int ? value : null;
   }
 
   @override
   Future<String?> tryGetString(K key) async {
-    final Object? value = _prefs.get(storageKeyOf(key));
+    final Object? value = _prefs.get(encodeStorageKey(key));
     return value is String ? value : null;
   }
 
   @override
   Future<List<String>?> tryGetStringList(K key) async {
-    final Object? value = _prefs.get(storageKeyOf(key));
+    final Object? value = _prefs.get(encodeStorageKey(key));
     // `is List<String>` looks like the obvious check and is wrong. `get`
     // hands back the plugin's cache verbatim, and that cache is filled from
     // the platform channel, whose codec decodes a list as `List<Object?>` —
@@ -90,6 +90,6 @@ abstract class SharedPreferencesLocalDataSource<K extends Enum>
 
   @override
   Future<void> remove(K key) {
-    return _prefs.remove(storageKeyOf(key));
+    return _prefs.remove(encodeStorageKey(key));
   }
 }

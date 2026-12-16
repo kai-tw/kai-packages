@@ -91,7 +91,11 @@ class LogRepositoryImpl extends LogRepository {
       error == null ? null : LogErrorRedactor.redact(error).toString();
 
   @override
-  Future<void> debug(String message, {Object? error, StackTrace? stackTrace}) {
+  Future<void> logDebug(
+    String message, {
+    Object? error,
+    StackTrace? stackTrace,
+  }) {
     // Console only, by routing rather than by the sink's discretion.
     return _fanOut(
       () => LogEntry(
@@ -102,21 +106,21 @@ class LogRepositoryImpl extends LogRepository {
       ),
       toReport: false,
       call: (LogDataSource destination) =>
-          destination.debug(message, error: error, stackTrace: stackTrace),
+          destination.logDebug(message, error: error, stackTrace: stackTrace),
     );
   }
 
   @override
-  Future<void> info(String message) {
+  Future<void> logInfo(String message) {
     return _fanOut(
       () => LogEntry(level: LogLevel.info, message: message),
       toReport: true,
-      call: (LogDataSource destination) => destination.info(message),
+      call: (LogDataSource destination) => destination.logInfo(message),
     );
   }
 
   @override
-  Future<void> warning(
+  Future<void> logWarning(
     String message, {
     Object? error,
     StackTrace? stackTrace,
@@ -130,12 +134,16 @@ class LogRepositoryImpl extends LogRepository {
       ),
       toReport: true,
       call: (LogDataSource destination) =>
-          destination.warning(message, error: error, stackTrace: stackTrace),
+          destination.logWarning(message, error: error, stackTrace: stackTrace),
     );
   }
 
   @override
-  Future<void> error(String message, {Object? error, StackTrace? stackTrace}) {
+  Future<void> logError(
+    String message, {
+    Object? error,
+    StackTrace? stackTrace,
+  }) {
     return _fanOut(
       () => LogEntry(
         level: LogLevel.error,
@@ -145,12 +153,16 @@ class LogRepositoryImpl extends LogRepository {
       ),
       toReport: true,
       call: (LogDataSource destination) =>
-          destination.error(message, error: error, stackTrace: stackTrace),
+          destination.logError(message, error: error, stackTrace: stackTrace),
     );
   }
 
   @override
-  Future<void> fatal(String message, {Object? error, StackTrace? stackTrace}) {
+  Future<void> logFatal(
+    String message, {
+    Object? error,
+    StackTrace? stackTrace,
+  }) {
     return _fanOut(
       () => LogEntry(
         level: LogLevel.fatal,
@@ -160,12 +172,12 @@ class LogRepositoryImpl extends LogRepository {
       ),
       toReport: true,
       call: (LogDataSource destination) =>
-          destination.fatal(message, error: error, stackTrace: stackTrace),
+          destination.logFatal(message, error: error, stackTrace: stackTrace),
     );
   }
 
   @override
-  Future<void> event(String name, {Map<String, Object>? parameters}) {
+  Future<void> logEvent(String name, {Map<String, Object>? parameters}) {
     // Console only. Routing an event to the crash reporter is how a log level
     // quietly becomes analytics.
     return _fanOut(
@@ -176,7 +188,7 @@ class LogRepositoryImpl extends LogRepository {
       ),
       toReport: false,
       call: (LogDataSource destination) =>
-          destination.event(name, parameters: parameters),
+          destination.logEvent(name, parameters: parameters),
     );
   }
 }

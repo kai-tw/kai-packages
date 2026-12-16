@@ -9,7 +9,7 @@ import 'package:test/test.dart';
 /// A shell that backgrounds a child and waits, recording the child's pid so a
 /// test can ask about it afterwards. It stands in for the shape that caused
 /// the leak: `flutter test` is three processes, not one.
-String _spawnerScript(String pidFile) =>
+String _writeSpawnerScript(String pidFile) =>
     'sleep 120 & echo \$! > "$pidFile"; wait';
 
 /// Three levels deep, not two: the outer shell backgrounds an INNER shell
@@ -21,7 +21,7 @@ String _spawnerScript(String pidFile) =>
 /// requires continuing the walk past the first level, which
 /// `flutter test` -> `dartaotruntime` -> `flutter_tester` is a real-world
 /// instance of.
-String _threeLevelSpawnerScript(String pidFile) =>
+String _writeThreeLevelSpawnerScript(String pidFile) =>
     'sh -c \'sleep 120 & echo \$! > "$pidFile"; wait\' & wait';
 
 bool _isAlive(int pid) =>
@@ -88,7 +88,7 @@ void main() {
 
     tearDown(() => dir.deleteSync(recursive: true));
 
-    Future<int> recordedGrandchildPid() async {
+    Future<int> readGrandchildPid() async {
       final File file = File(pidFile);
       for (int i = 0; i < 50 && !file.existsSync(); i++) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -106,12 +106,12 @@ void main() {
         // reason, and the guard would quietly stop guarding anything.
         final Process process = await Process.start('/bin/sh', <String>[
           '-c',
-          _spawnerScript(pidFile),
+          _writeSpawnerScript(pidFile),
         ]);
         addTearDown(() => process.kill(ProcessSignal.sigkill));
         unawaited(process.stdout.drain<void>());
         unawaited(process.stderr.drain<void>());
-        final int grandchild = await recordedGrandchildPid();
+        final int grandchild = await readGrandchildPid();
 
         process.kill(ProcessSignal.sigkill);
         await process.exitCode;
@@ -129,7 +129,7 @@ void main() {
     test('[boundary] the timeout leaves no survivor behind', () async {
       final ProcessCommand command = ProcessCommand('/bin/sh', <String>[
         '-c',
-        _spawnerScript(pidFile),
+        _writeSpawnerScript(pidFile),
       ]);
 
       final int? exitCode = await command.run(
@@ -137,7 +137,7 @@ void main() {
       );
 
       expect(exitCode, isNull, reason: 'the fixture must have timed out');
-      final int grandchild = await recordedGrandchildPid();
+      final int grandchild = await readGrandchildPid();
       await Future<void>.delayed(const Duration(milliseconds: 200));
       expect(
         _isAlive(grandchild),
@@ -165,7 +165,7 @@ void main() {
 
     tearDown(() => dir.deleteSync(recursive: true));
 
-    Future<int> recordedPid() async {
+    Future<int> readRecordedPid() async {
       final File file = File(pidFile);
       for (int i = 0; i < 50 && !file.existsSync(); i++) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -179,7 +179,7 @@ void main() {
       () async {
         final ProcessCommand command = ProcessCommand('/bin/sh', <String>[
           '-c',
-          _threeLevelSpawnerScript(pidFile),
+          _writeThreeLevelSpawnerScript(pidFile),
         ]);
 
         final int? exitCode = await command.run(
@@ -187,7 +187,7 @@ void main() {
         );
 
         expect(exitCode, isNull, reason: 'the fixture must have timed out');
-        final int deepDescendant = await recordedPid();
+        final int deepDescendant = await readRecordedPid();
         await Future<void>.delayed(const Duration(milliseconds: 200));
         expect(
           _isAlive(deepDescendant),
@@ -211,7 +211,7 @@ void main() {
         'sh',
         <String>['-c', r'echo "$A $B" > "$0"', file],
         environment: <String, String>{'A': 'own', 'B': 'own'},
-      ).withEnvironment(<String, String>{'B': 'added'});
+      ).addEnvironment(<String, String>{'B': 'added'});
 
       expect(await command.run(), 0);
       expect(File(file).readAsStringSync().trim(), 'own added');
@@ -230,9 +230,9 @@ void main() {
   bad line
 ''';
 
-      expect(ProcessCommand.largestInTreeOf(100, ps), 900000 * 1024);
-      expect(ProcessCommand.largestInTreeOf(101, ps), 900000 * 1024);
-      expect(ProcessCommand.largestInTreeOf(300, ps), 0);
+      expect(ProcessCommand.findLargestInTreeOf(100, ps), 900000 * 1024);
+      expect(ProcessCommand.findLargestInTreeOf(101, ps), 900000 * 1024);
+      expect(ProcessCommand.findLargestInTreeOf(300, ps), 0);
     },
   );
 
@@ -317,7 +317,7 @@ void main() {
       final String pidFile = p.join(dir.path, 'grandchild.pid');
       final Process process = await Process.start('/bin/sh', <String>[
         '-c',
-        _spawnerScript(pidFile),
+        _writeSpawnerScript(pidFile),
       ]);
       addTearDown(() => process.kill(ProcessSignal.sigkill));
       unawaited(process.stdout.drain<void>());
@@ -370,7 +370,7 @@ void main() {
       final String pidFile = p.join(dir.path, 'grandchild.pid');
       final Process process = await Process.start('/bin/sh', <String>[
         '-c',
-        _spawnerScript(pidFile),
+        _writeSpawnerScript(pidFile),
       ]);
       addTearDown(() => process.kill(ProcessSignal.sigkill));
       unawaited(process.stdout.drain<void>());
@@ -426,7 +426,7 @@ void main() {
         expect(exitCode, 0);
         final int pid = int.parse(File(pidFile).readAsStringSync().trim());
         expect(
-          ProcessCommand.trackedPidsForTest(),
+          ProcessCommand.listTrackedPidsForTest(),
           isNot(contains(pid)),
           reason:
               'run() must stop tracking its own pid once it returns, or a '
@@ -456,7 +456,7 @@ void main() {
         ProcessCommand.killAllRunning();
 
         expect(
-          ProcessCommand.trackedPidsForTest(),
+          ProcessCommand.listTrackedPidsForTest(),
           isEmpty,
           reason:
               'a set killAllRunning forgot to clear would make a LATER '

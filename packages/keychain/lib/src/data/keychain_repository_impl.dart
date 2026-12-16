@@ -22,19 +22,19 @@ class KeychainRepositoryImpl implements KeychainRepository {
   // same-name rule is enforced by the native create itself.
   @override
   Future<void> create(String permanentKeyName) async {
-    await _dataSource.create(_validated(permanentKeyName));
+    await _dataSource.create(_validate(permanentKeyName));
   }
 
   @override
   Future<void> generate(String keyId) async {
-    await _dataSource.create(_validated(keyId));
+    await _dataSource.create(_validate(keyId));
   }
 
   /// Same single path as [create]: no `exists` pre-check, the native store
   /// alone decides.
   @override
   Future<void> store(String keyId, Uint8List material) async {
-    final String validId = _validated(keyId);
+    final String validId = _validate(keyId);
     if (material.length != KeychainKeyEntity.materialByteCount) {
       throw const KeychainInvalidKeyMaterialException();
     }
@@ -43,19 +43,19 @@ class KeychainRepositoryImpl implements KeychainRepository {
 
   @override
   Future<KeychainKeyEntity> read(String keyId) async {
-    final String validId = _validated(keyId);
+    final String validId = _validate(keyId);
     final Uint8List material = await _dataSource.read(validId);
     return KeychainKeyEntity(keyId: validId, material: material);
   }
 
   @override
   Future<bool> exists(String keyId) async {
-    return _dataSource.exists(_validated(keyId));
+    return _dataSource.exists(_validate(keyId));
   }
 
   @override
   Future<void> delete(String keyId) async {
-    await _dataSource.delete(_validated(keyId));
+    await _dataSource.delete(_validate(keyId));
   }
 
   @override
@@ -64,7 +64,7 @@ class KeychainRepositoryImpl implements KeychainRepository {
   @override
   Stream<bool> get availabilityChanges => _dataSource.availabilityChanges;
 
-  String _validated(String keyId) {
+  String _validate(String keyId) {
     if (!KeychainKeyIdEntity(keyId).isValid) {
       throw const KeychainInvalidKeyIdException();
     }

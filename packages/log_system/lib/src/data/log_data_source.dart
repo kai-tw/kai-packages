@@ -5,15 +5,31 @@
 /// synchronous, so a sink that later becomes async does not change this
 /// interface and every fan-out can await uniformly.
 abstract class LogDataSource {
-  Future<void> debug(String message, {Object? error, StackTrace? stackTrace});
+  Future<void> logDebug(
+    String message, {
+    Object? error,
+    StackTrace? stackTrace,
+  });
 
-  Future<void> info(String message);
+  Future<void> logInfo(String message);
 
-  Future<void> warning(String message, {Object? error, StackTrace? stackTrace});
+  Future<void> logWarning(
+    String message, {
+    Object? error,
+    StackTrace? stackTrace,
+  });
 
-  Future<void> error(String message, {Object? error, StackTrace? stackTrace});
+  Future<void> logError(
+    String message, {
+    Object? error,
+    StackTrace? stackTrace,
+  });
 
-  Future<void> fatal(String message, {Object? error, StackTrace? stackTrace});
+  Future<void> logFatal(
+    String message, {
+    Object? error,
+    StackTrace? stackTrace,
+  });
 
-  Future<void> event(String name, {Map<String, Object>? parameters});
+  Future<void> logEvent(String name, {Map<String, Object>? parameters});
 }

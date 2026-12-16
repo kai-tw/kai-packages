@@ -11,7 +11,7 @@ import 'package:test/test.dart';
 late Directory _repo;
 late String _pkg;
 
-void _git(List<String> args) {
+void _runGit(List<String> args) {
   final ProcessResult r = Process.runSync('git', <String>[
     '-c',
     'user.name=test',
@@ -35,19 +35,19 @@ void main() {
   setUp(() {
     _repo = Directory.systemTemp.createTempSync('diff_scope_test_');
     _pkg = p.join(_repo.path, 'pkg');
-    _git(<String>['init', '-q', '-b', 'main']);
+    _runGit(<String>['init', '-q', '-b', 'main']);
     _write('pubspec.yaml', 'name: pkg\n');
     _write('lib/a.dart', 'int a() => 1;\nint b() => 2;\nint c() => 3;\n');
     _write('lib/deleted.dart', 'int x() => 1;\nint y() => 2;\n');
     _write('lib/untouched.dart', 'int u() => 1;\n');
     _write('lib/a.g.dart', 'int g() => 1;\n');
     _write('test/a_test.dart', 'void main() {}\n');
-    _git(<String>['add', '.']);
-    _git(<String>['commit', '-q', '-m', 'base']);
-    _git(<String>['checkout', '-q', '-b', 'topic']);
+    _runGit(<String>['add', '.']);
+    _runGit(<String>['commit', '-q', '-m', 'base']);
+    _runGit(<String>['checkout', '-q', '-b', 'topic']);
     // Committed on the branch: line 2 of a.dart changed.
     _write('lib/a.dart', 'int a() => 1;\nint b() => 20;\nint c() => 3;\n');
-    _git(<String>['commit', '-q', '-am', 'change b']);
+    _runGit(<String>['commit', '-q', '-am', 'change b']);
     // Uncommitted: a line added at the end of a.dart, a line deleted from
     // deleted.dart, and a generated file and a test touched.
     _write(
@@ -68,7 +68,7 @@ void main() {
       final DiffScope scope = await DiffScope.of('main', packageRoot: _pkg);
 
       expect(scope.lines, <String, Set<int>>{
-        realPath(p.join(_pkg, 'lib', 'a.dart')): <int>{2, 4},
+        resolveRealPath(p.join(_pkg, 'lib', 'a.dart')): <int>{2, 4},
       });
     },
   );
@@ -86,7 +86,9 @@ void main() {
         ],
       );
 
-      expect(scope.files, <String>[realPath(p.join(_pkg, 'lib', 'a.dart'))]);
+      expect(scope.files, <String>[
+        resolveRealPath(p.join(_pkg, 'lib', 'a.dart')),
+      ]);
     },
   );
 

@@ -60,7 +60,7 @@ class ProfileNotifier extends AsyncNotifier<int> {}
 class Generated extends $Notifier<int> {}
 ''';
 
-StateHolderNaming _blocRule() => StateHolderNaming(
+StateHolderNaming _createBlocRule() => StateHolderNaming(
   name: 'require_cubit_suffix',
   roles: const <StateHolderRole>[
     StateHolderRole(base: 'Cubit', suffix: 'Cubit', stateTypeArgument: 0),
@@ -74,8 +74,8 @@ void main() {
     late Set<String> reported;
 
     setUpAll(() async {
-      violations = await NamingFixture().resolved(_blocRule(), _bloc);
-      reported = reportedNames(violations, _bloc);
+      violations = await NamingFixture().runResolved(_createBlocRule(), _bloc);
+      reported = collectReportedNames(violations, _bloc);
     });
 
     test('[partition] a Cubit without the suffix is reported', () {
@@ -139,7 +139,10 @@ void main() {
       ],
     );
     expect(
-      reportedNames(await NamingFixture().resolved(rule, _riverpod), _riverpod),
+      collectReportedNames(
+        await NamingFixture().runResolved(rule, _riverpod),
+        _riverpod,
+      ),
       <String>{'Todos', 'ProfileNotifier'},
     );
   });
@@ -159,7 +162,7 @@ class ReaderCubit extends Cubit<ReaderModel> {
       ],
       stateSuffix: 'Model',
     );
-    expect(await NamingFixture().resolved(rule, source), isEmpty);
+    expect(await NamingFixture().runResolved(rule, source), isEmpty);
   });
 
   group('a state the holder did not name is not asked for', () {
@@ -202,8 +205,8 @@ class LooseCubit extends Cubit<StockState> implements Comparable<Object> {
     late Set<String> reported;
 
     setUpAll(() async {
-      reported = reportedNames(
-        await NamingFixture().resolved(_blocRule(), source),
+      reported = collectReportedNames(
+        await NamingFixture().runResolved(_createBlocRule(), source),
         source,
       );
     });
@@ -258,8 +261,8 @@ class Settings extends Notifier<int> {}
     late Set<String> reported;
 
     setUp(() async {
-      reported = reportedNames(
-        await NamingFixture().resolved(
+      reported = collectReportedNames(
+        await NamingFixture().runResolved(
           StateHolderNaming(
             name: 'require_notifier_suffix',
             roles: const <StateHolderRole>[

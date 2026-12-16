@@ -1,3 +1,13 @@
+## 0.6.0
+
+No change to what any level does at run time, and `LogSystem.info`,
+`warning`, `error`, `fatal`, `event` and `init` keep their names.
+
+**Breaking**, for tests only: two `@visibleForTesting` hooks are renamed to
+start with a verb, as `dart_lints`' `function_verb_naming` asks.
+`realCrashlyticsClientForTest` is now `createRealCrashlyticsClientForTest`,
+and `initWithRepositoryForTest` is `initializeWithRepositoryForTest`.
+
 ## 0.5.0
 
 No change to what any level does at run time.

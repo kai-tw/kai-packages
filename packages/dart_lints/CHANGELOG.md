@@ -1,3 +1,46 @@
+## 0.12.0
+
+New rule: `function_verb_naming` (core bundle, on by default).
+
+A function or method name starts with a verb: `loadBooks` rather than
+`books`, `buildHeader` rather than `header`. A call site is most of what a
+reader sees of a function, and a noun there reads like a field.
+
+- The verbs are a built-in list of about 680 words. Dart carries no part of
+  speech, and a dictionary would not do better: nearly every noun is also a
+  verb in one (`book`, `file`, `page`), which would pass the names the rule
+  is for. The list was drawn from the first words of some 12,000 names in
+  two Flutter apps, sorted by hand. `extraVerbs` adds a project's own.
+- Also passing: the `prefixes` `is`, `are`, `was`, `has`, `can`, `should`,
+  `on`, `to`, `from`, `as` and `of` (the option replaces the list); `maybe`
+  before a name that passes (`maybePop`, `maybeOf`); and a verb with a
+  third-person ending (`contains`, `holdsLock`, `throwsA`) on a function
+  returning `bool`, `Future<bool>` or `Matcher`. On any other return type
+  that ending reads as a plural noun: `scores()` is reported.
+- Left alone: getters and setters, operators, `@override`, a top-level
+  `main`, and declarations carrying one of `exemptAnnotations` — for code
+  generators that name something after the function, such as Riverpod's
+  `@riverpod`: `exemptAnnotations: [riverpod, Riverpod]`.
+- `setup`, `teardown`, `cleanup`, `lookup` and the like are nouns: the
+  message suggests the two-word verb (`setUp`, `tearDown`). `init`, `concat`
+  and `dedup` get the word spelled out.
+- It can't see how a listed word is used: `list`, `set`, `map` and `count`
+  are verbs and nouns both, and pass either way.
+
+Upgrading reports every noun-named function. Disable the rule in an area
+until the renames land, and use `extraVerbs` for verbs the list lacks.
+
+This package's own public methods are renamed to start with a verb. The old
+names still work, as `@Deprecated` forwarders, and go in a later release:
+
+- `AreaCoverageCheck.uncovered` → `findUncovered`
+- `DartLintsConfig.optionsFor` → `resolveOptionsFor`
+- `RuleRegistry.byName` → `findByName`
+- `FileSystemProbe.dartFilesUnder` → `listDartFilesUnder`. This one is
+  abstract, so a class that implements `FileSystemProbe` must now implement
+  `listDartFilesUnder`. `FileSystemProbe` gains a `const` constructor, and
+  `SystemFileSystemProbe` extends it rather than implementing it.
+
 ## 0.11.0
 
 **Requires analyzer 13.1 or later, below 15** (was 9 or 10), which is what Flutter 3.50's

@@ -20,18 +20,18 @@ abstract interface class SwitchedToolchain {
   List<String> get requiredPackages;
 
   /// The compiler, kept running across compiles: its executable first.
-  List<String> compiler({
+  List<String> buildCompiler({
     required String outputDill,
     required String packageConfig,
   });
 
-  /// Writes what [command] needs into [work], once per lane.
+  /// Writes what [buildCommand] needs into [work], once per lane.
   void prepare(String work);
 
   /// Runs [dill] from [workingDirectory]: [mutantId] picks the mutant the
   /// switched files run as, `null` none; [reached] names the file they write
   /// the switches they reach to, `null` none — see [reachedVariable].
-  ProcessCommand command(
+  ProcessCommand buildCommand(
     String dill, {
     required String workingDirectory,
     required String packageConfig,
@@ -43,7 +43,7 @@ abstract interface class SwitchedToolchain {
   /// The program the test file at [testFile] (inside [root]) runs as,
   /// handed [arguments] — the test command's own filtering options — and
   /// [testTimeout], the longest one test may run, `null` no limit.
-  String entry(
+  String writeEntry(
     String testFile, {
     required String root,
     required List<String> arguments,
@@ -89,7 +89,7 @@ class FlutterToolchain implements SwitchedToolchain {
     required String packageRoot,
     required void Function(String reason) onMissing,
   }) {
-    final String? host = _hostDirectory();
+    final String? host = _findHostDirectory();
     if (host == null) {
       onMissing('no flutter_tester for ${Abi.current()}');
       return null;
@@ -121,7 +121,7 @@ class FlutterToolchain implements SwitchedToolchain {
     return sdk;
   }
 
-  static String? _hostDirectory() => switch (Abi.current()) {
+  static String? _findHostDirectory() => switch (Abi.current()) {
     Abi.macosArm64 || Abi.macosX64 => 'darwin-x64',
     Abi.linuxX64 => 'linux-x64',
     Abi.linuxArm64 => 'linux-arm64',
@@ -135,7 +135,7 @@ class FlutterToolchain implements SwitchedToolchain {
   ];
 
   @override
-  List<String> compiler({
+  List<String> buildCompiler({
     required String outputDill,
     required String packageConfig,
   }) => <String>[
@@ -173,13 +173,13 @@ class FlutterToolchain implements SwitchedToolchain {
   /// or under the selection, the run that builds them — left behind; an
   /// empty directory when there are none, and a test that needs them then
   /// fails unmutated, which stops the run.
-  String _assets(String work) {
+  String _locateAssets(String work) {
     final String built = p.join(_packageRoot, 'build', 'unit_test_assets');
     return Directory(built).existsSync() ? built : p.join(work, 'assets');
   }
 
   @override
-  ProcessCommand command(
+  ProcessCommand buildCommand(
     String dill, {
     required String workingDirectory,
     required String packageConfig,
@@ -187,7 +187,7 @@ class FlutterToolchain implements SwitchedToolchain {
     int? mutantId,
     String? reached,
   }) {
-    final String assets = _assets(work);
+    final String assets = _locateAssets(work);
     return ProcessCommand(
       _tester,
       <String>[
@@ -209,7 +209,7 @@ class FlutterToolchain implements SwitchedToolchain {
       environment: <String, String>{
         'FLUTTER_TEST': 'true',
         'FONTCONFIG_FILE': p.join(work, 'fonts.conf'),
-        'APP_NAME': packageNameOf(_packageRoot) ?? '',
+        'APP_NAME': readPackageName(_packageRoot) ?? '',
         'UNIT_TEST_ASSETS': assets,
         // Always set, so a value this process inherited cannot switch a
         // mutant on for the unmutated run.
@@ -222,7 +222,7 @@ class FlutterToolchain implements SwitchedToolchain {
   /// The test's `main` with the golden-file setup and the
   /// `flutter_test_config.dart` wrapping `flutter test` gives it.
   @override
-  String entry(
+  String writeEntry(
     String testFile, {
     required String root,
     required List<String> arguments,
@@ -244,9 +244,9 @@ class FlutterToolchain implements SwitchedToolchain {
       config == null
           ? '    test.main,'
           : '    () => config.testExecutable(test.main),',
-      '    path: ${_literal(p.relative(testFile, from: root))},',
-      '    arguments: ${_literals(arguments)},',
-      ?_timeout(testTimeout, '    '),
+      '    path: ${_quote(p.relative(testFile, from: root))},',
+      '    arguments: ${_quoteAll(arguments)},',
+      ?_writeTimeout(testTimeout, '    '),
       '  );',
       '}',
       '',
@@ -326,7 +326,7 @@ class DartToolchain implements SwitchedToolchain {
   List<String> get requiredPackages => const <String>['dart_mutants'];
 
   @override
-  List<String> compiler({
+  List<String> buildCompiler({
     required String outputDill,
     required String packageConfig,
   }) => <String>[
@@ -351,7 +351,7 @@ class DartToolchain implements SwitchedToolchain {
   void prepare(String work) {}
 
   @override
-  ProcessCommand command(
+  ProcessCommand buildCommand(
     String dill, {
     required String workingDirectory,
     required String packageConfig,
@@ -369,7 +369,7 @@ class DartToolchain implements SwitchedToolchain {
   );
 
   @override
-  String entry(
+  String writeEntry(
     String testFile, {
     required String root,
     required List<String> arguments,
@@ -381,9 +381,9 @@ class DartToolchain implements SwitchedToolchain {
     '',
     'Future<void> main() => runSwitchedSuite(',
     '  test.main,',
-    '  path: ${_literal(p.relative(testFile, from: root))},',
-    '  arguments: ${_literals(arguments)},',
-    ?_timeout(testTimeout, '  '),
+    '  path: ${_quote(p.relative(testFile, from: root))},',
+    '  arguments: ${_quoteAll(arguments)},',
+    ?_writeTimeout(testTimeout, '  '),
     ');',
     '',
   ].join('\n');
@@ -405,7 +405,7 @@ String? onPath(String executable) {
 }
 
 /// The `name:` in [root]'s `pubspec.yaml`, or `null`.
-String? packageNameOf(String root) {
+String? readPackageName(String root) {
   final File pubspec = File(p.join(root, 'pubspec.yaml'));
   if (!pubspec.existsSync()) {
     return null;
@@ -416,14 +416,14 @@ String? packageNameOf(String root) {
   ).firstMatch(pubspec.readAsStringSync())?.group(1);
 }
 
-String _literal(String value) =>
+String _quote(String value) =>
     "'${value.replaceAll(r'\', r'\\').replaceAll("'", r"\'").replaceAll(r'$', r'\$')}'";
 
 /// The `testTimeout:` argument of an entry, at [indent]; `null` for none.
-String? _timeout(Duration? limit, String indent) => limit == null
+String? _writeTimeout(Duration? limit, String indent) => limit == null
     ? null
     : '${indent}testTimeout: const Duration(milliseconds: '
           '${limit.inMilliseconds}),';
 
-String _literals(List<String> values) =>
-    '<String>[${values.map(_literal).join(', ')}]';
+String _quoteAll(List<String> values) =>
+    '<String>[${values.map(_quote).join(', ')}]';

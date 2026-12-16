@@ -6,13 +6,13 @@ import 'package:dart_mutants/src/mutation_visitor.dart';
 import 'package:dart_mutants/src/operators.dart';
 import 'package:test/test.dart';
 
-List<Mutant> _proposed(String source) {
+List<Mutant> _propose(String source) {
   final ParseStringResult result = parseString(
     content: source,
     throwIfDiagnostics: false,
   );
   final List<Mutant> mutants = <Mutant>[];
-  for (final MutationOperator operator in defaultOperators()) {
+  for (final MutationOperator operator in listDefaultOperators()) {
     final MutationVisitor visitor = operator.createVisitor(
       'lib/probe.dart',
       result.lineInfo,
@@ -26,7 +26,7 @@ List<Mutant> _proposed(String source) {
 
 void main() {
   test('[B3] a swap that leaves the code byte-identical is not proposed', () {
-    final List<Mutant> mutants = _proposed(
+    final List<Mutant> mutants = _propose(
       'int f(bool c) => c ? 1 : 1;\n'
       'int g(int x) => switch (x) { 0 => 7, _ => 7 };\n',
     );
@@ -41,7 +41,7 @@ void main() {
   });
 
   test('[B3] a swap that changes the code is still proposed', () {
-    final List<Mutant> mutants = _proposed('int f(bool c) => c ? 1 : 2;\n');
+    final List<Mutant> mutants = _propose('int f(bool c) => c ? 1 : 2;\n');
 
     expect(
       mutants.where((Mutant m) => m.operatorName == 'ternary_swap'),

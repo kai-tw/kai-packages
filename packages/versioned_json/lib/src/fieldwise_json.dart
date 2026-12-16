@@ -8,7 +8,7 @@ import 'json_deep_equality.dart';
 /// field's `name`.
 ///
 /// **Precondition: [toJson] is canonical** — two values that mean the same
-/// thing serialise identically. [changed] compares JSON, so a `toJson` that
+/// thing serialise identically. [findChangedFields] compares JSON, so a `toJson` that
 /// writes the same instant once as local time and once as UTC reports a change
 /// nobody made. `package:versioned_json/testing.dart` checks this, and the key
 /// naming, from a consumer's own tests.
@@ -27,7 +27,7 @@ class FieldwiseJson<V, F extends Enum> {
   final List<F> fields;
 
   /// Fields the values JSON does not carry — a set-valued field kept and merged
-  /// somewhere else, say. [take] and [changed] pass over them.
+  /// somewhere else, say. [take] and [findChangedFields] pass over them.
   final Set<F> nonValueFields;
 
   /// Serialises a value into a map keyed by value-field name.
@@ -66,11 +66,15 @@ class FieldwiseJson<V, F extends Enum> {
     return fromJson(json);
   }
 
+  /// Deprecated: use [findChangedFields].
+  @Deprecated('Use findChangedFields.')
+  Set<F> changed(V before, V after) => findChangedFields(before, after);
+
   /// The value fields whose JSON differs between [before] and [after], deeply
   /// for nested maps and lists, in declaration order. Fields in
   /// [nonValueFields] are never reported.
-  Set<F> changed(V before, V after) {
-    final Set<String> keys = _equality.differingKeys(
+  Set<F> findChangedFields(V before, V after) {
+    final Set<String> keys = _equality.findDifferingKeys(
       toJson(before),
       toJson(after),
     );

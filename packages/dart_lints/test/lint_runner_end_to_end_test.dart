@@ -136,10 +136,11 @@ areas:
 ''';
 
 /// Rule names reported for files under [area], as a set.
-Set<String> _rulesIn(List<LintViolation> violations, String area) => violations
-    .where((LintViolation v) => v.filePath.startsWith('$area/'))
-    .map((LintViolation v) => v.ruleName)
-    .toSet();
+Set<String> _listRulesIn(List<LintViolation> violations, String area) =>
+    violations
+        .where((LintViolation v) => v.filePath.startsWith('$area/'))
+        .map((LintViolation v) => v.ruleName)
+        .toSet();
 
 void main() {
   late Directory root;
@@ -186,7 +187,7 @@ void main() {
     expect(violations, isNotEmpty);
     for (final String area in <String>['lib', 'test', 'tool']) {
       expect(
-        _rulesIn(violations, area),
+        _listRulesIn(violations, area),
         isNotEmpty,
         reason: 'nothing fired in $area/, so nothing looked at it',
       );
@@ -196,7 +197,7 @@ void main() {
   test('the enabled bundles all reach a rule that fires', () {
     // One rule per bundle, so a bundle silently failing to load is visible.
     expect(
-      _rulesIn(violations, 'lib'),
+      _listRulesIn(violations, 'lib'),
       allOf(<Matcher>[
         contains('avoid_empty_catch'), // core
         contains('avoid_media_query_of'), // flutter
@@ -214,7 +215,7 @@ void main() {
       // failing every test in this file — this confirms the option that IS
       // set also actually reaches the rule and does something with it.
       expect(
-        _rulesIn(violations, 'lib'),
+        _listRulesIn(violations, 'lib'),
         contains('avoid_high_cyclomatic_complexity'),
       );
     },
@@ -223,14 +224,14 @@ void main() {
   test('a resolved-AST rule resolves the stubbed supertype chain', () {
     // `Counter extends Cubit<int>` is only reachable through type resolution;
     // a syntax-only pass cannot know Cubit is the state-holder base.
-    expect(_rulesIn(violations, 'lib'), contains('require_cubit_suffix'));
+    expect(_listRulesIn(violations, 'lib'), contains('require_cubit_suffix'));
   });
 
   test('an area disables exactly what it declares, and nothing else', () {
-    final Set<String> production = _rulesIn(violations, 'lib');
+    final Set<String> production = _listRulesIn(violations, 'lib');
 
     expect(
-      production.difference(_rulesIn(violations, 'test')),
+      production.difference(_listRulesIn(violations, 'test')),
       <String>{
         'avoid_record_types',
         'avoid_empty_catch',
@@ -241,7 +242,7 @@ void main() {
     );
 
     expect(
-      production.difference(_rulesIn(violations, 'tool')),
+      production.difference(_listRulesIn(violations, 'tool')),
       <String>{
         'avoid_top_level_identifiers',
         'avoid_throwing_generic_exception',
@@ -254,15 +255,15 @@ void main() {
     // avoid_top_level_identifiers is off in two areas and on in the third —
     // the shape that a single global rule set could not express.
     expect(
-      _rulesIn(violations, 'lib'),
+      _listRulesIn(violations, 'lib'),
       contains('avoid_top_level_identifiers'),
     );
     expect(
-      _rulesIn(violations, 'test'),
+      _listRulesIn(violations, 'test'),
       isNot(contains('avoid_top_level_identifiers')),
     );
     expect(
-      _rulesIn(violations, 'tool'),
+      _listRulesIn(violations, 'tool'),
       isNot(contains('avoid_top_level_identifiers')),
     );
   });

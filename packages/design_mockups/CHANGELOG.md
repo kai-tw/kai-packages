@@ -1,3 +1,16 @@
+## 0.3.0
+
+Functions are renamed to start with a verb, as `dart_lints`'
+`function_verb_naming` asks:
+
+- `cachedFontPaths` → `listCachedFontPaths`
+- `materialIconFaces` → `findMaterialIconFaces`
+- `defaultFallbackFamilies` → `listDefaultFallbackFamilies`
+- `MockupViewport.pixelSizeAt` → `computePixelSizeAt`
+
+The old names still work, as `@Deprecated` forwarders, and go in a later
+release. Behaviour is unchanged.
+
 ## 0.2.0
 
 - **BREAKING**: imports `package:material_ui` instead of the

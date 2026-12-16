@@ -14,7 +14,7 @@ import 'worker_sandbox.dart';
 ///
 /// A run deletes its file when it ends, interrupts included. One killed
 /// outright cannot, so a file whose pid no longer runs, or now belongs to a
-/// process started after the file was written, is a leftover: [live]
+/// process started after the file was written, is a leftover: [listLive]
 /// deletes it rather than report a run that is not there.
 class RunRecord {
   const RunRecord({
@@ -45,7 +45,7 @@ class RunRecord {
 
   final int pid;
 
-  /// The package the run is in, as [packageOf] gives it.
+  /// The package the run is in, as [findPackage] gives it.
   final String packagePath;
   final DateTime startedAt;
 
@@ -64,7 +64,7 @@ class RunRecord {
 
   /// Every run whose process still runs. The pid is the file's name, the
   /// rest its content; a leftover file is deleted.
-  static List<RunRecord> live() {
+  static List<RunRecord> listLive() {
     final Directory dir = _directory;
     if (!dir.existsSync()) {
       return const <RunRecord>[];
@@ -79,7 +79,7 @@ class RunRecord {
         continue;
       }
       final RunRecord? record = _read(owner, file);
-      switch (_ownerOf(owner, record)) {
+      switch (_findOwner(owner, record)) {
         case _RunFileOwner.run:
           found.add(record!);
         case _RunFileOwner.gone:
@@ -93,8 +93,8 @@ class RunRecord {
 
   /// Whether process [pid] is the run that wrote [record] (`null` when the
   /// file holds none).
-  static _RunFileOwner _ownerOf(int pid, RunRecord? record) {
-    if (!TempSpace.pidIsRunning(pid)) {
+  static _RunFileOwner _findOwner(int pid, RunRecord? record) {
+    if (!TempSpace.isPidRunning(pid)) {
       return _RunFileOwner.gone;
     }
     if (record == null) {
@@ -194,8 +194,8 @@ class RunRecord {
   /// The package [directory] is in: the nearest directory holding a
   /// `pubspec.yaml`, at [directory] or above it, with every link resolved —
   /// or [directory] itself, resolved, when there is none.
-  static String packageOf(String directory) {
-    final String real = realPath(directory);
+  static String findPackage(String directory) {
+    final String real = resolveRealPath(directory);
     for (String dir = real; ; dir = p.dirname(dir)) {
       if (File(p.join(dir, 'pubspec.yaml')).existsSync()) {
         return dir;

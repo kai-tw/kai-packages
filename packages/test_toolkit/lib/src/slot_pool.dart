@@ -50,7 +50,7 @@ class SlotPool {
     }
     _held.addAll(taken.keys);
     for (final int number in taken.keys) {
-      _holderFile(number).writeAsStringSync(holder.encode());
+      _locateHolderFile(number).writeAsStringSync(holder.encode());
     }
     return HeldSlots(taken.keys.toList(), () => _release(taken));
   }
@@ -74,11 +74,11 @@ class SlotPool {
     directory.createSync(recursive: true);
     return <SlotStatus>[
       for (int number = 0; number < count; number++)
-        SlotStatus(number, _holderOf(number)),
+        SlotStatus(number, _findHolder(number)),
     ];
   }
 
-  SlotHolder? _holderOf(int number) {
+  SlotHolder? _findHolder(int number) {
     if (_held.contains(number)) {
       return _readHolder(number);
     }
@@ -92,7 +92,7 @@ class SlotPool {
 
   SlotHolder _readHolder(int number) {
     try {
-      return SlotHolder.decode(_holderFile(number).readAsStringSync());
+      return SlotHolder.decode(_locateHolderFile(number).readAsStringSync());
     } on FileSystemException {
       return SlotHolder.unknown;
     }
@@ -103,7 +103,7 @@ class SlotPool {
   /// other process writes or deletes it, so checking first is not a race.
   void _release(Map<int, RandomAccessFile> taken) {
     for (final MapEntry<int, RandomAccessFile> entry in taken.entries) {
-      final File holder = _holderFile(entry.key);
+      final File holder = _locateHolderFile(entry.key);
       if (holder.existsSync()) {
         holder.deleteSync();
       }
@@ -112,16 +112,17 @@ class SlotPool {
     }
   }
 
-  File _slotFile(int number) => File(p.join(directory.path, 'slot-$number'));
+  File _locateSlotFile(int number) =>
+      File(p.join(directory.path, 'slot-$number'));
 
-  File _holderFile(int number) =>
+  File _locateHolderFile(int number) =>
       File(p.join(directory.path, 'slot-$number.holder'));
 
   /// Slot [number]'s file, open and locked, or `null` when another process
   /// holds it. Locking is the only check: whether a slot is free can change
   /// between any check and the lock.
   RandomAccessFile? _lock(int number) {
-    final RandomAccessFile file = _slotFile(
+    final RandomAccessFile file = _locateSlotFile(
       number,
     ).openSync(mode: FileMode.append);
     try {

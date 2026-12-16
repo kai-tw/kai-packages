@@ -39,11 +39,11 @@ const FieldwiseJson<PlantValues, PlantField> plantFieldwise =
     FieldwiseJson<PlantValues, PlantField>(
       fields: PlantField.values,
       nonValueFields: <PlantField>{PlantField.beds},
-      toJson: _plantToJson,
+      toJson: _encodePlant,
       fromJson: PlantValues.fromJson,
     );
 
-Map<String, dynamic> _plantToJson(PlantValues value) => value.toJson();
+Map<String, dynamic> _encodePlant(PlantValues value) => value.toJson();
 
 /// Plant fields over values that are their own JSON, so a test can put any
 /// key in them — including ones a well-behaved `toJson` never writes.
@@ -51,8 +51,8 @@ const FieldwiseJson<Map<String, dynamic>, PlantField> rawPlantFieldwise =
     FieldwiseJson<Map<String, dynamic>, PlantField>(
       fields: PlantField.values,
       nonValueFields: <PlantField>{PlantField.beds},
-      toJson: _identity,
-      fromJson: _identity,
+      toJson: _keepIdentity,
+      fromJson: _keepIdentity,
     );
 
-Map<String, dynamic> _identity(Map<String, dynamic> json) => json;
+Map<String, dynamic> _keepIdentity(Map<String, dynamic> json) => json;

@@ -44,7 +44,7 @@ Future<Never> runSwitchedSuite(
   List<String> arguments = const <String>[],
   Duration? testTimeout,
 }) async {
-  final bool passed = await switchedSuitePasses(
+  final bool passed = await runSwitchedSuiteWithoutExit(
     testMain,
     path: path,
     arguments: arguments,
@@ -53,15 +53,29 @@ Future<Never> runSwitchedSuite(
   exit(passed ? 0 : 1);
 }
 
-/// [runSwitchedSuite] without the exit: whether every test that ran passed.
-/// It returns `false` at the first failure, leaving the rest unrun.
+/// Deprecated: use [runSwitchedSuiteWithoutExit].
+@Deprecated('Use runSwitchedSuiteWithoutExit.')
 Future<bool> switchedSuitePasses(
   FutureOr<void> Function() testMain, {
   required String path,
   List<String> arguments = const <String>[],
   Duration? testTimeout,
+}) => runSwitchedSuiteWithoutExit(
+  testMain,
+  path: path,
+  arguments: arguments,
+  testTimeout: testTimeout,
+);
+
+/// [runSwitchedSuite] without the exit: whether every test that ran passed.
+/// It returns `false` at the first failure, leaving the rest unrun.
+Future<bool> runSwitchedSuiteWithoutExit(
+  FutureOr<void> Function() testMain, {
+  required String path,
+  List<String> arguments = const <String>[],
+  Duration? testTimeout,
 }) async {
-  final Configuration config = switchedConfiguration(arguments);
+  final Configuration config = loadSwitchedConfiguration(arguments);
   final SuitePlatform platform = SuitePlatform(
     Runtime.vm,
     compiler: null,
@@ -97,7 +111,7 @@ Future<bool> switchedSuitePasses(
     declarer.build(),
     platform,
     path: path,
-  ).filter((Test test) => _selected(config, test));
+  ).filter((Test test) => _isSelected(config, test));
   // No reporter: only the exit code is read, and the reporters' own
   // constructors are what changes most between releases.
   final Engine engine = Engine()
@@ -113,13 +127,14 @@ Future<bool> switchedSuitePasses(
   );
   return Future.any(<Future<bool>>[
     failed.future,
-    if (running != null) _passed(running),
+    if (running != null) _awaitPassed(running),
   ]);
 }
 
 /// Whether the engine's [running] run passed; a run that gave no answer did
 /// not.
-Future<bool> _passed(Future<bool?> running) async => await running ?? false;
+Future<bool> _awaitPassed(Future<bool?> running) async =>
+    await running ?? false;
 
 /// Completes [failed] with `false` once [live] fails, or once it has run
 /// longer than [limit], saying so on stderr.
@@ -148,9 +163,14 @@ void _watch(LiveTest live, Duration? limit, Completer<bool> failed) {
 /// prepare the file rather than test anything.
 const Set<String> _hooks = <String>{'(setUpAll)', '(tearDownAll)'};
 
+/// Deprecated: use [loadSwitchedConfiguration].
+@Deprecated('Use loadSwitchedConfiguration.')
+Configuration switchedConfiguration(List<String> arguments) =>
+    loadSwitchedConfiguration(arguments);
+
 /// The configuration `dart test` would run with in the working directory:
 /// the global file, then `dart_test.yaml`, then [arguments] over both.
-Configuration switchedConfiguration(List<String> arguments) {
+Configuration loadSwitchedConfiguration(List<String> arguments) {
   final Configuration given = Configuration.parse(arguments);
   Configuration files = Configuration.empty;
   final String global =
@@ -167,7 +187,7 @@ Configuration switchedConfiguration(List<String> arguments) {
 
 /// Whether [test] runs under [config]'s name and tag filters, as the test
 /// runner decides it.
-bool _selected(Configuration config, Test test) =>
+bool _isSelected(Configuration config, Test test) =>
     config.globalPatterns.every(
       (Pattern pattern) => test.name.contains(pattern),
     ) &&

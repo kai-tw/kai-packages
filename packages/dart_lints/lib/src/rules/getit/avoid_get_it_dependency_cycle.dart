@@ -132,7 +132,7 @@ class _RegistrationVisitor extends RecursiveAstVisitor<void> {
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    final String? type = _registeredType(node);
+    final String? type = _readRegisteredType(node);
     if (type != null) {
       // Edges = construction-time sl<U>() lookups inside the factory closure.
       final _SlLookupVisitor lookups = _SlLookupVisitor(accessor);
@@ -147,7 +147,7 @@ class _RegistrationVisitor extends RecursiveAstVisitor<void> {
 
   /// Returns the registered type name for an `sl.register*<T>(...)` call, or
   /// null when [node] is not a GetIt registration.
-  String? _registeredType(MethodInvocation node) {
+  String? _readRegisteredType(MethodInvocation node) {
     final Expression? target = node.target;
     if (target is! SimpleIdentifier || target.name != accessor) {
       return null;
@@ -240,7 +240,7 @@ List<List<String>> _findCycles(Map<String, Set<String>> graph) {
 
   // Folds each already-indexed neighbor into v's lowlink; returns the first
   // unvisited one to recurse into, or null once none remain.
-  _Frame? nextChildFrame(_Frame frame) {
+  _Frame? advanceChildFrame(_Frame frame) {
     final String v = frame.node;
     while (frame.cursor < frame.neighbors!.length) {
       final String w = frame.neighbors![frame.cursor++];
@@ -270,7 +270,7 @@ List<List<String>> _findCycles(Map<String, Set<String>> graph) {
 
   // Iterative Tarjan — the DI graph is shallow, but recursion-free keeps it
   // safe regardless of dependency-chain depth.
-  void strongConnect(String root) {
+  void connectStrongly(String root) {
     final List<_Frame> frames = <_Frame>[_Frame(root)];
     while (frames.isNotEmpty) {
       final _Frame frame = frames.last;
@@ -280,7 +280,7 @@ List<List<String>> _findCycles(Map<String, Set<String>> graph) {
         initializeNode(frame);
       }
 
-      final _Frame? child = nextChildFrame(frame);
+      final _Frame? child = advanceChildFrame(frame);
       if (child != null) {
         frames.add(child);
         continue;
@@ -302,7 +302,7 @@ List<List<String>> _findCycles(Map<String, Set<String>> graph) {
 
   for (final String node in graph.keys) {
     if (!index.containsKey(node)) {
-      strongConnect(node);
+      connectStrongly(node);
     }
   }
   return sccs;
@@ -321,7 +321,7 @@ List<String> _cyclePath(List<String> scc, Map<String, Set<String>> graph) {
   final List<String> path = <String>[];
   final Set<String> visited = <String>{};
 
-  bool dfs(String node) {
+  bool searchDepthFirst(String node) {
     path.add(node);
     visited.add(node);
     for (final String next in graph[node] ?? const <String>{}) {
@@ -331,7 +331,7 @@ List<String> _cyclePath(List<String> scc, Map<String, Set<String>> graph) {
       if (next == start) {
         return true;
       }
-      if (!visited.contains(next) && dfs(next)) {
+      if (!visited.contains(next) && searchDepthFirst(next)) {
         return true;
       }
     }
@@ -339,7 +339,7 @@ List<String> _cyclePath(List<String> scc, Map<String, Set<String>> graph) {
     return false;
   }
 
-  dfs(start);
+  searchDepthFirst(start);
   return <String>[...path, start];
 }
 

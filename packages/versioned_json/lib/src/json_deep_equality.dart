@@ -16,7 +16,10 @@ class JsonDeepEquality {
 
   /// The keys whose presence or value differs between [a] and [b], so a key
   /// holding `null` on one side and absent on the other counts as different.
-  Set<String> differingKeys(Map<String, dynamic> a, Map<String, dynamic> b) {
+  Set<String> findDifferingKeys(
+    Map<String, dynamic> a,
+    Map<String, dynamic> b,
+  ) {
     return <String>{
       for (final String key in <String>{...a.keys, ...b.keys})
         if (a.containsKey(key) != b.containsKey(key) || !equals(a[key], b[key]))

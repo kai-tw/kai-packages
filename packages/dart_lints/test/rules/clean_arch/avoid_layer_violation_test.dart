@@ -6,7 +6,7 @@ import 'package:test/test.dart';
 
 /// Parses [source] syntactically and runs the rule's visitor over it, as if
 /// [path] were the file being linted.
-List<LintViolation> _lint(
+List<LintViolation> _runLint(
   String source, {
   required String path,
   String? packageName,
@@ -32,7 +32,7 @@ void main() {
     () {
       test('a self import crossing a forbidden direction is caught', () {
         expect(
-          _lint(
+          _runLint(
             "import 'package:myapp/features/x/data/x_dto.dart';",
             path: 'lib/features/x/domain/x_repository.dart',
             packageName: 'myapp',
@@ -43,7 +43,7 @@ void main() {
 
       test('a self import in an allowed direction is not caught', () {
         expect(
-          _lint(
+          _runLint(
             "import 'package:myapp/features/x/domain/x.dart';",
             path: 'lib/features/x/data/x_dto.dart',
             packageName: 'myapp',
@@ -57,7 +57,7 @@ void main() {
         'is left alone',
         () {
           expect(
-            _lint(
+            _runLint(
               "import 'package:some_dep/features/x/data/x_dto.dart';",
               path: 'lib/features/x/domain/x_repository.dart',
               packageName: 'myapp',
@@ -73,7 +73,7 @@ void main() {
         'DartLintsConfigLoader fills it in from pubspec.yaml by default',
         () {
           expect(
-            _lint(
+            _runLint(
               "import 'package:myapp/features/x/data/x_dto.dart';",
               path: 'lib/features/x/domain/x_repository.dart',
             ),
@@ -86,7 +86,7 @@ void main() {
         'a self import with no layer segment resolves to null, not caught',
         () {
           expect(
-            _lint(
+            _runLint(
               "import 'package:myapp/core/http/client.dart';",
               path: 'lib/features/x/domain/x_repository.dart',
               packageName: 'myapp',
@@ -101,7 +101,7 @@ void main() {
   group('relative imports', () {
     test('crossing a forbidden direction is caught', () {
       expect(
-        _lint(
+        _runLint(
           "import '../data/x_dto.dart';",
           path: 'lib/features/x/domain/x_repository.dart',
         ),
@@ -111,7 +111,7 @@ void main() {
 
     test('within the same layer is not caught', () {
       expect(
-        _lint(
+        _runLint(
           "import 'x_entity.dart';",
           path: 'lib/features/x/domain/x_repository.dart',
         ),
@@ -121,7 +121,7 @@ void main() {
 
     test('crossing features but not layers is not caught', () {
       expect(
-        _lint(
+        _runLint(
           "import '../../y/domain/y.dart';",
           path: 'lib/features/x/domain/x_repository.dart',
         ),
@@ -133,7 +133,7 @@ void main() {
   group('imports this rule has no opinion about', () {
     test('dart: is never a layer violation', () {
       expect(
-        _lint(
+        _runLint(
           "import 'dart:async';",
           path: 'lib/features/x/domain/x_repository.dart',
         ),
@@ -145,7 +145,7 @@ void main() {
   group('exemptFiles', () {
     test('a wiring container crosses every layer by design', () {
       expect(
-        _lint(
+        _runLint(
           "import 'package:myapp/features/x/data/x_dto.dart';",
           path: 'lib/features/x/domain/setup_dependencies.dart',
           packageName: 'myapp',

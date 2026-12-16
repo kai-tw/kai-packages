@@ -47,11 +47,14 @@ void main() {
   });
 
   group('length boundary', () {
-    String idOfLength(int length) => 'demo.${'a' * (length - 'demo.'.length)}';
+    String makeIdOfLength(int length) =>
+        'demo.${'a' * (length - 'demo.'.length)}';
 
     test('exactly maxLength is valid', () {
       expect(
-        KeychainKeyIdEntity(idOfLength(KeychainKeyIdEntity.maxLength)).isValid,
+        KeychainKeyIdEntity(
+          makeIdOfLength(KeychainKeyIdEntity.maxLength),
+        ).isValid,
         isTrue,
       );
     });
@@ -59,7 +62,7 @@ void main() {
     test('maxLength + 1 is invalid', () {
       expect(
         KeychainKeyIdEntity(
-          idOfLength(KeychainKeyIdEntity.maxLength + 1),
+          makeIdOfLength(KeychainKeyIdEntity.maxLength + 1),
         ).isValid,
         isFalse,
       );

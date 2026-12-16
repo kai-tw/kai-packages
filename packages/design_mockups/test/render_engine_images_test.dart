@@ -128,7 +128,7 @@ void main() {
 
       int centre = 0;
       await tester.runAsync(() async {
-        centre = await _centrePixel(out);
+        centre = await _readCentrePixel(out);
       });
       expect(
         centre,
@@ -142,7 +142,7 @@ void main() {
 }
 
 /// The captured PNG's centre pixel, as 0xAARRGGBB.
-Future<int> _centrePixel(String path) async {
+Future<int> _readCentrePixel(String path) async {
   final ui.Codec codec = await ui.instantiateImageCodec(
     await File(path).readAsBytes(),
   );

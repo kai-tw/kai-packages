@@ -70,7 +70,7 @@ void main() {
     // Declared rather than left to `.first` on an empty list, which would
     // surface as a StateError and be treated as a defect instead of an
     // outage.
-    const NtpUdpExchange exchange = NtpUdpExchange(resolve: _noAddresses);
+    const NtpUdpExchange exchange = NtpUdpExchange(resolve: _lookUpNoAddresses);
 
     await expectLater(
       exchange.exchange(
@@ -84,5 +84,5 @@ void main() {
   });
 }
 
-Future<List<InternetAddress>> _noAddresses(String host) async =>
+Future<List<InternetAddress>> _lookUpNoAddresses(String host) async =>
     <InternetAddress>[];

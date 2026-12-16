@@ -2,7 +2,7 @@ import 'package:dart_mutants/src/mutant.dart';
 import 'package:dart_mutants/src/runner/mutant_filter.dart';
 import 'package:test/test.dart';
 
-Mutant _mutant(int line, int offset, [String op = 'relational']) => Mutant(
+Mutant _makeMutant(int line, int offset, [String op = 'relational']) => Mutant(
   filePath: 'lib/a.dart',
   offset: offset,
   length: 1,
@@ -16,12 +16,12 @@ Mutant _mutant(int line, int offset, [String op = 'relational']) => Mutant(
 
 void main() {
   final List<Mutant> mutants = <Mutant>[
-    _mutant(1, 0),
-    _mutant(2, 10),
-    _mutant(2, 12),
-    _mutant(2, 14, 'negation'),
-    _mutant(3, 20),
-    _mutant(5, 30),
+    _makeMutant(1, 0),
+    _makeMutant(2, 10),
+    _makeMutant(2, 12),
+    _makeMutant(2, 14, 'negation'),
+    _makeMutant(3, 20),
+    _makeMutant(5, 30),
   ];
 
   group('narrowMutants', () {

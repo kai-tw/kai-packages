@@ -36,6 +36,7 @@ import 'rules/core/avoid_void_async.dart';
 import 'rules/core/avoid_while_true.dart';
 import 'rules/core/bool_getter_naming.dart';
 import 'rules/core/failure_type_naming.dart';
+import 'rules/core/function_verb_naming.dart';
 import 'rules/core/interface_implementation_naming.dart';
 import 'rules/core/listener_naming.dart';
 import 'rules/core/prefer_positive_condition.dart';
@@ -242,6 +243,20 @@ class RuleRegistry {
       options: <String, OptionKind>{'prefixes': OptionKind.stringList},
       create: (Map<String, Object?> o) =>
           BoolGetterNaming(prefixes: o['prefixes'] as List<String>?),
+    ),
+    RuleDescriptor(
+      name: 'function_verb_naming',
+      bundle: 'core',
+      options: <String, OptionKind>{
+        'extraVerbs': OptionKind.stringList,
+        'prefixes': OptionKind.stringList,
+        'exemptAnnotations': OptionKind.stringList,
+      },
+      create: (Map<String, Object?> o) => FunctionVerbNaming(
+        extraVerbs: o['extraVerbs'] as List<String>?,
+        prefixes: o['prefixes'] as List<String>?,
+        exemptAnnotations: o['exemptAnnotations'] as List<String>?,
+      ),
     ),
     RuleDescriptor(
       name: 'listener_naming',
@@ -503,7 +518,7 @@ class RuleRegistry {
       },
       create: (Map<String, Object?> o) => StateHolderNaming(
         name: 'require_cubit_suffix',
-        roles: _roles(
+        roles: _parseRoles(
           o,
           defaults: const <StateHolderRole>[
             StateHolderRole(
@@ -526,7 +541,7 @@ class RuleRegistry {
       },
       create: (Map<String, Object?> o) => StateHolderNaming(
         name: 'require_notifier_suffix',
-        roles: _roles(
+        roles: _parseRoles(
           o,
           defaults: const <StateHolderRole>[
             StateHolderRole(base: 'Notifier', suffix: 'Notifier'),
@@ -604,7 +619,7 @@ class RuleRegistry {
   /// otherwise the single base named by `require_cubit_suffix`'s older
   /// `stateHolderBase` / `requiredSuffix` options, when either is set;
   /// otherwise [defaults].
-  static List<StateHolderRole> _roles(
+  static List<StateHolderRole> _parseRoles(
     Map<String, Object?> options, {
     required List<StateHolderRole> defaults,
   }) {
@@ -642,7 +657,11 @@ class RuleRegistry {
       .map((RuleDescriptor d) => d.name)
       .toSet();
 
-  RuleDescriptor? byName(String name) =>
+  /// Deprecated: use [findByName].
+  @Deprecated('Use findByName.')
+  RuleDescriptor? byName(String name) => findByName(name);
+
+  RuleDescriptor? findByName(String name) =>
       all.where((RuleDescriptor d) => d.name == name).firstOrNull;
 
   /// Builds the rules in [names], each with the options [optionsFor] supplies,

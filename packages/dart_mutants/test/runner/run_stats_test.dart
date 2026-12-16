@@ -7,7 +7,7 @@ import 'package:dart_mutants/src/runner/run_stats.dart';
 import 'package:dart_mutants/src/runner/switched_stats.dart';
 import 'package:test/test.dart';
 
-Mutant _mutant(String operatorName, int line) => Mutant(
+Mutant _makeMutant(String operatorName, int line) => Mutant(
   filePath: 'lib/foo.dart',
   offset: 0,
   length: 1,
@@ -19,7 +19,7 @@ Mutant _mutant(String operatorName, int line) => Mutant(
   description: 'a -> b',
 );
 
-MutantTiming _timing(
+MutantTiming _makeTiming(
   String operatorName,
   MutantVerdict verdict, {
   required int ms,
@@ -29,7 +29,7 @@ MutantTiming _timing(
 }) => MutantTiming(
   worker: worker,
   result: MutantResult(
-    mutant: _mutant(operatorName, ms),
+    mutant: _makeMutant(operatorName, ms),
     verdict: verdict,
     uncovered: uncovered,
     timeout: verdict == MutantVerdict.invalid || uncovered
@@ -44,7 +44,7 @@ MutantTiming _timing(
       : Duration(milliseconds: ms - 5),
 );
 
-RunStats _stats() =>
+RunStats _makeStats() =>
     RunStats(
         startedAt: DateTime.utc(2026, 9, 17, 1),
         environment: <String, Object?>{'processors': 10},
@@ -56,38 +56,38 @@ RunStats _stats() =>
       ..switched = (SwitchedStats()
         ..switched = 3
         ..alone = 1
-        ..aloneFor('constant context')
+        ..countAlone('constant context')
         ..compiledTestFiles = 2
         ..workerDiskBytes = <int>[1024, 2048])
       ..finishedAt = DateTime.utc(2026, 9, 17, 1, 0, 10)
       ..mutants.addAll(<MutantTiming>[
-        _timing(
+        _makeTiming(
           'ternary_swap',
           MutantVerdict.detected,
           ms: 2000,
           selected: true,
           worker: 1,
         ),
-        _timing('ternary_swap', MutantVerdict.invalid, ms: 10),
-        _timing(
+        _makeTiming('ternary_swap', MutantVerdict.invalid, ms: 10),
+        _makeTiming(
           'statement_deletion',
           MutantVerdict.undetected,
           ms: 3000,
           selected: true,
         ),
-        _timing(
+        _makeTiming(
           'statement_deletion',
           MutantVerdict.undetected,
           ms: 7,
           uncovered: true,
         ),
-        _timing('statement_deletion', MutantVerdict.timeout, ms: 30000),
+        _makeTiming('statement_deletion', MutantVerdict.timeout, ms: 30000),
       ]);
 
 void main() {
   late Map<String, Object?> json;
 
-  setUp(() => json = _stats().toJson());
+  setUp(() => json = _makeStats().toJson());
 
   test('[partition] carries when the run started and finished, and how long '
       'it took', () {

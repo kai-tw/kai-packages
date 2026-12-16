@@ -68,10 +68,10 @@ SwitchedFile switchMutants(String source, Map<int, Mutant> mutants) {
   final Map<AstNode, List<int>> atNode = <AstNode, List<int>>{};
   for (final MapEntry<int, Mutant> entry in mutants.entries) {
     final Mutant m = entry.value;
-    final AstNode? node = _nodeAt(unit, m.offset, m.offset + m.length);
+    final AstNode? node = _findNode(unit, m.offset, m.offset + m.length);
     final String? why = node == null
         ? 'not in an expression or statement'
-        : _whyNot(node);
+        : _explainRefusal(node);
     if (why != null) {
       skipped[entry.key] = why;
     } else {
@@ -92,7 +92,7 @@ SwitchedFile switchMutants(String source, Map<int, Mutant> mutants) {
 /// switch, a nested one inside its container's unmodified branch.
 class _Writer {
   _Writer(this._source, this._atNode, this._mutants)
-    : _nodes = _atNode.keys.toList()..sort(_outerFirst);
+    : _nodes = _atNode.keys.toList()..sort(_compareOuterFirst);
 
   final String _source;
   final Map<AstNode, List<int>> _atNode;
@@ -103,7 +103,7 @@ class _Writer {
   int _next = 0;
 
   /// Earlier first, and the outer of two that start together.
-  static int _outerFirst(AstNode a, AstNode b) => a.offset == b.offset
+  static int _compareOuterFirst(AstNode a, AstNode b) => a.offset == b.offset
       ? b.end.compareTo(a.end)
       : a.offset.compareTo(b.offset);
 
@@ -115,7 +115,7 @@ class _Writer {
       ..write("\nimport 'dart:async' as _dmAsync;\n")
       ..write("import 'dart:io' as _dmIo;\n");
     _next = 0;
-    _span(out, importAt, _source.length);
+    _writeSpan(out, importAt, _source.length);
     // The reached file is written from the root zone, so a test that swaps
     // the file system out with `IOOverrides` cannot swallow the write.
     out.write(
@@ -143,7 +143,7 @@ class _Writer {
 
   /// Writes [from]..[to] to [out], switching each node from [_next] on that
   /// ends inside it.
-  void _span(StringBuffer out, int from, int to) {
+  void _writeSpan(StringBuffer out, int from, int to) {
     int at = from;
     while (_next < _nodes.length && _nodes[_next].end <= to) {
       final AstNode node = _nodes[_next++];
@@ -159,22 +159,22 @@ class _Writer {
   /// switched in its unmodified branch.
   String _switch(AstNode node) {
     final StringBuffer original = StringBuffer();
-    _span(original, node.offset, node.end);
+    _writeSpan(original, node.offset, node.end);
     final String plain = _source.substring(node.offset, node.end);
     final List<int> ids = _atNode[node]!;
     if (node is Statement) {
       final String chain = ids
-          .map((int id) => 'if (_dmOn($id)) { ${_mutated(plain, node, id)} }')
+          .map((int id) => 'if (_dmOn($id)) { ${_mutate(plain, node, id)} }')
           .join(' else ');
       return '$chain else { $original }';
     }
     final String chain = ids
-        .map((int id) => '_dmOn($id) ? (${_mutated(plain, node, id)}) : ')
+        .map((int id) => '_dmOn($id) ? (${_mutate(plain, node, id)}) : ')
         .join();
     return '($chain($original))';
   }
 
-  String _mutated(String plain, AstNode node, int id) {
+  String _mutate(String plain, AstNode node, int id) {
     final Mutant m = _mutants[id]!;
     final int start = m.offset - node.offset;
     return plain.replaceRange(start, start + m.length, m.replacement);
@@ -182,21 +182,21 @@ class _Writer {
 }
 
 /// The node a mutant spanning [start]..[end] is switched at, before
-/// [_whyNot] has had its say.
-AstNode? _nodeAt(CompilationUnit unit, int start, int end) {
+/// [_explainRefusal] has had its say.
+AstNode? _findNode(CompilationUnit unit, int start, int end) {
   final _Finder finder = _Finder(start, end);
   unit.accept(finder);
   final AstNode? node = finder.best;
   if (node is ExpressionStatement &&
       !(node.offset == start && node.end == end)) {
-    return _widened(node.expression);
+    return _widen(node.expression);
   }
-  return node is Expression ? _widened(node) : node;
+  return node is Expression ? _widen(node) : node;
 }
 
 /// [node] widened to the whole expression around it, short of a named
 /// argument, whose name a conditional cannot hold.
-Expression _widened(Expression node) {
+Expression _widen(Expression node) {
   Expression widest = node;
   for (
     AstNode? parent = widest.parent;
@@ -209,24 +209,24 @@ Expression _widened(Expression node) {
 }
 
 /// Why [node] cannot be switched, or `null` when it can.
-String? _whyNot(AstNode node) {
+String? _explainRefusal(AstNode node) {
   final String? shape = node is Expression
-      ? _expressionProblem(node)
-      : _statementProblem(node);
+      ? _findExpressionProblem(node)
+      : _findStatementProblem(node);
   if (shape != null) {
     return shape;
   }
-  return _constant(node) ? 'constant context' : null;
+  return _isConstant(node) ? 'constant context' : null;
 }
 
-String? _expressionProblem(Expression node) {
+String? _findExpressionProblem(Expression node) {
   final AstNode? parent = node.parent;
   return parent is InterpolationExpression && parent.rightBracket == null
       ? 'bare interpolation'
       : null;
 }
 
-String? _statementProblem(AstNode node) {
+String? _findStatementProblem(AstNode node) {
   if (node is VariableDeclarationStatement ||
       node is FunctionDeclarationStatement) {
     return 'local declaration';
@@ -249,9 +249,9 @@ bool _holdsAnyStatement(AstNode? parent) =>
     parent is LabeledStatement;
 
 /// Whether [node] sits where Dart needs a constant.
-bool _constant(AstNode node) {
+bool _isConstant(AstNode node) {
   for (AstNode? n = node; n != null; n = n.parent) {
-    if (_markedConstant(n) || _alwaysConstant(n)) {
+    if (_isMarkedConstant(n) || _isAlwaysConstant(n)) {
       return true;
     }
   }
@@ -259,7 +259,7 @@ bool _constant(AstNode node) {
 }
 
 /// A node made constant by a `const` keyword, its own or its constructor's.
-bool _markedConstant(AstNode n) => switch (n) {
+bool _isMarkedConstant(AstNode n) => switch (n) {
   InstanceCreationExpression() => n.isConst,
   TypedLiteral() => n.constKeyword != null,
   VariableDeclarationList() => n.isConst,
@@ -269,7 +269,7 @@ bool _markedConstant(AstNode n) => switch (n) {
 };
 
 /// A node whose expressions are constant wherever it appears.
-bool _alwaysConstant(AstNode n) =>
+bool _isAlwaysConstant(AstNode n) =>
     n is Annotation ||
     n is SwitchCase ||
     n is GuardedPattern ||

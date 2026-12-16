@@ -14,7 +14,7 @@ class LineSelection {
     }
     return LineSelection(value.substring(0, colon), <int>{
       for (final String range in value.substring(colon + 1).split(','))
-        ..._linesOf(range, value),
+        ..._parseLines(range, value),
     });
   }
 
@@ -23,7 +23,7 @@ class LineSelection {
 }
 
 /// The lines `3-7` or `12` names, or a [FormatException] about [value].
-List<int> _linesOf(String range, String value) {
+List<int> _parseLines(String range, String value) {
   final List<String> bounds = range.split('-');
   final int? start = int.tryParse(bounds.first);
   final int? end = int.tryParse(bounds.last);

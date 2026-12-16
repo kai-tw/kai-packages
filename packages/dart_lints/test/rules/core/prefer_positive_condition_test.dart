@@ -5,7 +5,7 @@ import 'package:dart_lints/src/rules/core/prefer_positive_condition.dart';
 import 'package:test/test.dart';
 
 /// Parses [source] syntactically and runs the rule's visitor over it.
-List<LintViolation> _lint(String source) {
+List<LintViolation> _runLint(String source) {
   final ParseStringResult result = parseString(
     content: source,
     throwIfDiagnostics: false,
@@ -20,34 +20,37 @@ List<LintViolation> _lint(String source) {
   return visitor.violations;
 }
 
-String _inMethod(String body) =>
+String _wrapInMethod(String body) =>
     'class C {\n  void m(int a, int b) {\n'
     '    $body\n  }\n}';
 
 void main() {
   group('a two-armed negation is flagged', () {
     test('[boundary] `!=` in a ternary — the shape the rule exists for', () {
-      expect(_lint(_inMethod('final int x = a != b ? 1 : 2;')), hasLength(1));
+      expect(
+        _runLint(_wrapInMethod('final int x = a != b ? 1 : 2;')),
+        hasLength(1),
+      );
     });
 
     test('[partition] `!` in a ternary', () {
       expect(
-        _lint(_inMethod('final int x = !a.isEven ? 1 : 2;')),
+        _runLint(_wrapInMethod('final int x = !a.isEven ? 1 : 2;')),
         hasLength(1),
       );
     });
 
     test('[partition] `is!` in a ternary', () {
       expect(
-        _lint(_inMethod('final Object o = a is! String ? 1 : 2;')),
+        _runLint(_wrapInMethod('final Object o = a is! String ? 1 : 2;')),
         hasLength(1),
       );
     });
 
     test('[partition] `if` with an `else` block', () {
       expect(
-        _lint(
-          _inMethod(
+        _runLint(
+          _wrapInMethod(
             'if (a != b) {\n      m(1, 2);\n    } else {\n'
             '      m(2, 1);\n    }',
           ),
@@ -60,7 +63,7 @@ void main() {
       '[error-guessing] parentheses around the condition do not hide it',
       () {
         expect(
-          _lint(_inMethod('final int x = (a != b) ? 1 : 2;')),
+          _runLint(_wrapInMethod('final int x = (a != b) ? 1 : 2;')),
           hasLength(1),
         );
       },
@@ -68,8 +71,8 @@ void main() {
 
     test('[error-guessing] each of two negated branches is its own report', () {
       expect(
-        _lint(
-          _inMethod(
+        _runLint(
+          _wrapInMethod(
             'final int x = a != b ? 1 : 2;\n'
             '    final int y = !a.isEven ? 1 : 2;',
           ),
@@ -81,12 +84,15 @@ void main() {
 
   group('one arm, or a null check, is not this shape', () {
     test('[boundary] an early-return guard has no second arm', () {
-      expect(_lint(_inMethod('if (a != b) {\n      return;\n    }')), isEmpty);
+      expect(
+        _runLint(_wrapInMethod('if (a != b) {\n      return;\n    }')),
+        isEmpty,
+      );
     });
 
     test('[boundary] `!= null` is the preferred spelling, in a ternary', () {
       expect(
-        _lint(
+        _runLint(
           'class C {\n  void m(String? s) {\n'
           '    final int x = s != null ? 1 : 2;\n  }\n}',
         ),
@@ -96,7 +102,7 @@ void main() {
 
     test('[partition] `!= null` in an `if`/`else`', () {
       expect(
-        _lint(
+        _runLint(
           'class C {\n  void m(String? s) {\n    if (s != null) {\n'
           '      print(s);\n    } else {\n      print(1);\n    }\n  }\n}',
         ),
@@ -106,7 +112,7 @@ void main() {
 
     test('[partition] `null !=` on the left is the same check', () {
       expect(
-        _lint(
+        _runLint(
           'class C {\n  void m(String? s) {\n'
           '    final int x = null != s ? 1 : 2;\n  }\n}',
         ),
@@ -116,8 +122,8 @@ void main() {
 
     test('[partition] an `else if` chain is a sequence, not a pair', () {
       expect(
-        _lint(
-          _inMethod(
+        _runLint(
+          _wrapInMethod(
             'if (a != b) {\n      m(1, 2);\n    } else if (a > b) {'
             '\n      m(2, 1);\n    }',
           ),
@@ -127,12 +133,12 @@ void main() {
     });
 
     test('[partition] a positive condition with both arms', () {
-      expect(_lint(_inMethod('final int x = a == b ? 1 : 2;')), isEmpty);
+      expect(_runLint(_wrapInMethod('final int x = a == b ? 1 : 2;')), isEmpty);
     });
 
     test('[error-guessing] `isNotEmpty` is not a syntactic negation', () {
       expect(
-        _lint(
+        _runLint(
           'class C {\n  void m(List<int> xs) {\n'
           '    final int x = xs.isNotEmpty ? 1 : 2;\n  }\n}',
         ),
@@ -144,7 +150,7 @@ void main() {
       '[error-guessing] a negation nested inside `&&` is not the top level',
       () {
         expect(
-          _lint(_inMethod('final int x = a > b && !a.isEven ? 1 : 2;')),
+          _runLint(_wrapInMethod('final int x = a > b && !a.isEven ? 1 : 2;')),
           isEmpty,
         );
       },

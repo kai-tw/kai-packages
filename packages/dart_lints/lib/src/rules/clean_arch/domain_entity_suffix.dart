@@ -87,7 +87,7 @@ class _Visitor extends LintVisitor {
   void visitClassDeclaration(ClassDeclaration node) {
     final String name = node.namePart.typeName.lexeme;
     if (_inEntities && !name.startsWith('_')) {
-      final String? problem = _problem(name);
+      final String? problem = _findProblem(name);
       if (problem != null) {
         report(
           ruleName: 'domain_entity_suffix',
@@ -99,7 +99,7 @@ class _Visitor extends LintVisitor {
     super.visitClassDeclaration(node);
   }
 
-  String? _problem(String name) {
+  String? _findProblem(String name) {
     final String where = '${rule.domainLayer}/${rule.entityDirectory}/';
     if (!name.endsWith(rule.suffix)) {
       return '$name is declared in $where, so it is an entity and its name '

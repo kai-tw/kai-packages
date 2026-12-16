@@ -32,7 +32,7 @@ import 'temp_space.dart';
 /// Nothing is ever written through a link: [write] refuses one.
 class WorkerSandbox {
   WorkerSandbox._(this.id, this.root, this.directory)
-    : _realRoot = realPath(root);
+    : _realRoot = resolveRealPath(root);
 
   /// Creates worker [id] for the package at [root], with a real copy of each
   /// of [targets] (paths under [root]), in a directory from [temps].
@@ -52,19 +52,26 @@ class WorkerSandbox {
     final WorkerSandbox sandbox = WorkerSandbox._(
       id,
       source,
-      realPath(temps.create('worker$id').path),
+      resolveRealPath(temps.create('worker$id').path),
     );
     final Set<String> mirrored = <String>{
       'lib',
       'test',
       for (final String target in targets)
-        p.split(p.relative(realPath(target), from: realPath(source))).first,
+        p
+            .split(
+              p.relative(
+                resolveRealPath(target),
+                from: resolveRealPath(source),
+              ),
+            )
+            .first,
     };
     sandbox
       .._linkTopLevel(mirrored, skip: flutter ? _flutterSkipped : _skipped)
       .._writeDartTool();
     for (final String target in targets) {
-      final String copy = sandbox.pathFor(target);
+      final String copy = sandbox.resolvePath(target);
       // A top-level target is already a copy; one in a directory is a link.
       if (FileSystemEntity.isLinkSync(copy)) {
         Link(copy).deleteSync();
@@ -92,7 +99,7 @@ class WorkerSandbox {
   /// The real package's directory.
   final String root;
 
-  /// [root] with its symbolic links resolved, which [pathFor] maps from.
+  /// [root] with its symbolic links resolved, which [resolvePath] maps from.
   final String _realRoot;
 
   /// This worker's copy of it.
@@ -100,8 +107,8 @@ class WorkerSandbox {
 
   /// Where [path], a file of the real package, is in this worker — whether
   /// or not it was given through a symbolic link.
-  String pathFor(String path) =>
-      p.join(directory, p.relative(realPath(path), from: _realRoot));
+  String resolvePath(String path) =>
+      p.join(directory, p.relative(resolveRealPath(path), from: _realRoot));
 
   /// Writes [content] to [path], a file in this worker. Refuses a link:
   /// writing through one would change the real package.
@@ -114,7 +121,7 @@ class WorkerSandbox {
 
   /// Bytes this worker holds of its own, links not followed — what it costs
   /// in disk space right now.
-  int diskBytes() {
+  int measureDiskBytes() {
     int total = 0;
     for (final FileSystemEntity entity in Directory(
       directory,
@@ -164,7 +171,7 @@ class WorkerSandbox {
   void _writeDartTool() {
     final Directory tool = Directory(p.join(directory, '.dart_tool'))
       ..createSync();
-    final File? config = packageConfigOf(root);
+    final File? config = readPackageConfig(root);
     if (config == null) {
       return;
     }
@@ -245,7 +252,7 @@ class WorkerSandbox {
   /// or — for a member of a pub workspace, whose `.dart_tool/` holds only a
   /// pointer — the workspace's. The worker gets a copy of its own either
   /// way, since the workspace root is not above the worker.
-  static File? packageConfigOf(String root) {
+  static File? readPackageConfig(String root) {
     final File own = File(p.join(root, '.dart_tool', 'package_config.json'));
     if (own.existsSync()) {
       return own;
@@ -277,12 +284,12 @@ class WorkerSandbox {
 /// it that exists resolved: `/var/…` and `/private/var/…` name one file on
 /// macOS, and a package's own directory is often given one way and its
 /// files the other.
-String realPath(String path) {
+String resolveRealPath(String path) {
   final String absolute = p.normalize(p.absolute(path));
   // A file's own link is kept: only the directories it sits in are
   // resolved, so a linked target stays a file of this package.
   if (FileSystemEntity.isFileSync(absolute)) {
-    return p.join(realPath(p.dirname(absolute)), p.basename(absolute));
+    return p.join(resolveRealPath(p.dirname(absolute)), p.basename(absolute));
   }
   final List<String> missing = <String>[];
   String existing = absolute;

@@ -68,7 +68,7 @@ class LintRunner {
 
     for (final AnalysisContext context in collection.contexts) {
       for (final String absolutePath in context.contextRoot.analyzedFiles()) {
-        final _FileTarget? target = _targetFor(absolutePath, areas);
+        final _FileTarget? target = _resolveTarget(absolutePath, areas);
         if (target == null) {
           continue;
         }
@@ -124,13 +124,13 @@ class LintRunner {
       ? 0
       : analyzer.run(
           config.analyzer,
-          paths.isNotEmpty ? scanRoots : _areaRoots(areas),
+          paths.isNotEmpty ? scanRoots : _collectAreaRoots(areas),
         );
 
   /// The area [absolutePath] belongs to, and its path relative to that area —
   /// or `null` if the file is out of scope for this run: not Dart, excluded,
   /// or outside every area in [areas].
-  _FileTarget? _targetFor(String absolutePath, List<Area> areas) {
+  _FileTarget? _resolveTarget(String absolutePath, List<Area> areas) {
     if (!absolutePath.endsWith('.dart')) {
       return null;
     }
@@ -195,7 +195,7 @@ class LintRunner {
       return const _FileOutcome.unresolved();
     }
 
-    final BuiltRules rules = _rulesFor(area);
+    final BuiltRules rules = _buildRulesFor(area);
     final List<LintViolation> violations = <LintViolation>[];
 
     for (final LintRule rule in rules.syntax) {
@@ -234,7 +234,7 @@ class LintRunner {
   /// `lib/**` yields `lib`. A glob whose first segment is itself a pattern
   /// (`packages/*/lib/**`) has no fixed prefix, so the repository root is the
   /// only honest answer for it; the analyzer's own exclusions take over there.
-  List<String> _areaRoots(List<Area> areas) {
+  List<String> _collectAreaRoots(List<Area> areas) {
     final Set<String> roots = <String>{};
     for (final Area area in areas) {
       for (final Glob glob in area.pathGlobs) {
@@ -256,11 +256,11 @@ class LintRunner {
       ..sort();
   }
 
-  BuiltRules _rulesFor(Area area) => _rulesByArea.putIfAbsent(
+  BuiltRules _buildRulesFor(Area area) => _rulesByArea.putIfAbsent(
     area.name,
     () => registry.build(
       area.enabledRules,
-      (String ruleName) => config.optionsFor(ruleName, area),
+      (String ruleName) => config.resolveOptionsFor(ruleName, area),
     ),
   );
 

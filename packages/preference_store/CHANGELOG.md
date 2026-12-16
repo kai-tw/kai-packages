@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.0
+
+**Breaking** for a subclass: the member that names a key's storage string
+is now `encodeStorageKey`, not `storageKeyOf`, so it starts with a verb as
+`dart_lints`' `function_verb_naming` asks. Rename your override:
+
+```dart
+@override
+String encodeStorageKey(AppKeys key) => switch (key) { … };
+```
+
+A subclass that still overrides only `storageKeyOf` no longer compiles,
+which is what points it here. Code that calls `storageKeyOf` keeps working
+through an `@Deprecated` forwarder, which goes in a later release. What is
+stored, and where, is unchanged.
+
+`SharedPreferencesLocalDataSource` now `extends`
+`PreferenceLocalDataSource` rather than implementing it, so it inherits
+the forwarder.
+
 ## 0.2.0
 
 **Breaking:** two changes, and the one edit below migrates both.

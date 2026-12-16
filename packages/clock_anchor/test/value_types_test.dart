@@ -15,7 +15,7 @@ void main() {
   final DateTime instant = DateTime.utc(2026, 9, 3, 12);
 
   group('TimeReading', () {
-    TimeReading reading({
+    TimeReading makeReading({
       TimeConfidence confidence = TimeConfidence.anchored,
       Duration uncertainty = const Duration(minutes: 5),
     }) => TimeReading(
@@ -25,18 +25,21 @@ void main() {
     );
 
     test('earliest and latest bracket the estimate', () {
-      expect(reading().earliest, instant.subtract(const Duration(minutes: 5)));
-      expect(reading().latest, instant.add(const Duration(minutes: 5)));
+      expect(
+        makeReading().earliest,
+        instant.subtract(const Duration(minutes: 5)),
+      );
+      expect(makeReading().latest, instant.add(const Duration(minutes: 5)));
     });
 
     test('only a fresh anchor is trustworthy', () {
-      expect(reading().isTrustworthy, isTrue);
+      expect(makeReading().isTrustworthy, isTrue);
       for (final TimeConfidence weaker in <TimeConfidence>[
         TimeConfidence.unknown,
         TimeConfidence.deviceOnly,
         TimeConfidence.staleAnchor,
       ]) {
-        expect(reading(confidence: weaker).isTrustworthy, isFalse);
+        expect(makeReading(confidence: weaker).isTrustworthy, isFalse);
       }
     });
 
@@ -53,7 +56,7 @@ void main() {
 
     test('describes itself without inventing precision', () {
       expect(
-        reading().toString(),
+        makeReading().toString(),
         'TimeReading($instant, anchored, +/-0:05:00.000000)',
       );
     });

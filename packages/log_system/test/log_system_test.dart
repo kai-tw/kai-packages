@@ -51,7 +51,7 @@ class _RecordingSink extends LogDataSource {
   final List<Object?> errors = <Object?>[];
 
   @override
-  Future<void> debug(
+  Future<void> logDebug(
     String message, {
     Object? error,
     StackTrace? stackTrace,
@@ -61,10 +61,10 @@ class _RecordingSink extends LogDataSource {
   }
 
   @override
-  Future<void> info(String message) async => calls.add('info:$message');
+  Future<void> logInfo(String message) async => calls.add('info:$message');
 
   @override
-  Future<void> warning(
+  Future<void> logWarning(
     String message, {
     Object? error,
     StackTrace? stackTrace,
@@ -74,7 +74,7 @@ class _RecordingSink extends LogDataSource {
   }
 
   @override
-  Future<void> error(
+  Future<void> logError(
     String message, {
     Object? error,
     StackTrace? stackTrace,
@@ -84,7 +84,7 @@ class _RecordingSink extends LogDataSource {
   }
 
   @override
-  Future<void> fatal(
+  Future<void> logFatal(
     String message, {
     Object? error,
     StackTrace? stackTrace,
@@ -94,7 +94,7 @@ class _RecordingSink extends LogDataSource {
   }
 
   @override
-  Future<void> event(String name, {Map<String, Object>? parameters}) async {
+  Future<void> logEvent(String name, {Map<String, Object>? parameters}) async {
     calls.add('event:$name');
   }
 }
@@ -106,7 +106,7 @@ void main() {
   setUp(() {
     console = _RecordingSink();
     report = _RecordingSink();
-    LogSystem.initWithRepositoryForTest(
+    LogSystem.initializeWithRepositoryForTest(
       LogRepositoryImpl(console: console, report: report),
     );
   });
@@ -157,7 +157,7 @@ void main() {
       // What an integration harness does to keep a test build off the real
       // crash reporter.
       final _RecordingSink replacement = _RecordingSink();
-      LogSystem.initWithRepositoryForTest(
+      LogSystem.initializeWithRepositoryForTest(
         LogRepositoryImpl(console: replacement),
       );
       LogSystem.error('e');
@@ -180,7 +180,9 @@ void main() {
     });
 
     test('a repository with no reporter keeps every level device-local', () {
-      LogSystem.initWithRepositoryForTest(LogRepositoryImpl(console: console));
+      LogSystem.initializeWithRepositoryForTest(
+        LogRepositoryImpl(console: console),
+      );
       LogSystem.info('i');
       LogSystem.fatal('f');
       expect(console.calls, <String>['info:i', 'fatal:f']);
@@ -206,7 +208,7 @@ void main() {
     // they are ordinary static methods rather than closures sealed inside
     // that dead branch.
     setUp(() {
-      LogSystem.initWithRepositoryForTest(
+      LogSystem.initializeWithRepositoryForTest(
         LogRepositoryImpl(console: console, report: report),
       );
     });
@@ -305,7 +307,7 @@ void main() {
         // is currently registered — proving the wiring, not just the
         // extraction.
         LogSystem.init();
-        LogSystem.initWithRepositoryForTest(
+        LogSystem.initializeWithRepositoryForTest(
           LogRepositoryImpl(console: console, report: report),
         );
 

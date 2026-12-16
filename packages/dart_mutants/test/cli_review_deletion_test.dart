@@ -12,7 +12,7 @@ final String _binPath = p.join(
   'dart_mutants.dart',
 );
 
-Future<void> _git(Directory dir, List<String> args) async {
+Future<void> _runGit(Directory dir, List<String> args) async {
   final ProcessResult r = await Process.run('git', <String>[
     '-c',
     'user.name=test',
@@ -36,14 +36,14 @@ void main() {
       addTearDown(() => dir.deleteSync(recursive: true));
       File(
         p.join(dir.path, 'pubspec.yaml'),
-      ).writeAsStringSync(dartFixturePubspec('deleted'));
+      ).writeAsStringSync(writeDartFixturePubspec('deleted'));
       Directory(p.join(dir.path, 'lib')).createSync();
       File(p.join(dir.path, 'lib', 'a.dart')).writeAsStringSync(
         'int one() => 1;\n\nint two(bool c) => c ? 1 : 2;\n',
       );
-      await _git(dir, <String>['init', '-q', '-b', 'main']);
-      await _git(dir, <String>['add', '.']);
-      await _git(dir, <String>['commit', '-q', '-m', 'base']);
+      await _runGit(dir, <String>['init', '-q', '-b', 'main']);
+      await _runGit(dir, <String>['add', '.']);
+      await _runGit(dir, <String>['commit', '-q', '-m', 'base']);
       File(
         p.join(dir.path, 'lib', 'a.dart'),
       ).writeAsStringSync('int one() => 1;\n');

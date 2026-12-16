@@ -50,7 +50,7 @@ void run(void Function() body) {
 
 /// The 1-based line each `on` clause sits on, found by its type name so an
 /// edit to the fixture cannot point an expectation at the wrong clause.
-int _lineOf(String typeName) {
+int _findLine(String typeName) {
   final List<String> lines = _fixture.split('\n');
   for (int i = 0; i < lines.length; i++) {
     // The clause shares its line with the closing brace of the `try`.
@@ -61,7 +61,9 @@ int _lineOf(String typeName) {
   throw ArgumentError('no `on $typeName` clause in the fixture');
 }
 
-Future<Set<String>> _reportedTypes({List<String>? sanctionedBases}) async {
+Future<Set<String>> _collectReportedTypes({
+  List<String>? sanctionedBases,
+}) async {
   final Directory root = Directory.systemTemp.createTempSync(
     'avoid_catching_abstract_exception_',
   );
@@ -102,7 +104,7 @@ Future<Set<String>> _reportedTypes({List<String>? sanctionedBases}) async {
       'Exception',
     ])
       if (visitor.violations.any(
-        (LintViolation v) => v.line == _lineOf(type),
+        (LintViolation v) => v.line == _findLine(type),
       ))
         type,
   };
@@ -110,7 +112,7 @@ Future<Set<String>> _reportedTypes({List<String>? sanctionedBases}) async {
 
 void main() {
   test('reports abstract exception bases and nothing else', () async {
-    expect(await _reportedTypes(), <String>{
+    expect(await _collectReportedTypes(), <String>{
       'StorageException',
       'DatabaseException',
     });
@@ -121,14 +123,18 @@ void main() {
     // leaves a consumer nothing narrower to name, and that boundary can be
     // declared without switching the rule off for the whole file.
     expect(
-      await _reportedTypes(sanctionedBases: <String>['DatabaseException']),
+      await _collectReportedTypes(
+        sanctionedBases: <String>['DatabaseException'],
+      ),
       <String>{'StorageException'},
     );
   });
 
   test('sanctioning one base does not sanction the rest', () async {
     expect(
-      await _reportedTypes(sanctionedBases: <String>['StorageException']),
+      await _collectReportedTypes(
+        sanctionedBases: <String>['StorageException'],
+      ),
       <String>{'DatabaseException'},
     );
   });
@@ -136,7 +142,9 @@ void main() {
   test('an unknown name in the list changes nothing', () async {
     // A typo must not silently widen the rule, and must not narrow it either.
     expect(
-      await _reportedTypes(sanctionedBases: <String>['DatabaseExcepion']),
+      await _collectReportedTypes(
+        sanctionedBases: <String>['DatabaseExcepion'],
+      ),
       <String>{'StorageException', 'DatabaseException'},
     );
   });

@@ -135,7 +135,7 @@ class ClockIntegrity {
     if (!anchor.trust.canLowerWatermark) {
       return false;
     }
-    final DateTime truth = anchor.timeAt(ticksNow);
+    final DateTime truth = anchor.computeTimeAt(ticksNow);
     if (deviceNow.toUtc().difference(truth).abs() <= _tolerance) {
       _rolledBack = false;
     }

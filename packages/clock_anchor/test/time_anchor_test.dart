@@ -23,7 +23,7 @@ void main() {
 
   test('time is the reference plus elapsed ticks, and nothing else', () {
     expect(
-      anchor().timeAt(const Duration(minutes: 8)),
+      anchor().computeTimeAt(const Duration(minutes: 8)),
       reference.add(const Duration(minutes: 3)),
     );
   });
@@ -39,12 +39,12 @@ void main() {
     );
 
     expect(local.referenceUtc.isUtc, isTrue);
-    expect(local.timeAt(Duration.zero), reference);
+    expect(local.computeTimeAt(Duration.zero), reference);
   });
 
   test('age is measured in ticks, so no clock can influence it', () {
     expect(
-      anchor().ageAt(const Duration(minutes: 12)),
+      anchor().measureAgeAt(const Duration(minutes: 12)),
       const Duration(minutes: 7),
     );
   });
@@ -58,7 +58,7 @@ void main() {
     // 1000 ppm is a millisecond per second; ten seconds of age therefore adds
     // exactly ten milliseconds to the twenty it started with.
     expect(
-      aged.uncertaintyAt(const Duration(seconds: 10), 1000),
+      aged.estimateUncertaintyAt(const Duration(seconds: 10), 1000),
       const Duration(milliseconds: 30),
     );
   });
@@ -66,7 +66,7 @@ void main() {
   group('discrepancy', () {
     test('is zero when the wall clock keeps step with the ticks', () {
       expect(
-        anchor().discrepancyAt(
+        anchor().measureDiscrepancyAt(
           const Duration(minutes: 6),
           reference.add(const Duration(minutes: 1)),
         ),
@@ -76,7 +76,7 @@ void main() {
 
     test('is positive when the wall clock ran ahead — a jump, or sleep', () {
       expect(
-        anchor().discrepancyAt(
+        anchor().measureDiscrepancyAt(
           const Duration(minutes: 6),
           reference.add(const Duration(hours: 3, minutes: 1)),
         ),
@@ -86,7 +86,7 @@ void main() {
 
     test('is negative when the wall clock went back — only a clock change', () {
       expect(
-        anchor().discrepancyAt(
+        anchor().measureDiscrepancyAt(
           const Duration(minutes: 6),
           reference.subtract(const Duration(hours: 2)),
         ),

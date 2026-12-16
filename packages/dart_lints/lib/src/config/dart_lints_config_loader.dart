@@ -52,28 +52,28 @@ class DartLintsConfigLoader {
     final String root = p.dirname(p.absolute(configPath));
     final YamlMap document = _parse(configPath);
 
-    final AnalyzerSpec analyzer = _analyzerSpec(
+    final AnalyzerSpec analyzer = _readAnalyzerSpec(
       document['analyzer'],
       configPath,
       'analyzer',
     );
-    final List<Glob> exclude = _globs(
+    final List<Glob> exclude = _readGlobs(
       document['exclude'],
       configPath,
       'exclude',
     );
-    final List<Glob> coverageIgnore = _globs(
+    final List<Glob> coverageIgnore = _readGlobs(
       document['coverageIgnore'],
       configPath,
       'coverageIgnore',
     );
 
-    final Set<String> globalRules = _globalRuleSet(document, configPath);
-    final Map<String, Map<String, Object?>> options = _withPackageNameDefault(
-      _options(document['options'], configPath),
-      _pubspecPackageName(root),
+    final Set<String> globalRules = _readGlobalRuleSet(document, configPath);
+    final Map<String, Map<String, Object?>> options = _addPackageNameDefault(
+      _readOptions(document['options'], configPath),
+      _readPubspecPackageName(root),
     );
-    final List<Area> areas = _areas(
+    final List<Area> areas = _readAreas(
       document['areas'],
       globalRules,
       configPath,
@@ -128,10 +128,10 @@ class DartLintsConfigLoader {
     return document;
   }
 
-  Set<String> _globalRuleSet(YamlMap document, String configPath) {
+  Set<String> _readGlobalRuleSet(YamlMap document, String configPath) {
     final Set<String> rules = <String>{};
 
-    for (final String bundle in _stringList(
+    for (final String bundle in _readStringList(
       document['bundles'],
       configPath,
       'bundles',
@@ -140,13 +140,13 @@ class DartLintsConfigLoader {
         throw DartLintsConfigException(
           'unknown bundle "$bundle"',
           configPath: configPath,
-          suggestions: _nearest(bundle, registry.bundleNames),
+          suggestions: _findNearest(bundle, registry.bundleNames),
         );
       }
       rules.addAll(registry.bundleRules(bundle));
     }
 
-    for (final String rule in _stringList(
+    for (final String rule in _readStringList(
       document['enable'],
       configPath,
       'enable',
@@ -158,7 +158,7 @@ class DartLintsConfigLoader {
     return rules;
   }
 
-  List<Area> _areas(
+  List<Area> _readAreas(
     Object? node,
     Set<String> globalRules,
     String configPath,
@@ -174,13 +174,13 @@ class DartLintsConfigLoader {
     final List<Area> areas = <Area>[];
     for (final MapEntry<Object?, Object?> entry in node.entries) {
       areas.add(
-        _area(entry.key.toString(), entry.value, globalRules, configPath),
+        _readArea(entry.key.toString(), entry.value, globalRules, configPath),
       );
     }
     return areas;
   }
 
-  Area _area(
+  Area _readArea(
     String name,
     Object? body,
     Set<String> globalRules,
@@ -193,7 +193,7 @@ class DartLintsConfigLoader {
       );
     }
 
-    final List<String> paths = _stringList(
+    final List<String> paths = _readStringList(
       body['paths'],
       configPath,
       'areas.$name.paths',
@@ -206,7 +206,7 @@ class DartLintsConfigLoader {
     }
 
     final Set<String> rules = <String>{...globalRules};
-    for (final String rule in _stringList(
+    for (final String rule in _readStringList(
       body['enable'],
       configPath,
       'areas.$name.enable',
@@ -214,7 +214,7 @@ class DartLintsConfigLoader {
       _assertKnownRule(rule, configPath, 'areas.$name.enable');
       rules.add(rule);
     }
-    for (final String rule in _stringList(
+    for (final String rule in _readStringList(
       body['disable'],
       configPath,
       'areas.$name.disable',
@@ -227,10 +227,10 @@ class DartLintsConfigLoader {
       name: name,
       pathGlobs: paths.map((String g) => Glob(g)).toList(),
       enabledRules: rules,
-      optionOverrides: _options(body['options'], configPath),
+      optionOverrides: _readOptions(body['options'], configPath),
       analyzer: body['analyzer'] == null
           ? null
-          : _analyzerSpec(
+          : _readAnalyzerSpec(
               body['analyzer'],
               configPath,
               'areas.$name.analyzer',
@@ -246,7 +246,7 @@ class DartLintsConfigLoader {
   /// project gets a working rule for free; `options.avoid_layer_violation`
   /// still overrides this if a workspace member's own name differs from the
   /// config root's.
-  Map<String, Map<String, Object?>> _withPackageNameDefault(
+  Map<String, Map<String, Object?>> _addPackageNameDefault(
     Map<String, Map<String, Object?>> options,
     String? packageName,
   ) {
@@ -272,7 +272,7 @@ class DartLintsConfigLoader {
   /// silent pass-through here rather than a thrown [DartLintsConfigException],
   /// because a missing name only weakens one rule's default rather than
   /// invalidating the whole configuration.
-  String? _pubspecPackageName(String root) {
+  String? _readPubspecPackageName(String root) {
     final String? text = probe.readFile(p.join(root, 'pubspec.yaml'));
     if (text == null) {
       return null;
@@ -290,7 +290,10 @@ class DartLintsConfigLoader {
     return name is String ? name : null;
   }
 
-  Map<String, Map<String, Object?>> _options(Object? node, String configPath) {
+  Map<String, Map<String, Object?>> _readOptions(
+    Object? node,
+    String configPath,
+  ) {
     if (node == null) {
       return const <String, Map<String, Object?>>{};
     }
@@ -327,7 +330,7 @@ class DartLintsConfigLoader {
           throw DartLintsConfigException(
             'rule "$rule" has no option "$key"',
             configPath: configPath,
-            suggestions: _nearest(key, descriptor.options.keys.toSet()),
+            suggestions: _findNearest(key, descriptor.options.keys.toSet()),
           );
         }
         ruleOptions[key] = _coerce(
@@ -362,7 +365,7 @@ class DartLintsConfigLoader {
       return value;
     }
     throw DartLintsConfigException(
-      '"$at" must be a string, got ${_typeName(value)}',
+      '"$at" must be a string, got ${_describeType(value)}',
       configPath: configPath,
     );
   }
@@ -372,7 +375,7 @@ class DartLintsConfigLoader {
       return value.cast<String>().toList();
     }
     throw DartLintsConfigException(
-      '"$at" must be a list of strings, got ${_typeName(value)}',
+      '"$at" must be a list of strings, got ${_describeType(value)}',
       configPath: configPath,
     );
   }
@@ -394,7 +397,7 @@ class DartLintsConfigLoader {
           .toList();
     }
     throw DartLintsConfigException(
-      '"$at" must be a list of maps, got ${_typeName(value)}',
+      '"$at" must be a list of maps, got ${_describeType(value)}',
       configPath: configPath,
     );
   }
@@ -404,7 +407,7 @@ class DartLintsConfigLoader {
       return value;
     }
     throw DartLintsConfigException(
-      '"$at" must be an integer, got ${_typeName(value)}',
+      '"$at" must be an integer, got ${_describeType(value)}',
       configPath: configPath,
     );
   }
@@ -414,12 +417,12 @@ class DartLintsConfigLoader {
       return value;
     }
     throw DartLintsConfigException(
-      '"$at" must be true or false, got ${_typeName(value)}',
+      '"$at" must be true or false, got ${_describeType(value)}',
       configPath: configPath,
     );
   }
 
-  AnalyzerSpec _analyzerSpec(Object? node, String configPath, String at) {
+  AnalyzerSpec _readAnalyzerSpec(Object? node, String configPath, String at) {
     if (node == null) {
       return AnalyzerSpec.none;
     }
@@ -446,15 +449,15 @@ class DartLintsConfigLoader {
 
     return AnalyzerSpec(
       command: resolved,
-      args: _stringList(node['args'], configPath, '$at.args'),
-      paths: _stringList(node['paths'], configPath, '$at.paths'),
+      args: _readStringList(node['args'], configPath, '$at.args'),
+      paths: _readStringList(node['paths'], configPath, '$at.paths'),
     );
   }
 
   void _assertAreaPathsExist(DartLintsConfig config, String configPath) {
     for (final Area area in config.areas) {
       final bool anyMatch = probe
-          .dartFilesUnder(config.rootDirectory)
+          .listDartFilesUnder(config.rootDirectory)
           .any(area.matches);
       if (!anyMatch) {
         throw DartLintsConfigException(
@@ -466,7 +469,9 @@ class DartLintsConfigLoader {
   }
 
   void _assertFullCoverage(DartLintsConfig config, String configPath) {
-    final List<String> uncovered = AreaCoverageCheck(probe).uncovered(config);
+    final List<String> uncovered = AreaCoverageCheck(
+      probe,
+    ).findUncovered(config);
     if (uncovered.isEmpty) {
       return;
     }
@@ -484,39 +489,39 @@ class DartLintsConfigLoader {
   }
 
   RuleDescriptor _assertKnownRule(String rule, String configPath, String at) {
-    final RuleDescriptor? descriptor = registry.byName(rule);
+    final RuleDescriptor? descriptor = registry.findByName(rule);
     if (descriptor == null) {
       throw DartLintsConfigException(
         'unknown rule "$rule" in "$at"',
         configPath: configPath,
-        suggestions: _nearest(rule, registry.ruleNames),
+        suggestions: _findNearest(rule, registry.ruleNames),
       );
     }
     return descriptor;
   }
 
-  List<String> _stringList(Object? node, String configPath, String at) {
+  List<String> _readStringList(Object? node, String configPath, String at) {
     if (node == null) {
       return const <String>[];
     }
     if (node is! YamlList || node.any((Object? item) => item is! String)) {
       throw DartLintsConfigException(
-        '"$at" must be a list of strings, got ${_typeName(node)}',
+        '"$at" must be a list of strings, got ${_describeType(node)}',
         configPath: configPath,
       );
     }
     return node.cast<String>().toList();
   }
 
-  List<Glob> _globs(Object? node, String configPath, String at) =>
-      _stringList(node, configPath, at).map((String g) => Glob(g)).toList();
+  List<Glob> _readGlobs(Object? node, String configPath, String at) =>
+      _readStringList(node, configPath, at).map((String g) => Glob(g)).toList();
 
-  String _typeName(Object? value) =>
+  String _describeType(Object? value) =>
       value == null ? 'nothing' : value.runtimeType.toString();
 
   /// Candidate spellings for an unrecognised name — anything sharing a prefix
   /// or differing by a character or two reads as the likely intent.
-  List<String> _nearest(String typo, Set<String> known) {
+  List<String> _findNearest(String typo, Set<String> known) {
     final List<String> byPrefix =
         known
             .where(

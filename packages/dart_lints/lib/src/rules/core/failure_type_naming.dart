@@ -84,8 +84,11 @@ class _Visitor extends ResolvedLintVisitor {
   @override
   void visitClassDeclaration(ClassDeclaration node) {
     final ClassElement? element = node.declaredFragment?.element;
-    if (element != null && !_exempt(element)) {
-      final String? problem = _problem(node.namePart.typeName.lexeme, element);
+    if (element != null && !_isExempt(element)) {
+      final String? problem = _findProblem(
+        node.namePart.typeName.lexeme,
+        element,
+      );
       if (problem != null) {
         report(
           ruleName: 'failure_type_naming',
@@ -97,7 +100,7 @@ class _Visitor extends ResolvedLintVisitor {
     super.visitClassDeclaration(node);
   }
 
-  String? _problem(String name, ClassElement element) {
+  String? _findProblem(String name, ClassElement element) {
     final bool isError = _extendsCore(element, 'Error');
     final bool isException = _extendsCore(element, 'Exception');
     if (isError) {
@@ -114,11 +117,11 @@ class _Visitor extends ResolvedLintVisitor {
                 "'$failureWord', this project's word for a failure a caller "
                 'handles.';
     }
-    return _claimedIdentity(name);
+    return _readClaimedIdentity(name);
   }
 
   /// What a name that is neither an `Error` nor an `Exception` wrongly claims.
-  String? _claimedIdentity(String name) {
+  String? _readClaimedIdentity(String name) {
     for (final String word in <String>{'Error', 'Exception', failureWord}) {
       if (name.endsWith(word)) {
         final String type = word == 'Error' ? 'Error' : 'Exception';
@@ -130,7 +133,7 @@ class _Visitor extends ResolvedLintVisitor {
     return null;
   }
 
-  bool _exempt(ClassElement element) => element.allSupertypes.any(
+  bool _isExempt(ClassElement element) => element.allSupertypes.any(
     (InterfaceType t) => exemptSubtypesOf.contains(t.element.name),
   );
 

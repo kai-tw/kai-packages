@@ -58,8 +58,8 @@ class MemoryLimit {
       }
       killing = true;
       stderr.writeln(
-        'test_toolkit: this test process is using ${_gb(rss)} GB of memory, '
-        'over its ${_gb(maxBytes)} GB limit; killing it. The limit is set by '
+        'test_toolkit: this test process is using ${_formatGb(rss)} GB of memory, '
+        'over its ${_formatGb(maxBytes)} GB limit; killing it. The limit is set by '
         'prepareTestProcess() in flutter_test_config.dart.',
       );
       await stderr.flush().timeout(
@@ -70,7 +70,7 @@ class MemoryLimit {
     });
   }
 
-  static String _gb(int bytes) =>
+  static String _formatGb(int bytes) =>
       (bytes / (1024 * 1024 * 1024)).toStringAsFixed(1);
 }
 

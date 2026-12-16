@@ -109,7 +109,7 @@ class _Visitor extends ResolvedLintVisitor {
   void visitClassDeclaration(ClassDeclaration node) {
     final ClassElement? element = node.declaredFragment?.element;
     if (element != null) {
-      final String? problem = _problem(
+      final String? problem = _findProblem(
         node,
         node.namePart.typeName.lexeme,
         element,
@@ -125,15 +125,19 @@ class _Visitor extends ResolvedLintVisitor {
     super.visitClassDeclaration(node);
   }
 
-  String? _problem(ClassDeclaration node, String name, ClassElement element) {
+  String? _findProblem(
+    ClassDeclaration node,
+    String name,
+    ClassElement element,
+  ) {
     // A base itself, or a generated framework class, is not a holder anyone
     // named.
     if (_isGeneratedName(name) ||
         rule.roles.any((StateHolderRole r) => r.base == name)) {
       return null;
     }
-    final StateHolderRole? byType = _roleOf(element);
-    final StateHolderRole? byName = _roleNamed(name);
+    final StateHolderRole? byType = _findRole(element);
+    final StateHolderRole? byName = _findRoleNamed(name);
     if (byType == null) {
       return byName == null || _extendsGeneratedBase(element)
           ? null
@@ -146,16 +150,16 @@ class _Visitor extends ResolvedLintVisitor {
           "'${byType.suffix}': the suffix announces the role at every call "
           'site, grep hit and stack frame.';
     }
-    return _stateProblem(node, name, element, byType);
+    return _findStateProblem(node, name, element, byType);
   }
 
-  String? _stateProblem(
+  String? _findStateProblem(
     ClassDeclaration node,
     String name,
     ClassElement element,
     StateHolderRole role,
   ) {
-    final InterfaceType? state = _stateNamedHere(node, element, role);
+    final InterfaceType? state = _findStateNamedHere(node, element, role);
     if (state == null) {
       return null;
     }
@@ -176,19 +180,19 @@ class _Visitor extends ResolvedLintVisitor {
   /// The state type [node] is answerable for, or `null` when it is not
   /// answerable for one — the role does not say which argument is the state,
   /// the base is only implemented, the state is a type parameter or an SDK
-  /// type, or [node] holds a state it did not name (see [_namesTheState] and
+  /// type, or [node] holds a state it did not name (see [_isStateNamed] and
   /// [_isDoubleOf]).
-  static InterfaceType? _stateNamedHere(
+  static InterfaceType? _findStateNamedHere(
     ClassDeclaration node,
     ClassElement element,
     StateHolderRole role,
   ) {
     final int? index = role.stateTypeArgument;
-    final InterfaceType? base = _superclassNamed(element, role.base);
+    final InterfaceType? base = _findSuperclassNamed(element, role.base);
     if (index == null || base == null || index >= base.typeArguments.length) {
       return null;
     }
-    if (!_namesTheState(node) || _isDoubleOf(element, role)) {
+    if (!_isStateNamed(node) || _isDoubleOf(element, role)) {
       return null;
     }
     final DartType state = base.typeArguments[index];
@@ -205,7 +209,7 @@ class _Visitor extends ResolvedLintVisitor {
   /// `RetryingFooState` there asks for a state class the subclass does not
   /// have and cannot supply, so only the class that writes the argument
   /// answers for the name.
-  static bool _namesTheState(ClassDeclaration node) =>
+  static bool _isStateNamed(ClassDeclaration node) =>
       node.extendsClause?.superclass.typeArguments != null;
 
   /// Whether [element] is a test double of another holder: it extends the
@@ -255,7 +259,7 @@ class _Visitor extends ResolvedLintVisitor {
     return false;
   }
 
-  StateHolderRole? _roleOf(ClassElement element) {
+  StateHolderRole? _findRole(ClassElement element) {
     for (final StateHolderRole role in rule.roles) {
       if (element.allSupertypes.any(
         (InterfaceType t) => t.element.name == role.base,
@@ -266,7 +270,7 @@ class _Visitor extends ResolvedLintVisitor {
     return null;
   }
 
-  StateHolderRole? _roleNamed(String name) {
+  StateHolderRole? _findRoleNamed(String name) {
     StateHolderRole? best;
     for (final StateHolderRole role in rule.roles) {
       if (name.endsWith(role.suffix) &&
@@ -285,7 +289,7 @@ class _Visitor extends ResolvedLintVisitor {
   /// still speaks in its own type parameters (`HydratedCubit<S>` extends
   /// `Cubit<S>`), so the arguments come from [ClassElement.allSupertypes],
   /// where they are substituted.
-  static InterfaceType? _superclassNamed(
+  static InterfaceType? _findSuperclassNamed(
     ClassElement element,
     String baseName,
   ) {

@@ -18,7 +18,7 @@ import 'package:dart_lints/src/lint_rule_base.dart';
 import 'package:dart_lints/src/rules/core/avoid_unnecessary_rethrow.dart';
 import 'package:test/test.dart';
 
-List<LintViolation> _lint(String body) {
+List<LintViolation> _runLint(String body) {
   final String source =
       'class AErr implements Exception {}\n'
       'class BErr implements AErr {}\n'
@@ -41,25 +41,28 @@ List<LintViolation> _lint(String body) {
 void main() {
   group('reported — the clause really is a no-op', () {
     test('[EP] `on X { rethrow; }` as the only clause', () {
-      expect(_lint('try { work(); } on AErr { rethrow; }'), hasLength(1));
+      expect(_runLint('try { work(); } on AErr { rethrow; }'), hasLength(1));
     });
 
     test('[EP] `on X catch (e) { rethrow; }` — a caught binding changes '
         'nothing about the clause being a no-op', () {
       expect(
-        _lint('try { work(); } on AErr catch (_) { rethrow; }'),
+        _runLint('try { work(); } on AErr catch (_) { rethrow; }'),
         hasLength(1),
       );
     });
 
     test('[EP] `on X { throw X(); }` — rethrowing the same type by hand', () {
-      expect(_lint('try { work(); } on AErr { throw AErr(); }'), hasLength(1));
+      expect(
+        _runLint('try { work(); } on AErr { throw AErr(); }'),
+        hasLength(1),
+      );
     });
 
     test('[BVA] LAST of several clauses — nothing follows it, so deleting it '
         'lets the type propagate exactly as the rethrow did', () {
       expect(
-        _lint('try { work(); } on BErr { work(); } on AErr { rethrow; }'),
+        _runLint('try { work(); } on BErr { work(); } on AErr { rethrow; }'),
         hasLength(1),
       );
     });
@@ -69,7 +72,7 @@ void main() {
     test('[BVA, mutation pin] a rethrow arm FOLLOWED by another clause is '
         'load-bearing: removing it routes the type into the later arm', () {
       expect(
-        _lint('try { work(); } on BErr { rethrow; } on AErr { work(); }'),
+        _runLint('try { work(); } on BErr { rethrow; } on AErr { work(); }'),
         isEmpty,
       );
     });
@@ -79,7 +82,7 @@ void main() {
       'which also leaves the try rather than re-entering the clause list',
       () {
         expect(
-          _lint(
+          _runLint(
             'try { work(); } on BErr { throw BErr(); } on AErr { work(); }',
           ),
           isEmpty,
@@ -90,14 +93,14 @@ void main() {
     test('[FMEA] a following BARE catch swallows everything, so the guard '
         'must hold even though that clause names no type', () {
       expect(
-        _lint('try { work(); } on BErr { rethrow; } catch (e) { work(); }'),
+        _runLint('try { work(); } on BErr { rethrow; } catch (e) { work(); }'),
         isEmpty,
       );
     });
 
     test('[BVA] middle of three — guarded by the clause after it', () {
       expect(
-        _lint(
+        _runLint(
           'try { work(); } on BErr { work(); } '
           'on BErr { rethrow; } on AErr { work(); }',
         ),
@@ -109,16 +112,16 @@ void main() {
   group('never reported — outside the rule\'s shape', () {
     test('[partition] bare `catch (e) { rethrow; }` has no on-type; '
         '`avoid_bare_catch` owns that shape instead', () {
-      expect(_lint('try { work(); } catch (e) { rethrow; }'), isEmpty);
+      expect(_runLint('try { work(); } catch (e) { rethrow; }'), isEmpty);
     });
 
     test('[partition] the clause does real work before rethrowing', () {
-      expect(_lint('try { work(); } on AErr { work(); rethrow; }'), isEmpty);
+      expect(_runLint('try { work(); } on AErr { work(); rethrow; }'), isEmpty);
     });
 
     test('[partition] rethrowing as a DIFFERENT type is a translation, not a '
         'no-op', () {
-      expect(_lint('try { work(); } on AErr { throw BErr(); }'), isEmpty);
+      expect(_runLint('try { work(); } on AErr { throw BErr(); }'), isEmpty);
     });
   });
 }

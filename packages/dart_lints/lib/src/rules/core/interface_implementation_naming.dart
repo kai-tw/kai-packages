@@ -110,7 +110,7 @@ class _Visitor extends ResolvedLintVisitor {
   }
 
   void _check(ClassDeclaration node, ClassElement element) {
-    final String? package = _packageOf(element.library);
+    final String? package = _readPackage(element.library);
     if (package == null || _isSealedFamilyMember(element)) {
       return;
     }
@@ -129,14 +129,14 @@ class _Visitor extends ResolvedLintVisitor {
     report(
       ruleName: 'interface_implementation_naming',
       message:
-          '$name implements $interface, so it is named ${_form(interface)} — '
+          '$name implements $interface, so it is named ${_describeForm(interface)} — '
           "this project's form for an implementation.",
       offset: node.namePart.typeName.offset,
     );
   }
 
   /// What the name should look like, as the style allows.
-  String _form(String interface) {
+  String _describeForm(String interface) {
     if (!acceptsPrefix) {
       return '${interface}Impl';
     }
@@ -171,7 +171,7 @@ class _Visitor extends ResolvedLintVisitor {
 
   static bool _isOwnInterface(InterfaceElement element, String package) =>
       element is ClassElement &&
-      _packageOf(element.library) == package &&
+      _readPackage(element.library) == package &&
       (element.isInterface || _isPurelyAbstract(element));
 
   static bool _isPurelyAbstract(ClassElement element) =>
@@ -184,7 +184,7 @@ class _Visitor extends ResolvedLintVisitor {
       );
 
   /// The package [library] belongs to, or `null` when it is not in one.
-  static String? _packageOf(LibraryElement library) {
+  static String? _readPackage(LibraryElement library) {
     final Uri uri = library.uri;
     return uri.isScheme('package') ? uri.pathSegments.first : null;
   }

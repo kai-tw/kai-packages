@@ -22,14 +22,14 @@ class QueueSettings {
     Map<String, String> environment, {
     required int? memoryBytes,
   }) {
-    final int? slots = _positive(environment, slotsVariable);
-    final int? gigabytes = _positive(environment, memoryVariable);
+    final int? slots = _readPositive(environment, slotsVariable);
+    final int? gigabytes = _readPositive(environment, memoryVariable);
     return QueueSettings(
       directory: Directory(
         environment[directoryVariable] ??
             p.join(_cacheHome(environment), 'test_queue', 'slots'),
       ),
-      slotCount: slots ?? slotsFor(memoryBytes),
+      slotCount: slots ?? countSlotsFor(memoryBytes),
       memoryPerSlot: gigabytes == null
           ? defaultMemoryPerSlot
           : gigabytes * _gigabyte,
@@ -52,10 +52,14 @@ class QueueSettings {
   /// and its compiler, which hold no slot.
   static const int defaultMemoryPerSlot = 3 * _gigabyte;
 
+  /// Deprecated: use [countSlotsFor].
+  @Deprecated('Use countSlotsFor.')
+  static int slotsFor(int? memoryBytes) => countSlotsFor(memoryBytes);
+
   /// One slot for every 4 GB beyond the first 8, which the system, the
   /// editor and the browser keep; at least one. Memory that cannot be read
   /// gets the one slot that is always safe.
-  static int slotsFor(int? memoryBytes) {
+  static int countSlotsFor(int? memoryBytes) {
     if (memoryBytes == null) {
       return 1;
     }
@@ -69,7 +73,7 @@ class QueueSettings {
   /// The free memory one slot's run needs before it may start, in bytes.
   final int memoryPerSlot;
 
-  static int? _positive(Map<String, String> environment, String name) {
+  static int? _readPositive(Map<String, String> environment, String name) {
     final String? given = environment[name];
     if (given == null) {
       return null;

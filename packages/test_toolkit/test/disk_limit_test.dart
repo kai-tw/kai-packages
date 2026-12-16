@@ -41,7 +41,7 @@ void main() {
   });
 
   test('reads the free space of a real disk', () {
-    expect(DiskLimit.freeBytes(dir.path), greaterThan(0));
+    expect(DiskLimit.measureFreeBytes(dir.path), greaterThan(0));
   });
 
   test('parses df -Pk output into bytes', () {
@@ -63,7 +63,7 @@ void main() {
   });
 
   test('returns null when df fails', () {
-    expect(DiskLimit.freeBytes(p.join(dir.path, 'missing')), isNull);
+    expect(DiskLimit.measureFreeBytes(p.join(dir.path, 'missing')), isNull);
   });
 
   test('rejects a limit below 1', () {

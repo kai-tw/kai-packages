@@ -41,11 +41,11 @@ class TimeAnchor {
   final Duration ticksAtReference;
 
   /// The device clock's reading at that instant. Used only by
-  /// [discrepancyAt]; never to derive a time.
+  /// [measureDiscrepancyAt]; never to derive a time.
   final DateTime deviceWallAtReference;
 
   /// Half-width of the uncertainty interval at the moment of anchoring.
-  /// [uncertaintyAt] widens it as the anchor ages.
+  /// [estimateUncertaintyAt] widens it as the anchor ages.
   final Duration uncertainty;
 
   /// Trust level of the source this anchor came from.
@@ -54,26 +54,44 @@ class TimeAnchor {
   /// Which source produced it.
   final String sourceId;
 
+  /// Deprecated: use [computeTimeAt].
+  @Deprecated('Use computeTimeAt.')
+  DateTime timeAt(Duration ticksNow) => computeTimeAt(ticksNow);
+
   /// True time at the moment [ticksNow] was read.
-  DateTime timeAt(Duration ticksNow) =>
+  DateTime computeTimeAt(Duration ticksNow) =>
       referenceUtc.add(ticksNow - ticksAtReference);
+
+  /// Deprecated: use [measureAgeAt].
+  @Deprecated('Use measureAgeAt.')
+  Duration ageAt(Duration ticksNow) => measureAgeAt(ticksNow);
 
   /// How long this anchor has been held, measured in monotonic time.
   ///
   /// Monotonic, so an anchor cannot be aged out — or kept alive — by moving
   /// the device clock.
-  Duration ageAt(Duration ticksNow) => ticksNow - ticksAtReference;
+  Duration measureAgeAt(Duration ticksNow) => ticksNow - ticksAtReference;
+
+  /// Deprecated: use [estimateUncertaintyAt].
+  @Deprecated('Use estimateUncertaintyAt.')
+  Duration uncertaintyAt(Duration ticksNow, double driftPpm) =>
+      estimateUncertaintyAt(ticksNow, driftPpm);
 
   /// Uncertainty widened by the oscillator drift accumulated since anchoring.
   ///
   /// [driftPpm] is parts per million of elapsed time; consumer-grade crystals
   /// are specified around 20 ppm and behave worse across temperature, so the
   /// package's default is deliberately pessimistic.
-  Duration uncertaintyAt(Duration ticksNow, double driftPpm) {
-    final Duration age = ageAt(ticksNow);
+  Duration estimateUncertaintyAt(Duration ticksNow, double driftPpm) {
+    final Duration age = measureAgeAt(ticksNow);
     final int drift = (age.inMicroseconds.abs() * driftPpm / 1000000).round();
     return uncertainty + Duration(microseconds: drift);
   }
+
+  /// Deprecated: use [measureDiscrepancyAt].
+  @Deprecated('Use measureDiscrepancyAt.')
+  Duration discrepancyAt(Duration ticksNow, DateTime deviceNow) =>
+      measureDiscrepancyAt(ticksNow, deviceNow);
 
   /// How far the device clock has moved relative to the monotonic base since
   /// this anchor was taken.
@@ -87,7 +105,7 @@ class TimeAnchor {
   ///   the clock was moved forward, or the device slept and the tick source
   ///   did not count it. These are indistinguishable from pure Dart, and both
   ///   call for the same response: treat the anchor as stale and re-sample.
-  Duration discrepancyAt(Duration ticksNow, DateTime deviceNow) =>
+  Duration measureDiscrepancyAt(Duration ticksNow, DateTime deviceNow) =>
       deviceNow.toUtc().difference(deviceWallAtReference) -
       (ticksNow - ticksAtReference);
 

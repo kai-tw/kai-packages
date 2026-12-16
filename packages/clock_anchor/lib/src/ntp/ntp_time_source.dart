@@ -95,7 +95,7 @@ class NtpTimeSource implements TimeSource {
       );
     }
     _rejectUnusableHeader(reply, nonceSeconds, nonceFraction);
-    final DateTime transmitted = _usableTransmitTime(reply);
+    final DateTime transmitted = _readUsableTransmitTime(reply);
 
     // The round trip is measured on the monotonic base, so a clock change
     // landing mid-exchange cannot corrupt it.
@@ -163,7 +163,7 @@ class NtpTimeSource implements TimeSource {
     }
   }
 
-  DateTime _usableTransmitTime(NtpPacket reply) {
+  DateTime _readUsableTransmitTime(NtpPacket reply) {
     if (reply.transmitSeconds == 0 && reply.transmitFraction == 0) {
       throw NtpQueryException(id, 'transmit timestamp is zero');
     }

@@ -2,7 +2,7 @@
 ///
 /// [K] is the app's own preference-key enum. This package never sees its
 /// members and derives nothing from them: a key is stored under the string
-/// [storageKeyOf] returns for it.
+/// [encodeStorageKey] returns for it.
 ///
 /// A `tryGetXxx` call returns `null` both when the key was never written
 /// and when the stored value is a different runtime type than requested —
@@ -13,6 +13,12 @@
 /// a list of strings is returned however it is typed, and a list holding
 /// anything else is `null` like any other wrong-type read.
 abstract class PreferenceLocalDataSource<K extends Enum> {
+  const PreferenceLocalDataSource();
+
+  /// Deprecated: use [encodeStorageKey].
+  @Deprecated('Use encodeStorageKey.')
+  String storageKeyOf(K key) => encodeStorageKey(key);
+
   /// The string [key] is stored under.
   ///
   /// These strings are the on-device format. Once an app has shipped,
@@ -28,7 +34,7 @@ abstract class PreferenceLocalDataSource<K extends Enum> {
   ///
   /// A key's `toString()` and `name` play no part: renaming a member or
   /// the enum, or overriding `toString()`, changes nothing that is stored.
-  String storageKeyOf(K key);
+  String encodeStorageKey(K key);
 
   Future<int?> tryGetInt(K key);
 

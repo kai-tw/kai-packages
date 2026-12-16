@@ -7,7 +7,7 @@ void main() {
       '[partition] the pace so far, over the mutants still to come',
       () {
         expect(
-          RunBudget.projectedRemaining(
+          RunBudget.projectRemaining(
             elapsed: const Duration(seconds: 40),
             completed: 4,
             planned: 10,
@@ -22,7 +22,7 @@ void main() {
       'from — zero, not a division by zero',
       () {
         expect(
-          RunBudget.projectedRemaining(
+          RunBudget.projectRemaining(
             elapsed: const Duration(seconds: 3),
             completed: 0,
             planned: 10,
@@ -37,7 +37,7 @@ void main() {
       'beside a finished run reads as one still going',
       () {
         expect(
-          RunBudget.projectedRemaining(
+          RunBudget.projectRemaining(
             elapsed: const Duration(seconds: 40),
             completed: 10,
             planned: 10,
@@ -59,7 +59,7 @@ void main() {
       () {
         // 4 of 10 in 60s: 90s more to come, 150s in all.
         expect(
-          budget.exceeded(
+          budget.isExceeded(
             elapsed: const Duration(seconds: 60),
             completed: 4,
             planned: 10,
@@ -75,7 +75,7 @@ void main() {
       () {
         // 4 of 10 in 20s: 30s more, 50s in all.
         expect(
-          budget.exceeded(
+          budget.isExceeded(
             elapsed: const Duration(seconds: 20),
             completed: 4,
             planned: 10,
@@ -91,7 +91,7 @@ void main() {
       'it — the limit is what is allowed, not what is refused',
       () {
         expect(
-          budget.exceeded(
+          budget.isExceeded(
             elapsed: const Duration(seconds: 40),
             completed: 4,
             planned: 10,
@@ -107,7 +107,7 @@ void main() {
       'long it took — a projection off too few is worse than waiting',
       () {
         expect(
-          budget.exceeded(
+          budget.isExceeded(
             elapsed: const Duration(hours: 1),
             completed: 3,
             planned: 10,
@@ -123,7 +123,7 @@ void main() {
       'finished mutants are not yet a pace',
       () {
         expect(
-          budget.exceeded(
+          budget.isExceeded(
             elapsed: const Duration(seconds: 60),
             completed: 4,
             planned: 10,
@@ -131,7 +131,7 @@ void main() {
           ),
           isFalse,
         );
-        expect(budget.paceAfter(2), 8);
+        expect(budget.countPaceAfter(2), 8);
       },
     );
 
@@ -139,7 +139,7 @@ void main() {
       '[state] the shipped threshold is eight mutants per worker',
       () {
         expect(
-          const RunBudget(Duration(seconds: 1)).paceAfter(1),
+          const RunBudget(Duration(seconds: 1)).countPaceAfter(1),
           RunBudget.defaultPaceAfter,
         );
         expect(RunBudget.defaultPaceAfter, 8);

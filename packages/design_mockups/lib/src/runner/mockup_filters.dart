@@ -22,11 +22,11 @@ class MockupFilters {
   /// Reads the defines. Const-folded, so a define changes what is compiled.
   factory MockupFilters.fromEnvironment() => MockupFilters(
     spec: const String.fromEnvironment('MOCKUP_SPEC', defaultValue: 'smoke'),
-    locales: _csv(const String.fromEnvironment('MOCKUP_LOCALES')),
-    themes: _csv(const String.fromEnvironment('MOCKUP_THEMES')),
-    sizes: _csv(const String.fromEnvironment('MOCKUP_SIZES')),
-    states: _csv(const String.fromEnvironment('MOCKUP_STATES')),
-    screens: _csv(const String.fromEnvironment('MOCKUP_SCREENS')),
+    locales: _splitCsv(const String.fromEnvironment('MOCKUP_LOCALES')),
+    themes: _splitCsv(const String.fromEnvironment('MOCKUP_THEMES')),
+    sizes: _splitCsv(const String.fromEnvironment('MOCKUP_SIZES')),
+    states: _splitCsv(const String.fromEnvironment('MOCKUP_STATES')),
+    screens: _splitCsv(const String.fromEnvironment('MOCKUP_SCREENS')),
   );
 
   final String spec;
@@ -82,7 +82,7 @@ class MockupFilters {
   static bool _wants(Set<String> filter, String name) =>
       filter.isEmpty || filter.contains(name);
 
-  static Set<String> _csv(String raw) => raw
+  static Set<String> _splitCsv(String raw) => raw
       .split(',')
       .map((String s) => s.trim())
       .where((String s) => s.isNotEmpty)

@@ -31,15 +31,20 @@ mixin LocatorService {}
 class ServiceLookupData {}
 ''';
 
-Future<Set<String>> _reported(AvoidVagueTypeWords rule, String source) async =>
-    reportedNames(await NamingFixture().resolved(rule, source), source);
+Future<Set<String>> _collectReported(
+  AvoidVagueTypeWords rule,
+  String source,
+) async => collectReportedNames(
+  await NamingFixture().runResolved(rule, source),
+  source,
+);
 
 void main() {
   test(
     '[partition] a listed word as the last word of any kind of type name '
     'is reported; the same word earlier, and partial words, are not',
     () async {
-      expect(await _reported(AvoidVagueTypeWords(), _source), <String>{
+      expect(await _collectReported(AvoidVagueTypeWords(), _source), <String>{
         'SessionManager',
         'CacheHelper',
         'DateUtil',
@@ -52,7 +57,7 @@ void main() {
 
   test('[decision] a configured list replaces the default', () async {
     expect(
-      await _reported(
+      await _collectReported(
         AvoidVagueTypeWords(forbiddenWords: <String>['Repository']),
         _source,
       ),
@@ -64,7 +69,7 @@ void main() {
       'with another listed word before it', () async {
     const String source = 'class ManagerHelper {}\n';
     expect(
-      await NamingFixture().resolved(AvoidVagueTypeWords(), source),
+      await NamingFixture().runResolved(AvoidVagueTypeWords(), source),
       hasLength(1),
     );
   });
@@ -80,7 +85,7 @@ void main() {
         },
       ],
     );
-    expect(await _reported(rule, _services), <String>{
+    expect(await _collectReported(rule, _services), <String>{
       'LoginService',
       'LocatorService',
     });
@@ -94,6 +99,8 @@ void main() {
         <String, Object?>{'word': 'Data'},
       ],
     );
-    expect(await _reported(rule, _services), <String>{'ServiceLookupData'});
+    expect(await _collectReported(rule, _services), <String>{
+      'ServiceLookupData',
+    });
   });
 }

@@ -13,7 +13,7 @@ void main() {
     bytes[offset + 3] = value & 0xFF;
   }
 
-  int ntpSecondsFor(DateTime instant) {
+  int toNtpSeconds(DateTime instant) {
     final int unix = instant.millisecondsSinceEpoch ~/ 1000;
     final int era0 = unix + NtpPacket.ntpToUnixSeconds;
     return era0 > 0xFFFFFFFF ? era0 - 0x100000000 : era0;
@@ -93,7 +93,7 @@ void main() {
     test('converts a present-day transmit timestamp', () {
       final DateTime instant = DateTime.utc(2026, 9, 3, 12);
       final NtpPacket? packet = NtpPacket.parse(
-        replyBytes(transmitSeconds: ntpSecondsFor(instant)),
+        replyBytes(transmitSeconds: toNtpSeconds(instant)),
       );
 
       expect(packet?.transmitTime, instant);
@@ -103,7 +103,7 @@ void main() {
       final DateTime instant = DateTime.utc(2026, 9, 3, 12);
       final NtpPacket? packet = NtpPacket.parse(
         replyBytes(
-          transmitSeconds: ntpSecondsFor(instant),
+          transmitSeconds: toNtpSeconds(instant),
           transmitFraction: 0x80000000,
         ),
       );
@@ -120,7 +120,7 @@ void main() {
       // bug that would ship silently today and fire on a fixed date, which is
       // exactly the class of failure this package exists to stop.
       final DateTime afterRollover = DateTime.utc(2040, 6, 1);
-      final int seconds = ntpSecondsFor(afterRollover);
+      final int seconds = toNtpSeconds(afterRollover);
 
       expect(seconds & 0x80000000, 0, reason: 'era bit is clear post-2036');
 
@@ -136,13 +136,13 @@ void main() {
 
       expect(
         NtpPacket.parse(
-          replyBytes(transmitSeconds: ntpSecondsFor(lastOfEraZero)),
+          replyBytes(transmitSeconds: toNtpSeconds(lastOfEraZero)),
         )?.transmitTime,
         lastOfEraZero,
       );
       expect(
         NtpPacket.parse(
-          replyBytes(transmitSeconds: ntpSecondsFor(firstOfEraOne)),
+          replyBytes(transmitSeconds: toNtpSeconds(firstOfEraOne)),
         )?.transmitTime,
         firstOfEraOne,
       );

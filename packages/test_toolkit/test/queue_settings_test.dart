@@ -7,13 +7,13 @@ const int _gb = 1024 * 1024 * 1024;
 void main() {
   group('slotsFor', () {
     test('gives one slot per 4 GB beyond the first 8', () {
-      expect(QueueSettings.slotsFor(16 * _gb), 2);
-      expect(QueueSettings.slotsFor(32 * _gb), 6);
+      expect(QueueSettings.countSlotsFor(16 * _gb), 2);
+      expect(QueueSettings.countSlotsFor(32 * _gb), 6);
     });
 
     test('gives at least one slot', () {
-      expect(QueueSettings.slotsFor(8 * _gb), 1);
-      expect(QueueSettings.slotsFor(null), 1);
+      expect(QueueSettings.countSlotsFor(8 * _gb), 1);
+      expect(QueueSettings.countSlotsFor(null), 1);
     });
   });
 

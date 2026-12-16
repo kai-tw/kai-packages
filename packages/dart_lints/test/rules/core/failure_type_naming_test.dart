@@ -19,17 +19,18 @@ class NotReallyFailure {}
 class Plain {}
 ''';
 
-Future<Set<String>> _reported({String? failureWord}) async => reportedNames(
-  await NamingFixture().resolved(
-    FailureTypeNaming(failureWord: failureWord),
-    _source,
-  ),
-  _source,
-);
+Future<Set<String>> _collectReported({String? failureWord}) async =>
+    collectReportedNames(
+      await NamingFixture().runResolved(
+        FailureTypeNaming(failureWord: failureWord),
+        _source,
+      ),
+      _source,
+    );
 
 void main() {
   test('[partition] with Exception as the failure word', () async {
-    expect(await _reported(), <String>{
+    expect(await _collectReported(), <String>{
       'InvariantBroken',
       'ParseFailure',
       'QuotaExceeded',
@@ -42,7 +43,7 @@ void main() {
     '[partition] with Failure as the failure word, an Exception '
     'implementation ends in Failure, and a Failure claims to be one',
     () async {
-      expect(await _reported(failureWord: 'Failure'), <String>{
+      expect(await _collectReported(failureWord: 'Failure'), <String>{
         'InvariantBroken',
         'ParseException',
         'QuotaExceeded',
@@ -56,7 +57,7 @@ void main() {
   test(
     '[state] an Error subtype further down the chain is still an Error',
     () async {
-      expect(await _reported(), isNot(contains('DerivedError')));
+      expect(await _collectReported(), isNot(contains('DerivedError')));
     },
   );
 
@@ -69,8 +70,8 @@ class AvoidThrowingException extends LintRule {}
 class CatchingError {}
 ''';
     expect(
-      reportedNames(
-        await NamingFixture().resolved(
+      collectReportedNames(
+        await NamingFixture().runResolved(
           FailureTypeNaming(exemptSubtypesOf: <String>['LintRule']),
           source,
         ),

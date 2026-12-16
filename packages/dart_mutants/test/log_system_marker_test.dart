@@ -88,7 +88,7 @@ void main() {
 }
 
 /// The lines of `lib/work.dart` that have a mutant in [file]'s [list].
-Set<int> _lines(Map<String, Object?> file, String list) => <int>{
+Set<int> _readLines(Map<String, Object?> file, String list) => <int>{
   for (final Object? m in file[list]! as List<Object?>)
     (m! as Map<String, Object?>)['line']! as int,
 };
@@ -112,8 +112,11 @@ void main() {
       () async {
         final Map<String, Object?> file = await ran;
 
-        expect(_lines(file, 'diagnosticMutants'), contains(level.value));
-        expect(_lines(file, 'undetectedMutants'), isNot(contains(level.value)));
+        expect(_readLines(file, 'diagnosticMutants'), contains(level.value));
+        expect(
+          _readLines(file, 'undetectedMutants'),
+          isNot(contains(level.value)),
+        );
       },
       timeout: const Timeout(Duration(minutes: 3)),
     );
@@ -127,9 +130,9 @@ void main() {
       () async {
         final Map<String, Object?> file = await ran;
 
-        expect(_lines(file, 'undetectedMutants'), contains(level.value));
+        expect(_readLines(file, 'undetectedMutants'), contains(level.value));
         expect(
-          _lines(file, 'diagnosticMutants'),
+          _readLines(file, 'diagnosticMutants'),
           isNot(contains(level.value)),
         );
       },

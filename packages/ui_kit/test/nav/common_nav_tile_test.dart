@@ -166,7 +166,7 @@ void main() {
   });
 
   group('padding', () {
-    ListTile tileOf(WidgetTester tester) =>
+    ListTile findTile(WidgetTester tester) =>
         tester.widget<ListTile>(find.byType(ListTile));
 
     testWidgets('defaults to the tile’s own inset', (
@@ -175,7 +175,7 @@ void main() {
       await _pump(tester, _constructors['internal']!());
 
       expect(
-        tileOf(tester).contentPadding,
+        findTile(tester).contentPadding,
         const EdgeInsets.symmetric(horizontal: 8.0, vertical: 0.0),
       );
     });
@@ -191,7 +191,7 @@ void main() {
         ),
       );
 
-      expect(tileOf(tester).contentPadding, const EdgeInsets.all(24.0));
+      expect(findTile(tester).contentPadding, const EdgeInsets.all(24.0));
     });
   });
 }
