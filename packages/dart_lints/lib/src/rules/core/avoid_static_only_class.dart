@@ -46,6 +46,10 @@ import '../../lint_rule_base.dart';
 /// `static` members a namespace is not a unit of behavior or state; it is a
 /// filing cabinet wearing a class declaration.
 ///
+/// **An `extension` is `avoid_static_only_extension`'s.** An extension
+/// cannot be instantiated either, so a class reported here is easily
+/// rewritten as a static-only extension instead; that rule reports it there.
+///
 /// **Interacts with `avoid_top_level_identifiers`.** That rule's own
 /// prescribed fix for a top-level function is "namespace it as a static
 /// method on a class with a private constructor" — precisely the shape this

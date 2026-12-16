@@ -1,3 +1,26 @@
+## 0.13.0
+
+New rule: `avoid_static_only_extension` (core bundle, on by default).
+
+An `extension` whose members are all `static` is reported. It is the gap
+`avoid_static_only_class` leaves: an extension takes no constructor and
+can't be instantiated, so a static-only class reported by that rule can be
+rewritten as `extension X on String { static … }` and pass. The `on` type
+does nothing there, since a static is called as `X.member()` and never on a
+value of that type.
+
+- The fix is usually the instance member the extension was for: a static
+  whose first parameter is the `on` type becomes a getter or method on it
+  (`tag.normalizedLocale`, not `LocaleUtils.normalize(tag)`). A static that
+  takes no such value belongs on the type it describes, or in an `enum`.
+- Left alone: an extension with at least one instance member, whatever
+  statics sit beside it; an empty extension; and an extension type, which
+  wraps a value and is a type of its own.
+- An unnamed extension is reported at its `extension` keyword.
+
+Upgrading reports every static-only extension. Disable the rule in an area
+until they are moved.
+
 ## 0.12.0
 
 New rule: `function_verb_naming` (core bundle, on by default).
