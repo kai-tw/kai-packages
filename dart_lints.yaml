@@ -53,10 +53,6 @@ areas:
       - "packages/image_codec/lib/src/engine_image_boundary.dart"
     disable:
       - avoid_catching_base_exception
-      # Off until this repo's own functions are renamed (some 430 start
-      # with a noun); that's separate work. Turning it back on means removing
-      # this line from every area.
-      - function_verb_naming
   # Declared before `test` below, for the same first-match reason.
   #
   # ONE file, and it must stay one file. This test proves that a headless
@@ -84,9 +80,19 @@ areas:
       - avoid_catching_base_exception
       # Off until test_toolkit is released; see the test area below.
       - require_test_process_setup
-      # Off until this repo's own functions are renamed (some 430 start
-      # with a noun); that's separate work. Turning it back on means removing
-      # this line from every area.
+  # Declared before `production` below, for the same first-match reason.
+  #
+  # ONE file, and it must stay one file. LogSystem's public `info`, `warning`,
+  # `error`, `fatal`, `event` and `init` keep the shape every logger has —
+  # `log.info(...)` — and every consuming app calls them, so
+  # function_verb_naming's premise (a noun name hides a call) doesn't hold for
+  # this facade. The interfaces behind it are named `logInfo` and the like.
+  # No other rule is disabled here, so this area has no other differences
+  # from `production`.
+  log_system_facade:
+    paths:
+      - "packages/log_system/lib/src/log_system.dart"
+    disable:
       - function_verb_naming
   production:
     paths:
@@ -96,11 +102,6 @@ areas:
       # reads it as the worked example of how to use the package, so it is
       # held to the same bar as the package itself rather than exempted.
       - "packages/*/example/lib/**"
-    disable:
-      # Off until this repo's own functions are renamed (some 430 start
-      # with a noun); that's separate work. Turning it back on means removing
-      # this line from every area.
-      - function_verb_naming
   test:
     paths:
       - "packages/*/test/**"
@@ -117,12 +118,13 @@ areas:
       # depend on it before then. Turning it back on means one
       # test/flutter_test_config.dart per Flutter package.
       - require_test_process_setup
-      # Off until this repo's own functions are renamed (some 430 start
-      # with a noun); that's separate work. Turning it back on means removing
-      # this line from every area.
-      - function_verb_naming
 
 options:
+  function_verb_naming:
+    # A public name renamed to a verb keeps its old name for a release as a
+    # @Deprecated forwarder, so consuming apps keep compiling. The old name
+    # is the one being retired, not one to fix.
+    exemptAnnotations: [Deprecated]
   avoid_high_cyclomatic_complexity:
     # Kai's call, made 2026-08-30. 21 existing functions currently exceed
     # this — that's deliberate, not an oversight: the point of landing the

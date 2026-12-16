@@ -14,7 +14,7 @@ void main() {
     addTearDown(() => directory.deleteSync(recursive: true));
   });
 
-  SlotHolder holder(String label) => SlotHolder(
+  SlotHolder makeHolder(String label) => SlotHolder(
     pid: pid,
     label: label,
     workingDirectory: '/work',
@@ -25,29 +25,29 @@ void main() {
   test('hands out slots until none is left', () {
     final SlotPool pool = SlotPool(directory, 2);
 
-    final HeldSlots? first = pool.tryAcquire(1, holder('a'));
-    final HeldSlots? second = pool.tryAcquire(1, holder('b'));
+    final HeldSlots? first = pool.tryAcquire(1, makeHolder('a'));
+    final HeldSlots? second = pool.tryAcquire(1, makeHolder('b'));
 
     expect(first?.numbers, <int>[0]);
     expect(second?.numbers, <int>[1]);
-    expect(pool.tryAcquire(1, holder('c')), isNull);
+    expect(pool.tryAcquire(1, makeHolder('c')), isNull);
   });
 
   test('takes all the slots it asks for, or none', () {
     final SlotPool pool = SlotPool(directory, 2);
-    final HeldSlots? one = pool.tryAcquire(1, holder('a'));
+    final HeldSlots? one = pool.tryAcquire(1, makeHolder('a'));
 
-    expect(pool.tryAcquire(2, holder('b')), isNull);
+    expect(pool.tryAcquire(2, makeHolder('b')), isNull);
 
     one?.release();
-    expect(pool.tryAcquire(2, holder('b'))?.numbers, <int>[0, 1]);
+    expect(pool.tryAcquire(2, makeHolder('b'))?.numbers, <int>[0, 1]);
   });
 
   test('writes the holder next to the slot, and removes it on release', () {
     final SlotPool pool = SlotPool(directory, 1);
     final File holderFile = File(p.join(directory.path, 'slot-0.holder'));
 
-    final HeldSlots? held = pool.tryAcquire(1, holder('app'));
+    final HeldSlots? held = pool.tryAcquire(1, makeHolder('app'));
     expect(SlotHolder.decode(holderFile.readAsStringSync()).label, 'app');
     expect(pool.survey().single.holder?.label, 'app');
 
@@ -58,9 +58,9 @@ void main() {
 
   test('a second release does nothing', () {
     final SlotPool pool = SlotPool(directory, 1);
-    final HeldSlots? held = pool.tryAcquire(1, holder('a'));
+    final HeldSlots? held = pool.tryAcquire(1, makeHolder('a'));
     held?.release();
-    final HeldSlots? next = pool.tryAcquire(1, holder('b'));
+    final HeldSlots? next = pool.tryAcquire(1, makeHolder('b'));
 
     held?.release();
 
@@ -71,7 +71,7 @@ void main() {
   test('rejects a count or a request it can never meet', () {
     expect(() => SlotPool(directory, 0), throwsArgumentError);
     expect(
-      () => SlotPool(directory, 2).tryAcquire(3, holder('a')),
+      () => SlotPool(directory, 2).tryAcquire(3, makeHolder('a')),
       throwsArgumentError,
     );
   });
@@ -86,12 +86,12 @@ void main() {
       ],
       slots: directory.path,
     );
-    await other.line('slot 0');
+    await other.writeLine('slot 0');
     final SlotPool pool = SlotPool(directory, 2);
 
     expect(pool.survey().first.holder?.label, 'other-run');
-    expect(pool.tryAcquire(2, holder('a')), isNull);
-    expect(pool.tryAcquire(1, holder('a'))?.numbers, <int>[1]);
+    expect(pool.tryAcquire(2, makeHolder('a')), isNull);
+    expect(pool.tryAcquire(1, makeHolder('a'))?.numbers, <int>[1]);
   });
 
   test('gets a slot back when its holder is killed outright', () async {
@@ -104,13 +104,13 @@ void main() {
       ],
       slots: directory.path,
     );
-    await other.line('slot 0');
+    await other.writeLine('slot 0');
     final SlotPool pool = SlotPool(directory, 1);
-    expect(pool.tryAcquire(1, holder('a')), isNull);
+    expect(pool.tryAcquire(1, makeHolder('a')), isNull);
 
     other.process.kill(ProcessSignal.sigkill);
     await other.process.exitCode;
 
-    expect(pool.tryAcquire(1, holder('a')), isNotNull);
+    expect(pool.tryAcquire(1, makeHolder('a')), isNotNull);
   });
 }

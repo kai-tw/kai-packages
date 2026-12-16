@@ -9,7 +9,7 @@ import 'package:test/test.dart';
 ///
 /// [path] defaults to an app `lib/` file; the `scope exclusion` group drives
 /// it to a test path to exercise the opposite side of the `_isTest` gate.
-List<LintViolation> _lint(
+List<LintViolation> _runLint(
   String source, {
   String path = 'lib/features/foo/foo_data_source.dart',
 }) {
@@ -28,28 +28,28 @@ void main() {
     test(
       '[boundary] block-body `return x!;` — the canonical incident shape',
       () {
-        expect(_lint('Object f() { return value!; }'), hasLength(1));
+        expect(_runLint('Object f() { return value!; }'), hasLength(1));
       },
     );
 
     test(
       '[boundary] arrow-body `=> x!` is the same shape, different syntax',
       () {
-        expect(_lint('Object f() => value!;'), hasLength(1));
+        expect(_runLint('Object f() => value!;'), hasLength(1));
       },
     );
 
     test('[partition] property access — the shape that ships in practice', () {
-      expect(_lint('Object f() => document.coverImage!;'), hasLength(1));
+      expect(_runLint('Object f() => document.coverImage!;'), hasLength(1));
     });
 
     test('[partition] index expression', () {
-      expect(_lint("Object f() { return map['k']!; }"), hasLength(1));
+      expect(_runLint("Object f() { return map['k']!; }"), hasLength(1));
     });
 
     test('two returns in one unit each report once', () {
       expect(
-        _lint('Object f() { if (c) { return a!; } return b!; }'),
+        _runLint('Object f() { if (c) { return a!; } return b!; }'),
         hasLength(2),
       );
     });
@@ -57,39 +57,39 @@ void main() {
 
   group('non-assertion returns pass (no false positives)', () {
     test('[partition] plain return', () {
-      expect(_lint('Object f() { return value; }'), isEmpty);
+      expect(_runLint('Object f() { return value; }'), isEmpty);
     });
 
     test('[partition] null-coalescing return — the compliant alternative', () {
-      expect(_lint('Object f() { return value ?? fallback; }'), isEmpty);
+      expect(_runLint('Object f() { return value ?? fallback; }'), isEmpty);
     });
 
     test(
       '[partition] prefix `!` (boolean negation) is a different operator',
       () {
-        expect(_lint('bool f() { return !flag; }'), isEmpty);
+        expect(_runLint('bool f() { return !flag; }'), isEmpty);
       },
     );
 
     test('[partition] `is!` type test is a different operator', () {
-      expect(_lint('bool f() { return value is! String; }'), isEmpty);
+      expect(_runLint('bool f() { return value is! String; }'), isEmpty);
     });
 
     test('[partition] postfix `++` is a PostfixExpression but not `!`', () {
-      expect(_lint('int f() { return i++; }'), isEmpty);
+      expect(_runLint('int f() { return i++; }'), isEmpty);
     });
   });
 
   group('scope: only the returned expression itself', () {
     test('assertion consumed by a local, then returned, is out of scope', () {
       expect(
-        _lint('Object f() { final Object v = value!; return v; }'),
+        _runLint('Object f() { final Object v = value!; return v; }'),
         isEmpty,
       );
     });
 
     test('assertion nested inside an argument is out of scope', () {
-      expect(_lint('Object f() { return wrap(value!); }'), isEmpty);
+      expect(_runLint('Object f() { return wrap(value!); }'), isEmpty);
     });
   });
 
@@ -101,14 +101,14 @@ void main() {
     // rule there; the rule itself now reports wherever it is run.
     test('reports in a test-tree path — the rule no longer self-excludes', () {
       expect(
-        _lint('Object f() => value!;', path: 'test/features/foo_test.dart'),
+        _runLint('Object f() => value!;', path: 'test/features/foo_test.dart'),
         hasLength(1),
       );
     });
 
     test('reports identically whatever the path', () {
       expect(
-        _lint(
+        _runLint(
           'Object f() => value!;',
           path: 'integration_test/reader_test.dart',
         ),

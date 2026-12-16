@@ -22,7 +22,7 @@ void main() {
       ],
       slots: slots.path,
     );
-    await first.line('prepared');
+    await first.writeLine('prepared');
 
     final SlotHolder? holder = SlotPool(slots, 1).survey().single.holder;
     expect(holder?.pid, first.pid);
@@ -38,7 +38,7 @@ void main() {
       ],
       slots: slots.path,
     );
-    await first.line('prepared');
+    await first.writeLine('prepared');
 
     final FixtureProcess second = await FixtureProcess.start(
       'prepare_test_process',
@@ -48,12 +48,12 @@ void main() {
       ],
       slots: slots.path,
     );
-    await second.line('waiting for 1 of 1 slots');
+    await second.writeLine('waiting for 1 of 1 slots');
     expect(second.stdoutLines, isNot(contains('prepared')));
     expect(second.stderrLines.join('\n'), contains('pid ${first.pid}'));
 
     expect(await first.process.exitCode, 0);
-    await second.line('prepared');
+    await second.writeLine('prepared');
     expect(await second.process.exitCode, 0);
   });
 
@@ -63,7 +63,7 @@ void main() {
       <String>[slots.path, '1', 'parent'],
       slots: slots.path,
     );
-    await holder.line('slot 0');
+    await holder.writeLine('slot 0');
 
     final FixtureProcess child = await FixtureProcess.start(
       'prepare_test_process',
@@ -83,7 +83,7 @@ void main() {
       <String>[slots.path, '1', 'parent'],
       slots: slots.path,
     );
-    await holder.line('slot 0');
+    await holder.writeLine('slot 0');
 
     final FixtureProcess waiter = await FixtureProcess.start(
       'prepare_test_process',
@@ -111,17 +111,17 @@ void main() {
           ], slots: slots.path);
 
       final FixtureProcess holder = await start('3000');
-      await holder.line('prepared');
+      await holder.writeLine('prepared');
       final FixtureProcess earlier = await start('3000');
-      await earlier.line('waiting for 1 of 1 slots');
+      await earlier.writeLine('waiting for 1 of 1 slots');
       final FixtureProcess later = await start('0');
-      await later.line('behind 1 test process that started waiting first');
+      await later.writeLine('behind 1 test process that started waiting first');
 
-      await earlier.line('prepared');
+      await earlier.writeLine('prepared');
 
       expect(later.stdoutLines, isNot(contains('prepared')));
       expect(await earlier.process.exitCode, 0);
-      await later.line('prepared');
+      await later.writeLine('prepared');
     },
   );
 }

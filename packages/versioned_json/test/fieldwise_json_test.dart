@@ -100,16 +100,19 @@ void main() {
 
   group('changed', () {
     test('reports nothing for equal values', () {
-      expect(plantFieldwise.changed(fern, fern), isEmpty);
+      expect(plantFieldwise.findChangedFields(fern, fern), isEmpty);
     });
 
     test('reports every differing value field in declaration order', () {
-      expect(plantFieldwise.changed(fern, cactus).toList(), <PlantField>[
-        PlantField.name,
-        PlantField.height,
-        PlantField.care,
-        PlantField.plantedAt,
-      ]);
+      expect(
+        plantFieldwise.findChangedFields(fern, cactus).toList(),
+        <PlantField>[
+          PlantField.name,
+          PlantField.height,
+          PlantField.care,
+          PlantField.plantedAt,
+        ],
+      );
     });
 
     test('compares nested values deeply', () {
@@ -132,10 +135,10 @@ void main() {
         plantedAt: spring,
       );
 
-      expect(plantFieldwise.changed(fern, lighter), <PlantField>{
+      expect(plantFieldwise.findChangedFields(fern, lighter), <PlantField>{
         PlantField.care,
       });
-      expect(plantFieldwise.changed(fern, sameCare), isEmpty);
+      expect(plantFieldwise.findChangedFields(fern, sameCare), isEmpty);
     });
 
     group('a nested map with one extra key is a change', () {
@@ -147,13 +150,13 @@ void main() {
       );
 
       test('when the key is added', () {
-        expect(plantFieldwise.changed(fern, withSoil), <PlantField>{
+        expect(plantFieldwise.findChangedFields(fern, withSoil), <PlantField>{
           PlantField.care,
         });
       });
 
       test('when the key is removed', () {
-        expect(plantFieldwise.changed(withSoil, fern), <PlantField>{
+        expect(plantFieldwise.findChangedFields(withSoil, fern), <PlantField>{
           PlantField.care,
         });
       });
@@ -170,7 +173,7 @@ void main() {
         plantedAt: spring,
       );
 
-      expect(plantFieldwise.changed(fern, brighter), <PlantField>{
+      expect(plantFieldwise.findChangedFields(fern, brighter), <PlantField>{
         PlantField.care,
       });
     });
@@ -183,7 +186,7 @@ void main() {
         plantedAt: spring,
       );
 
-      expect(plantFieldwise.changed(fern, unmeasured), <PlantField>{
+      expect(plantFieldwise.findChangedFields(fern, unmeasured), <PlantField>{
         PlantField.height,
       });
     });
@@ -197,7 +200,7 @@ void main() {
       );
 
       expect(local.plantedAt == fern.plantedAt, isFalse);
-      expect(plantFieldwise.changed(fern, local), isEmpty);
+      expect(plantFieldwise.findChangedFields(fern, local), isEmpty);
     });
 
     test('never reports a non-value field, even one toJson writes', () {
@@ -210,7 +213,7 @@ void main() {
         'beds': <String>['south'],
       };
 
-      expect(rawPlantFieldwise.changed(before, after), isEmpty);
+      expect(rawPlantFieldwise.findChangedFields(before, after), isEmpty);
       expect(
         rawPlantFieldwise.take(
           <PlantField>[PlantField.beds],

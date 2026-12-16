@@ -3,7 +3,7 @@ description: >-
   A headless design-mockup renderer for Flutter apps: mounts the real widgets
   and photographs them across breakpoint x state x theme x locale, with no
   simulator and no golden files.
-version: 0.2.0
+version: 0.3.0
 repository: https://github.com/kai-tw/kai-packages/tree/main/packages/design_mockups
 issue_tracker: https://github.com/kai-tw/kai-packages/issues
 # Consumed by git tag, not from pub.dev.

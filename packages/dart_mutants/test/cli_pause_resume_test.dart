@@ -15,11 +15,11 @@ final String _binPath = p.join(
 );
 
 /// The runs directory the brief names: `<cache>/dart_mutants/runs`.
-Directory _runsDir() => Directory(
+Directory _findRunsDir() => Directory(
   p.join(cliEnvironment['XDG_CACHE_HOME']!, 'dart_mutants', 'runs'),
 )..createSync(recursive: true);
 
-Future<ProcessResult> _control(String verb, Directory dir, [String? pid]) =>
+Future<ProcessResult> _runControl(String verb, Directory dir, [String? pid]) =>
     Process.run(
       'dart',
       <String>['run', _binPath, verb, ?pid],
@@ -34,7 +34,7 @@ Future<(Process, String)> _startRun(
   File marker, {
   String? output,
 }) async {
-  final Directory runs = _runsDir();
+  final Directory runs = _findRunsDir();
   final Completer<String> appeared = Completer<String>();
   final StreamSubscription<FileSystemEvent> watch = runs.watch().listen((
     FileSystemEvent e,
@@ -81,13 +81,16 @@ void main() {
   });
   tearDown(() => scratch.deleteSync(recursive: true));
 
-  Future<Directory> fixture() async {
-    final Directory dir = await markerFixture(name: 'pausable', testFiles: 3);
+  Future<Directory> createFixture() async {
+    final Directory dir = await createMarkerFixture(
+      name: 'pausable',
+      testFiles: 3,
+    );
     addTearDown(() => dir.deleteSync(recursive: true));
     return dir;
   }
 
-  Map<String, Object?> fileReport(String path) {
+  Map<String, Object?> readFileReport(String path) {
     final Map<String, Object?> json =
         jsonDecode(File(path).readAsStringSync()) as Map<String, Object?>;
     return (json['files']! as Map<String, Object?>).values.single!
@@ -98,7 +101,7 @@ void main() {
     '[S4] a paused and resumed run ends with the same result as one that '
     'never paused, and its run file is gone',
     () async {
-      final Directory dir = await fixture();
+      final Directory dir = await createFixture();
       final String plain = p.join(scratch.path, 'plain.json');
       final String paused = p.join(scratch.path, 'paused.json');
 
@@ -115,17 +118,23 @@ void main() {
         output: paused,
       );
       final String pid = run.$2;
-      expect(File(p.join(_runsDir().path, '$pid.json')).existsSync(), isTrue);
-      expect((await _control('pause', dir)).exitCode, 0);
-      expect((await _control('resume', dir)).exitCode, 0);
+      expect(
+        File(p.join(_findRunsDir().path, '$pid.json')).existsSync(),
+        isTrue,
+      );
+      expect((await _runControl('pause', dir)).exitCode, 0);
+      expect((await _runControl('resume', dir)).exitCode, 0);
       expect(await run.$1.exitCode, anyOf(0, 1));
 
-      final Map<String, Object?> a = fileReport(plain);
-      final Map<String, Object?> b = fileReport(paused);
+      final Map<String, Object?> a = readFileReport(plain);
+      final Map<String, Object?> b = readFileReport(paused);
       for (final String key in <String>['detected', 'undetected', 'invalid']) {
         expect(b[key], a[key], reason: key);
       }
-      expect(File(p.join(_runsDir().path, '$pid.json')).existsSync(), isFalse);
+      expect(
+        File(p.join(_findRunsDir().path, '$pid.json')).existsSync(),
+        isFalse,
+      );
     },
     timeout: const Timeout(Duration(minutes: 6)),
   );
@@ -133,7 +142,7 @@ void main() {
   test(
     '[S4] pause, resume and stop name a run by pid as well',
     () async {
-      final Directory dir = await fixture();
+      final Directory dir = await createFixture();
       final (Process, String) run = await _startRun(dir, marker);
       final String pid = run.$2;
 
@@ -141,12 +150,15 @@ void main() {
         'dm_cwd_',
       );
       addTearDown(() => elsewhere.deleteSync(recursive: true));
-      expect((await _control('pause', elsewhere, pid)).exitCode, 0);
-      expect((await _control('resume', elsewhere, pid)).exitCode, 0);
-      expect((await _control('stop', elsewhere, pid)).exitCode, 0);
+      expect((await _runControl('pause', elsewhere, pid)).exitCode, 0);
+      expect((await _runControl('resume', elsewhere, pid)).exitCode, 0);
+      expect((await _runControl('stop', elsewhere, pid)).exitCode, 0);
 
       await run.$1.exitCode;
-      expect(File(p.join(_runsDir().path, '$pid.json')).existsSync(), isFalse);
+      expect(
+        File(p.join(_findRunsDir().path, '$pid.json')).existsSync(),
+        isFalse,
+      );
     },
     timeout: const Timeout(Duration(minutes: 4)),
   );
@@ -155,7 +167,7 @@ void main() {
     '[S4] stop ends the run with exit 1 and a report that says it was '
     'stopped, and removes its run file',
     () async {
-      final Directory dir = await fixture();
+      final Directory dir = await createFixture();
       final String output = p.join(scratch.path, 'stopped.json');
       final (Process, String) run = await _startRun(
         dir,
@@ -164,14 +176,17 @@ void main() {
       );
       final String pid = run.$2;
 
-      expect((await _control('stop', dir)).exitCode, 0);
+      expect((await _runControl('stop', dir)).exitCode, 0);
       expect(await run.$1.exitCode, 1);
 
       final Map<String, Object?> report =
           jsonDecode(File(output).readAsStringSync()) as Map<String, Object?>;
       expect(report['abortKind'], 'stopped');
       expect(report['abortReason'], contains('stopped after'));
-      expect(File(p.join(_runsDir().path, '$pid.json')).existsSync(), isFalse);
+      expect(
+        File(p.join(_findRunsDir().path, '$pid.json')).existsSync(),
+        isFalse,
+      );
     },
     timeout: const Timeout(Duration(minutes: 4)),
   );
@@ -179,11 +194,11 @@ void main() {
   test(
     '[S4] a paused run starts no new test file until it is resumed',
     () async {
-      final Directory dir = await fixture();
+      final Directory dir = await createFixture();
       final String output = p.join(scratch.path, 'held.json');
 
       // Completes once [done] holds for the markers on disk.
-      Future<void> until(bool Function(List<MarkerEvent>) done) async {
+      Future<void> waitUntil(bool Function(List<MarkerEvent>) done) async {
         final Completer<void> reached = Completer<void>();
         void check() {
           if (!reached.isCompleted && done(readMarkers(marker))) {
@@ -202,9 +217,9 @@ void main() {
         }
       }
 
-      int starts() =>
+      int countStarts() =>
           readMarkers(marker).where((MarkerEvent e) => e.start).length;
-      bool idle(List<MarkerEvent> events) =>
+      bool isIdle(List<MarkerEvent> events) =>
           events.where((MarkerEvent e) => e.start).length ==
           events.where((MarkerEvent e) => !e.start).length;
 
@@ -215,26 +230,30 @@ void main() {
       );
       // Past the baseline, which runs in a process of its own: from the
       // third process on, test files are being run in the switched run.
-      await until(
+      await waitUntil(
         (List<MarkerEvent> e) =>
             e.map((MarkerEvent x) => x.pid).toSet().length >= 3,
       );
-      expect((await _control('pause', dir)).exitCode, 0);
+      expect((await _runControl('pause', dir)).exitCode, 0);
       // The test files already running finish; nothing new may begin.
       // A lane that got past its pause check just before the signal is still
       // compiling its next test file, which leaves no marker until it runs —
       // so the markers can read idle while that file is about to start. Let
       // it start and finish before taking the count.
-      await until(idle);
+      await waitUntil(isIdle);
       await Future<void>.delayed(const Duration(seconds: 10));
-      await until(idle);
-      final int whenPaused = starts();
+      await waitUntil(isIdle);
+      final int whenPaused = countStarts();
       await Future<void>.delayed(const Duration(seconds: 5));
-      expect(starts(), whenPaused, reason: 'a test file began while paused');
+      expect(
+        countStarts(),
+        whenPaused,
+        reason: 'a test file began while paused',
+      );
 
-      expect((await _control('resume', dir)).exitCode, 0);
+      expect((await _runControl('resume', dir)).exitCode, 0);
       expect(await run.$1.exitCode, anyOf(0, 1));
-      expect(starts(), greaterThan(whenPaused));
+      expect(countStarts(), greaterThan(whenPaused));
     },
     timeout: const Timeout(Duration(minutes: 6)),
   );
@@ -243,9 +262,9 @@ void main() {
     test(
       '[S4] with no run in this package, pause, resume and stop exit 2',
       () async {
-        final Directory dir = await fixture();
+        final Directory dir = await createFixture();
         for (final String verb in <String>['pause', 'resume', 'stop']) {
-          final ProcessResult r = await _control(verb, dir);
+          final ProcessResult r = await _runControl(verb, dir);
           expect(r.exitCode, 2, reason: '$verb: ${r.stderr}');
         }
       },
@@ -254,8 +273,8 @@ void main() {
     test(
       '[S4] a pid that names no run exits 2',
       () async {
-        final Directory dir = await fixture();
-        final ProcessResult r = await _control('pause', dir, '999999');
+        final Directory dir = await createFixture();
+        final ProcessResult r = await _runControl('pause', dir, '999999');
         expect(r.exitCode, 2, reason: '${r.stderr}');
       },
     );
@@ -265,7 +284,7 @@ void main() {
       'file was written is deleted as a leftover, and the process is left '
       'alone',
       () async {
-        final Directory dir = await fixture();
+        final Directory dir = await createFixture();
         final Process bystander = await Process.start('tail', <String>[
           '-f',
           '/dev/null',
@@ -273,7 +292,7 @@ void main() {
         addTearDown(() => bystander.kill(ProcessSignal.sigkill));
         final File record =
             File(
-              p.join(_runsDir().path, '${bystander.pid}.json'),
+              p.join(_findRunsDir().path, '${bystander.pid}.json'),
             )..writeAsStringSync(
               jsonEncode(<String, String>{
                 'packagePath': dir.resolveSymbolicLinksSync(),
@@ -284,7 +303,7 @@ void main() {
               }),
             );
 
-        final ProcessResult r = await _control('stop', dir);
+        final ProcessResult r = await _runControl('stop', dir);
 
         expect(r.exitCode, 2, reason: '${r.stderr}');
         expect(record.existsSync(), isFalse);
@@ -301,13 +320,13 @@ void main() {
       "[S4] a run file written after its process started is that process's "
       'run: it is found and kept',
       () async {
-        final Directory dir = await fixture();
+        final Directory dir = await createFixture();
         final Process run = await Process.start('tail', <String>[
           '-f',
           '/dev/null',
         ]);
         addTearDown(() => run.kill(ProcessSignal.sigkill));
-        final File record = File(p.join(_runsDir().path, '${run.pid}.json'))
+        final File record = File(p.join(_findRunsDir().path, '${run.pid}.json'))
           ..writeAsStringSync(
             jsonEncode(<String, String>{
               'packagePath': dir.resolveSymbolicLinksSync(),
@@ -315,7 +334,7 @@ void main() {
             }),
           );
 
-        final ProcessResult r = await _control('pause', dir);
+        final ProcessResult r = await _runControl('pause', dir);
 
         expect(r.exitCode, 0, reason: '${r.stderr}');
         expect(record.existsSync(), isTrue);
@@ -325,7 +344,7 @@ void main() {
     test(
       '[S4] two runs in this package: without a pid exit 2, naming one acts',
       () async {
-        final Directory dir = await fixture();
+        final Directory dir = await createFixture();
         // Two live processes standing in for two runs; run files hold the
         // package path and start time (key names are an open question).
         final Process a = await Process.start('tail', <String>[
@@ -339,7 +358,9 @@ void main() {
         ]);
         addTearDown(() => b.kill(ProcessSignal.sigkill));
         for (final Process fake in <Process>[a, b]) {
-          File(p.join(_runsDir().path, '${fake.pid}.json')).writeAsStringSync(
+          File(
+            p.join(_findRunsDir().path, '${fake.pid}.json'),
+          ).writeAsStringSync(
             jsonEncode(<String, String>{
               'packagePath': dir.resolveSymbolicLinksSync(),
               'startedAt': DateTime.now().toUtc().toIso8601String(),
@@ -347,9 +368,9 @@ void main() {
           );
         }
 
-        final ProcessResult ambiguous = await _control('pause', dir);
+        final ProcessResult ambiguous = await _runControl('pause', dir);
         expect(ambiguous.exitCode, 2, reason: '${ambiguous.stderr}');
-        final ProcessResult named = await _control('pause', dir, '${a.pid}');
+        final ProcessResult named = await _runControl('pause', dir, '${a.pid}');
         expect(named.exitCode, isNot(2), reason: '${named.stderr}');
       },
     );

@@ -140,7 +140,7 @@ Future<void> _settle(
   for (int round = 0; round < settle.precacheRounds; round++) {
     await tester.pump(settle.roundDuration);
     await tester.runAsync(() async {
-      for (final _PendingImage pending in _imagesInTree()) {
+      for (final _PendingImage pending in _findImagesInTree()) {
         await precacheImage(pending.provider, pending.element);
       }
     });
@@ -193,7 +193,7 @@ class _PendingImage {
 /// arrives looking like "the photo is too pale" or "the layers are wrong", and
 /// costs an afternoon in widgets that were never broken.
 ///
-/// **What earns an entry in [_providersOf].** A widget whose image reaches the
+/// **What earns an entry in [_findProviders].** A widget whose image reaches the
 /// screen through a render object of its own, because the walk cannot see
 /// past it: `Image` itself, and the decoration carriers `DecoratedBox`,
 /// `DecoratedSliver`, `Table` (its rows) and `Ink`. A widget that composes
@@ -205,10 +205,12 @@ class _PendingImage {
 /// painted by a `CustomPainter` (`TabBar.indicator`), and a `Decoration`
 /// subclass of the app's own that holds a provider this code cannot know
 /// about. Those still photograph blank on first use.
-Iterable<_PendingImage> _imagesInTree() {
+Iterable<_PendingImage> _findImagesInTree() {
   final List<_PendingImage> found = <_PendingImage>[];
   void visit(Element element) {
-    for (final ImageProvider<Object> provider in _providersOf(element.widget)) {
+    for (final ImageProvider<Object> provider in _findProviders(
+      element.widget,
+    )) {
       found.add(_PendingImage(provider, element));
     }
     element.visitChildren(visit);
@@ -218,25 +220,25 @@ Iterable<_PendingImage> _imagesInTree() {
   return found;
 }
 
-Iterable<ImageProvider<Object>> _providersOf(Widget widget) sync* {
+Iterable<ImageProvider<Object>> _findProviders(Widget widget) sync* {
   if (widget is Image) {
     yield widget.image;
   } else if (widget is DecoratedBox) {
-    yield* _decorationProviders(widget.decoration);
+    yield* _findDecorationProviders(widget.decoration);
   } else if (widget is DecoratedSliver) {
-    yield* _decorationProviders(widget.decoration);
+    yield* _findDecorationProviders(widget.decoration);
   } else if (widget is Ink) {
-    yield* _decorationProviders(widget.decoration);
+    yield* _findDecorationProviders(widget.decoration);
   } else if (widget is Table) {
     // A row's decoration is painted by `RenderTable`, and a `TableRow` is not
     // a widget — nothing in the element tree carries it.
     for (final TableRow row in widget.children) {
-      yield* _decorationProviders(row.decoration);
+      yield* _findDecorationProviders(row.decoration);
     }
   }
 }
 
-Iterable<ImageProvider<Object>> _decorationProviders(
+Iterable<ImageProvider<Object>> _findDecorationProviders(
   Decoration? decoration,
 ) sync* {
   final DecorationImage? image = switch (decoration) {

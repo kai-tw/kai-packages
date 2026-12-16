@@ -80,15 +80,19 @@ class ClockAnchorService {
   TimeReading read() {
     final TimeAnchor? current = _anchor;
     if (current == null) {
-      return _unanchoredReading();
+      return _readUnanchored();
     }
-    return _anchoredReading(current);
+    return _readAnchored(current);
   }
+
+  /// Deprecated: use [readNow].
+  @Deprecated('Use readNow.')
+  DateTime now() => readNow();
 
   /// [read] reduced to its instant, so this can be torn off as a
   /// `DateTime Function()` — which is what [AnchoredClock] hands to
   /// `package:clock`.
-  DateTime now() => read().utc;
+  DateTime readNow() => read().utc;
 
   /// This device's clock error right now: positive when the device is behind
   /// true time. Null when nothing is anchored, because there is then nothing
@@ -99,7 +103,7 @@ class ClockAnchorService {
       return null;
     }
     return current
-        .timeAt(_ticks.elapsed)
+        .computeTimeAt(_ticks.elapsed)
         .difference(_deviceClock.now().toUtc());
   }
 
@@ -124,7 +128,9 @@ class ClockAnchorService {
     final TimeAnchor? current = _anchor;
     _lastDisagreement = current == null
         ? null
-        : sample.remoteUtc.difference(current.timeAt(sample.ticksAtReceipt));
+        : sample.remoteUtc.difference(
+            current.computeTimeAt(sample.ticksAtReceipt),
+          );
     if (current != null && !_shouldReplace(current, sample)) {
       return false;
     }
@@ -167,7 +173,7 @@ class ClockAnchorService {
     return _integrity.observe(_deviceClock.now(), monotonicAdvance: advance);
   }
 
-  TimeReading _unanchoredReading() => TimeReading(
+  TimeReading _readUnanchored() => TimeReading(
     utc: _deviceClock.now(),
     confidence: _integrity.isRolledBack
         ? TimeConfidence.unknown
@@ -175,14 +181,17 @@ class ClockAnchorService {
     uncertainty: _policy.unanchoredUncertainty,
   );
 
-  TimeReading _anchoredReading(TimeAnchor current) {
+  TimeReading _readAnchored(TimeAnchor current) {
     final Duration ticksNow = _ticks.elapsed;
-    final Duration drift = current.discrepancyAt(
+    final Duration drift = current.measureDiscrepancyAt(
       ticksNow,
       _deviceClock.now(),
     );
-    Duration uncertainty = current.uncertaintyAt(ticksNow, _policy.driftPpm);
-    bool stale = current.ageAt(ticksNow) > _policy.maxAnchorAge;
+    Duration uncertainty = current.estimateUncertaintyAt(
+      ticksNow,
+      _policy.driftPpm,
+    );
+    bool stale = current.measureAgeAt(ticksNow) > _policy.maxAnchorAge;
 
     // Only a forward drift degrades the anchor. The wall clock running
     // *behind* the monotonic base is unambiguously a clock change and leaves
@@ -197,7 +206,7 @@ class ClockAnchorService {
     }
 
     return TimeReading(
-      utc: current.timeAt(ticksNow),
+      utc: current.computeTimeAt(ticksNow),
       confidence: stale ? TimeConfidence.staleAnchor : TimeConfidence.anchored,
       uncertainty: uncertainty,
     );
@@ -215,14 +224,14 @@ class ClockAnchorService {
       return true;
     }
     return sample.uncertainty <=
-        current.uncertaintyAt(ticksNow, _policy.driftPpm);
+        current.estimateUncertaintyAt(ticksNow, _policy.driftPpm);
   }
 
   bool _isStale(TimeAnchor current, Duration ticksNow) {
-    if (current.ageAt(ticksNow) > _policy.maxAnchorAge) {
+    if (current.measureAgeAt(ticksNow) > _policy.maxAnchorAge) {
       return true;
     }
-    return current.discrepancyAt(ticksNow, _deviceClock.now()) >
+    return current.measureDiscrepancyAt(ticksNow, _deviceClock.now()) >
         _policy.maxDiscrepancy;
   }
 

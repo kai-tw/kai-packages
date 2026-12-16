@@ -242,6 +242,7 @@ const Set<String> defaultVerbs = <String>{
   'extract',
   'fade',
   'fail',
+  'fan',
   'feed',
   'fetch',
   'fill',

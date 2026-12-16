@@ -53,49 +53,49 @@ ThemeData applyMockupFonts(
       .where((String name) => name != family)
       .toList();
 
-  TextStyle? styled(TextStyle? style) => style?.copyWith(
+  TextStyle? styleText(TextStyle? style) => style?.copyWith(
     fontFamily: family ?? style.fontFamily,
     fontFamilyFallback: fallback,
   );
 
-  TextTheme applied(TextTheme theme) =>
+  TextTheme applyToTextTheme(TextTheme theme) =>
       theme.apply(fontFamily: family, fontFamilyFallback: fallback);
 
-  final TextTheme textTheme = applied(base.textTheme);
+  final TextTheme textTheme = applyToTextTheme(base.textTheme);
 
   return base.copyWith(
     textTheme: textTheme,
-    primaryTextTheme: applied(base.primaryTextTheme),
+    primaryTextTheme: applyToTextTheme(base.primaryTextTheme),
     appBarTheme: base.appBarTheme.copyWith(
-      titleTextStyle: styled(
+      titleTextStyle: styleText(
         base.appBarTheme.titleTextStyle ?? textTheme.titleLarge,
       ),
-      toolbarTextStyle: styled(
+      toolbarTextStyle: styleText(
         base.appBarTheme.toolbarTextStyle ?? textTheme.bodyMedium,
       ),
     ),
     bottomNavigationBarTheme: base.bottomNavigationBarTheme.copyWith(
-      selectedLabelStyle: styled(
+      selectedLabelStyle: styleText(
         base.bottomNavigationBarTheme.selectedLabelStyle,
       ),
-      unselectedLabelStyle: styled(
+      unselectedLabelStyle: styleText(
         base.bottomNavigationBarTheme.unselectedLabelStyle,
       ),
     ),
     dialogTheme: base.dialogTheme.copyWith(
-      titleTextStyle: styled(base.dialogTheme.titleTextStyle),
-      contentTextStyle: styled(base.dialogTheme.contentTextStyle),
+      titleTextStyle: styleText(base.dialogTheme.titleTextStyle),
+      contentTextStyle: styleText(base.dialogTheme.contentTextStyle),
     ),
     snackBarTheme: base.snackBarTheme.copyWith(
-      contentTextStyle: styled(base.snackBarTheme.contentTextStyle),
+      contentTextStyle: styleText(base.snackBarTheme.contentTextStyle),
     ),
     tooltipTheme: base.tooltipTheme.copyWith(
-      textStyle: styled(base.tooltipTheme.textStyle),
+      textStyle: styleText(base.tooltipTheme.textStyle),
     ),
     listTileTheme: base.listTileTheme.copyWith(
-      titleTextStyle: styled(base.listTileTheme.titleTextStyle),
-      subtitleTextStyle: styled(base.listTileTheme.subtitleTextStyle),
-      leadingAndTrailingTextStyle: styled(
+      titleTextStyle: styleText(base.listTileTheme.titleTextStyle),
+      subtitleTextStyle: styleText(base.listTileTheme.subtitleTextStyle),
+      leadingAndTrailingTextStyle: styleText(
         base.listTileTheme.leadingAndTrailingTextStyle,
       ),
     ),
@@ -103,55 +103,57 @@ ThemeData applyMockupFonts(
     // app actually sets. Its label style resolves per widget state, hence the
     // rebuild rather than a copy.
     navigationBarTheme: base.navigationBarTheme.copyWith(
-      labelTextStyle: _styledResolved(
+      labelTextStyle: _styleResolved(
         base.navigationBarTheme.labelTextStyle,
-        styled,
+        styleText,
       ),
     ),
     navigationRailTheme: base.navigationRailTheme.copyWith(
-      selectedLabelTextStyle: styled(
+      selectedLabelTextStyle: styleText(
         base.navigationRailTheme.selectedLabelTextStyle,
       ),
-      unselectedLabelTextStyle: styled(
+      unselectedLabelTextStyle: styleText(
         base.navigationRailTheme.unselectedLabelTextStyle,
       ),
     ),
     tabBarTheme: base.tabBarTheme.copyWith(
-      labelStyle: styled(base.tabBarTheme.labelStyle),
-      unselectedLabelStyle: styled(base.tabBarTheme.unselectedLabelStyle),
+      labelStyle: styleText(base.tabBarTheme.labelStyle),
+      unselectedLabelStyle: styleText(base.tabBarTheme.unselectedLabelStyle),
     ),
     chipTheme: base.chipTheme.copyWith(
-      labelStyle: styled(base.chipTheme.labelStyle),
-      secondaryLabelStyle: styled(base.chipTheme.secondaryLabelStyle),
+      labelStyle: styleText(base.chipTheme.labelStyle),
+      secondaryLabelStyle: styleText(base.chipTheme.secondaryLabelStyle),
     ),
     inputDecorationTheme: base.inputDecorationTheme.copyWith(
-      labelStyle: styled(base.inputDecorationTheme.labelStyle),
-      floatingLabelStyle: styled(base.inputDecorationTheme.floatingLabelStyle),
-      helperStyle: styled(base.inputDecorationTheme.helperStyle),
-      hintStyle: styled(base.inputDecorationTheme.hintStyle),
-      errorStyle: styled(base.inputDecorationTheme.errorStyle),
-      prefixStyle: styled(base.inputDecorationTheme.prefixStyle),
-      suffixStyle: styled(base.inputDecorationTheme.suffixStyle),
-      counterStyle: styled(base.inputDecorationTheme.counterStyle),
+      labelStyle: styleText(base.inputDecorationTheme.labelStyle),
+      floatingLabelStyle: styleText(
+        base.inputDecorationTheme.floatingLabelStyle,
+      ),
+      helperStyle: styleText(base.inputDecorationTheme.helperStyle),
+      hintStyle: styleText(base.inputDecorationTheme.hintStyle),
+      errorStyle: styleText(base.inputDecorationTheme.errorStyle),
+      prefixStyle: styleText(base.inputDecorationTheme.prefixStyle),
+      suffixStyle: styleText(base.inputDecorationTheme.suffixStyle),
+      counterStyle: styleText(base.inputDecorationTheme.counterStyle),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: _styledButton(base.textButtonTheme.style, styled),
+      style: _styleButton(base.textButtonTheme.style, styleText),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: _styledButton(base.filledButtonTheme.style, styled),
+      style: _styleButton(base.filledButtonTheme.style, styleText),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
-      style: _styledButton(base.elevatedButtonTheme.style, styled),
+      style: _styleButton(base.elevatedButtonTheme.style, styleText),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: _styledButton(base.outlinedButtonTheme.style, styled),
+      style: _styleButton(base.outlinedButtonTheme.style, styleText),
     ),
   );
 }
 
 /// A `WidgetStateProperty<TextStyle?>` with [styled] applied to whatever it
 /// resolves to, for the component themes that vary their label by state.
-WidgetStateProperty<TextStyle?>? _styledResolved(
+WidgetStateProperty<TextStyle?>? _styleResolved(
   WidgetStateProperty<TextStyle?>? property,
   TextStyle? Function(TextStyle?) styled,
 ) {
@@ -166,7 +168,7 @@ WidgetStateProperty<TextStyle?>? _styledResolved(
 /// Null when the button theme sets no text style of its own, so the button
 /// keeps inheriting the (already fixed) `textTheme` rather than being pinned
 /// to a rebuilt style that says the same thing.
-ButtonStyle? _styledButton(
+ButtonStyle? _styleButton(
   ButtonStyle? style,
   TextStyle? Function(TextStyle?) styled,
 ) {
@@ -174,5 +176,5 @@ ButtonStyle? _styledButton(
   if (style == null || textStyle == null) {
     return style;
   }
-  return style.copyWith(textStyle: _styledResolved(textStyle, styled));
+  return style.copyWith(textStyle: _styleResolved(textStyle, styled));
 }

@@ -42,29 +42,29 @@ class DiffScope {
     required String packageRoot,
     List<String>? files,
   }) async {
-    final String root = realPath(packageRoot);
-    final String repo = (await _git(root, <String>[
+    final String root = resolveRealPath(packageRoot);
+    final String repo = (await _runGit(root, <String>[
       'rev-parse',
       '--show-toplevel',
     ], 'the package is not in a git repository')).trim();
-    await _git(root, <String>[
+    await _runGit(root, <String>[
       'rev-parse',
       '--verify',
       '--quiet',
       '$ref^{commit}',
     ], '--diff $ref does not resolve to a commit');
-    final String base = (await _git(root, <String>[
+    final String base = (await _runGit(root, <String>[
       'merge-base',
       ref,
       'HEAD',
     ], 'no merge base between $ref and HEAD')).trim();
     final List<String> candidates =
-        files?.map((String f) => realPath(f)).toList() ??
-        await _touched(repo, root, base);
+        files?.map((String f) => resolveRealPath(f)).toList() ??
+        await _listTouched(repo, root, base);
     final Map<String, Set<int>> lines = <String, Set<int>>{};
     for (final String file in candidates) {
       final Set<int> changed = parseAddedLines(
-        await _git(repo, <String>[
+        await _runGit(repo, <String>[
           'diff',
           '-U0',
           '--no-color',
@@ -82,12 +82,12 @@ class DiffScope {
   }
 
   /// Every Dart file under [root]'s `lib/` that changed since [base].
-  static Future<List<String>> _touched(
+  static Future<List<String>> _listTouched(
     String repo,
     String root,
     String base,
   ) async {
-    final String names = await _git(repo, <String>[
+    final String names = await _runGit(repo, <String>[
       'diff',
       '--name-only',
       '--no-renames',
@@ -97,7 +97,7 @@ class DiffScope {
     return <String>[
       for (final String name in names.split('\n'))
         if (name.trim().isNotEmpty)
-          if (p.join(realPath(repo), name.trim()) case final String file
+          if (p.join(resolveRealPath(repo), name.trim()) case final String file
               when file.endsWith('.dart') &&
                   p.isWithin(lib, file) &&
                   !isGeneratedFile(file) &&
@@ -106,7 +106,7 @@ class DiffScope {
     ]..sort();
   }
 
-  static Future<String> _git(
+  static Future<String> _runGit(
     String dir,
     List<String> arguments,
     String failure,

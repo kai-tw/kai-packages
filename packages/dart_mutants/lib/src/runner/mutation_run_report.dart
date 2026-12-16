@@ -123,9 +123,10 @@ class MutationRunReport {
     if (abortKind != null) 'abortKind': abortKind!.wireName,
     if (abortReason != null) 'abortReason': abortReason,
     if (baselineDuration != null)
-      'baselineSeconds': _seconds(baselineDuration!),
-    if (mutantTimeout != null) 'mutantTimeoutSeconds': _seconds(mutantTimeout!),
-    ..._howScored(),
+      'baselineSeconds': _toSeconds(baselineDuration!),
+    if (mutantTimeout != null)
+      'mutantTimeoutSeconds': _toSeconds(mutantTimeout!),
+    ..._describeScoring(),
     'files': <String, Object?>{
       for (final FileMutationReport f in files) f.filePath: f.toJson(),
     },
@@ -133,11 +134,11 @@ class MutationRunReport {
   };
 
   /// How a completed run got its scores — empty on an aborted one.
-  Map<String, Object?> _howScored() => <String, Object?>{
+  Map<String, Object?> _describeScoring() => <String, Object?>{
     if (selectedByCoverage != null) 'selectedByCoverage': selectedByCoverage,
     if (reusedMutants != null) 'reusedMutants': reusedMutants,
   };
 
   /// Millisecond precision — finer than a wall-clock test run means anything.
-  static double _seconds(Duration d) => d.inMilliseconds / 1000;
+  static double _toSeconds(Duration d) => d.inMilliseconds / 1000;
 }

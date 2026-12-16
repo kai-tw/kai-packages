@@ -22,7 +22,7 @@ void main() {
       <String>[directory.path],
       slots: directory.path,
     );
-    await other.line('ticket $expected');
+    await other.writeLine('ticket $expected');
     return other;
   }
 
@@ -32,8 +32,8 @@ void main() {
     final Ticket third = queue.take();
 
     expect(<int>[first.number, second.number, third.number], <int>[0, 1, 2]);
-    expect(queue.waitingAhead(first), 0);
-    expect(queue.waitingAhead(third), 2);
+    expect(queue.countWaitingAhead(first), 0);
+    expect(queue.countWaitingAhead(third), 2);
     for (final Ticket ticket in <Ticket>[first, second, third]) {
       ticket.leave();
     }
@@ -48,7 +48,7 @@ void main() {
       first.leave();
       first.leave();
 
-      expect(queue.waitingAhead(second), 0);
+      expect(queue.countWaitingAhead(second), 0);
       final Ticket third = queue.take();
       expect(third.number, 2);
       second.leave();
@@ -62,7 +62,7 @@ void main() {
     final Ticket mine = queue.take();
 
     expect(mine.number, 1);
-    expect(queue.waitingAhead(mine), 1);
+    expect(queue.countWaitingAhead(mine), 1);
     mine.leave();
   });
 
@@ -73,7 +73,7 @@ void main() {
     other.process.kill(ProcessSignal.sigkill);
     await other.process.exitCode;
 
-    expect(queue.waitingAhead(mine), 0);
+    expect(queue.countWaitingAhead(mine), 0);
     expect(File(p.join(directory.path, 'ticket-0')).existsSync(), isFalse);
     mine.leave();
   });

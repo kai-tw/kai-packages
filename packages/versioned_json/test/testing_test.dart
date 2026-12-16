@@ -15,7 +15,7 @@ void main() {
 
   group('keyMismatches', () {
     test('is empty when the keys are exactly the value fields', () {
-      expect(plantFieldwise.keyMismatches(fern), isEmpty);
+      expect(plantFieldwise.findKeyMismatches(fern), isEmpty);
     });
 
     test('reports a value field toJson leaves out', () {
@@ -26,14 +26,14 @@ void main() {
         plantedAt: spring,
       );
 
-      expect(plantFieldwise.keyMismatches(unmeasured), <String>[
+      expect(plantFieldwise.findKeyMismatches(unmeasured), <String>[
         'value field "height" has no key in toJson',
       ]);
     });
 
     test('reports a key that is not a value field', () {
       expect(
-        rawPlantFieldwise.keyMismatches(<String, dynamic>{
+        rawPlantFieldwise.findKeyMismatches(<String, dynamic>{
           'name': 'fern',
           'height': 1,
           'care': <String, dynamic>{},
@@ -73,7 +73,7 @@ void main() {
     );
 
     test('is empty when equivalent values serialise identically', () {
-      expect(plantFieldwise.equivalenceMismatches(fern, local), isEmpty);
+      expect(plantFieldwise.findEquivalenceMismatches(fern, local), isEmpty);
     });
 
     test('reports a key a non-canonical toJson writes two ways', () {
@@ -81,11 +81,11 @@ void main() {
           FieldwiseJson<PlantValues, PlantField>(
             fields: PlantField.values,
             nonValueFields: <PlantField>{PlantField.beds},
-            toJson: _zoneKeepingToJson,
+            toJson: _encodeKeepingZone,
             fromJson: PlantValues.fromJson,
           );
 
-      expect(nonCanonical.equivalenceMismatches(fern, local), <String>[
+      expect(nonCanonical.findEquivalenceMismatches(fern, local), <String>[
         'key "plantedAt" serialises differently for equivalent values',
       ]);
     });
@@ -93,7 +93,7 @@ void main() {
 }
 
 /// Writes the instant in whatever zone the value holds — not canonical.
-Map<String, dynamic> _zoneKeepingToJson(PlantValues value) => <String, dynamic>{
+Map<String, dynamic> _encodeKeepingZone(PlantValues value) => <String, dynamic>{
   ...value.toJson(),
   'plantedAt': value.plantedAt.toIso8601String(),
 };

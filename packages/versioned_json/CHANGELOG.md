@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0
+
+Methods are renamed to start with a verb, as `dart_lints`'
+`function_verb_naming` asks:
+
+- `FieldwiseJson.changed` → `findChangedFields`
+- `keyMismatches` → `findKeyMismatches` and `equivalenceMismatches` →
+  `findEquivalenceMismatches` (in `testing.dart`)
+
+The old names still work, as `@Deprecated` forwarders, and go in a later
+release. Behaviour is unchanged.
+
 ## 0.2.0
 
 A new API, designed around a schema that owns its format's whole history.

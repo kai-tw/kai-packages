@@ -24,7 +24,7 @@ import 'mutant_verdict.dart';
 ///   stopped on one release resumes on the next; not the timeouts, the
 ///   memory limit or the workers: none of them can change a verdict that is
 ///   reused (below).
-/// - a fingerprint of the package's content, see [fingerprint]. Any edit to
+/// - a fingerprint of the package's content, see [computeFingerprint]. Any edit to
 ///   the code or the tests can change any verdict, so an edited package
 ///   starts over rather than guessing which results still hold.
 ///
@@ -51,16 +51,16 @@ class RunJournal {
     final List<String> lines = existed
         ? file.readAsLinesSync()
         : const <String>[];
-    final Map<String, Object?>? old = _headerOf(lines.firstOrNull);
+    final Map<String, Object?>? old = _parseHeader(lines.firstOrNull);
     if (old != null && jsonEncode(old) == jsonEncode(header)) {
       final Iterable<String> body = lines.skip(1);
-      final Map<String, _Recorded> recorded = _entries(body);
+      final Map<String, _Recorded> recorded = _parseEntries(body);
       return RunJournal._(
         path,
         recorded,
         null,
         recorded.length,
-        baseline: _lastOf(body, _baselineOf),
+        baseline: _readLast(body, _parseBaseline),
       );
     }
     file
@@ -69,7 +69,7 @@ class RunJournal {
     return RunJournal._(
       path,
       <String, _Recorded>{},
-      existed ? _whyNot(old, header) : null,
+      existed ? _explainMismatch(old, header) : null,
       0,
     );
   }
@@ -87,7 +87,7 @@ class RunJournal {
   /// [firstLine] decoded, with the header 0.5.0 wrote read as [format] 1:
   /// it named the engine version first where [format] now stands, and its
   /// verdicts are format 1's.
-  static Map<String, Object?>? _headerOf(String? firstLine) {
+  static Map<String, Object?>? _parseHeader(String? firstLine) {
     final Object? json = firstLine == null ? null : _tryDecode(firstLine);
     if (json is! Map<String, Object?>) {
       return null;
@@ -103,7 +103,10 @@ class RunJournal {
   }
 
   /// The last line of [lines] that [read] makes something of.
-  static T? _lastOf<T>(Iterable<String> lines, T? Function(Object? json) read) {
+  static T? _readLast<T>(
+    Iterable<String> lines,
+    T? Function(Object? json) read,
+  ) {
     T? last;
     for (final String line in lines) {
       last = read(_tryDecode(line)) ?? last;
@@ -111,13 +114,13 @@ class RunJournal {
     return last;
   }
 
-  static Duration? _baselineOf(Object? json) => switch (json) {
+  static Duration? _parseBaseline(Object? json) => switch (json) {
     {'baselineMs': final int ms} => Duration(milliseconds: ms),
     _ => null,
   };
 
   /// The entries of [lines], each mutant's last one winning.
-  static Map<String, _Recorded> _entries(Iterable<String> lines) =>
+  static Map<String, _Recorded> _parseEntries(Iterable<String> lines) =>
       <String, _Recorded>{
         for (final _Recorded entry in lines.map(_Recorded.parse).nonNulls)
           entry.key: entry,
@@ -144,7 +147,7 @@ class RunJournal {
   /// [mutant]'s recorded result, or `null` when it has none that can be
   /// reused.
   MutantResult? recall(Mutant mutant) {
-    final _Recorded? entry = _recorded[_keyOf(mutant)];
+    final _Recorded? entry = _recorded[_encodeKey(mutant)];
     if (entry == null ||
         entry.verdict == MutantVerdict.timeout ||
         entry.verdict == MutantVerdict.overMemory) {
@@ -183,29 +186,32 @@ class RunJournal {
   ///
   /// FNV-1a over the bytes, not a cryptographic hash: it only has to notice
   /// an edit, and this package takes no dependency for it.
-  static String fingerprint(String packageRoot, Iterable<String> targets) {
+  static String computeFingerprint(
+    String packageRoot,
+    Iterable<String> targets,
+  ) {
     final String root = p.normalize(p.absolute(packageRoot));
     final Set<String> files = <String>{
       for (final String name in <String>['pubspec.yaml', 'pubspec.lock'])
         if (File(p.join(root, name)).existsSync()) p.join(root, name),
       for (final String dir in <String>['lib', 'test'])
-        ..._filesUnder(p.join(root, dir)),
+        ..._listFilesUnder(p.join(root, dir)),
       for (final String target in targets) p.normalize(p.absolute(target)),
     };
     int hash = _fnvOffset;
     for (final String file in files.toList()..sort()) {
-      hash = _fnv(hash, utf8.encode(p.relative(file, from: root)));
-      hash = _fnv(hash, const <int>[0]);
+      hash = _hashFnv(hash, utf8.encode(p.relative(file, from: root)));
+      hash = _hashFnv(hash, const <int>[0]);
       final File f = File(file);
       if (f.existsSync()) {
-        hash = _fnv(hash, f.readAsBytesSync());
+        hash = _hashFnv(hash, f.readAsBytesSync());
       }
-      hash = _fnv(hash, const <int>[0]);
+      hash = _hashFnv(hash, const <int>[0]);
     }
     return hash.toUnsigned(64).toRadixString(16).padLeft(16, '0');
   }
 
-  static Iterable<String> _filesUnder(String dir) {
+  static Iterable<String> _listFilesUnder(String dir) {
     final Directory d = Directory(dir);
     if (!d.existsSync()) {
       return const <String>[];
@@ -219,7 +225,7 @@ class RunJournal {
   static const int _fnvOffset = 0xcbf29ce484222325;
   static const int _fnvPrime = 0x100000001b3;
 
-  static int _fnv(int hash, List<int> bytes) {
+  static int _hashFnv(int hash, List<int> bytes) {
     int h = hash;
     for (final int byte in bytes) {
       h = (h ^ byte) * _fnvPrime;
@@ -228,7 +234,7 @@ class RunJournal {
   }
 
   /// Which half of the header differs, for [discarded].
-  static String _whyNot(
+  static String _explainMismatch(
     Map<String, Object?>? old,
     Map<String, Object?> header,
   ) {
@@ -255,7 +261,7 @@ class RunJournal {
 
 /// A mutant is known by where it is and what it becomes. Its file and the
 /// file's content are already pinned by the header's fingerprint.
-String _keyOf(Mutant m) => jsonEncode(<Object>[
+String _encodeKey(Mutant m) => jsonEncode(<Object>[
   p.normalize(p.absolute(m.filePath)),
   m.offset,
   m.length,
@@ -267,7 +273,7 @@ class _Recorded {
   const _Recorded(this.key, this.verdict, this.uncovered, this.timeout);
 
   factory _Recorded.of(MutantResult r) =>
-      _Recorded(_keyOf(r.mutant), r.verdict, r.uncovered, r.timeout);
+      _Recorded(_encodeKey(r.mutant), r.verdict, r.uncovered, r.timeout);
 
   /// `null` for a line that is not a whole entry — the one a run killed
   /// mid-write leaves last.

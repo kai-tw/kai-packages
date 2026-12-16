@@ -28,11 +28,11 @@ class TestInvocation {
   /// `flutter test` document; an unlisted option whose value happens to name
   /// an existing path would be misread as one.
   static TestInvocation? parse(ProcessCommand command) {
-    final TestRunner? runner = _runnerOf(command);
+    final TestRunner? runner = _detectRunner(command);
     return runner == null ? null : TestInvocation._(runner, command);
   }
 
-  static TestRunner? _runnerOf(ProcessCommand command) {
+  static TestRunner? _detectRunner(ProcessCommand command) {
     if (command.arguments.isEmpty || command.arguments.first != 'test') {
       return null;
     }
@@ -187,7 +187,7 @@ class TestInvocation {
   }
 
   /// The same command, restricted to [testFiles], with [extra] flags added.
-  ProcessCommand withTestFiles(
+  ProcessCommand restrictToTestFiles(
     Iterable<String> testFiles, {
     List<String> extra = const <String>[],
   }) => ProcessCommand(
@@ -200,7 +200,7 @@ class TestInvocation {
 /// Why [invocation]'s `dart_test.yaml` stops a switched run from running the
 /// files the command runs, or `null`: the keys that change which files run,
 /// or where. `paths` only matters when the command names none of its own.
-String? configRefusal(TestInvocation invocation) {
+String? checkConfig(TestInvocation invocation) {
   final File config = File(p.join(invocation.root, 'dart_test.yaml'));
   if (!config.existsSync()) {
     return null;

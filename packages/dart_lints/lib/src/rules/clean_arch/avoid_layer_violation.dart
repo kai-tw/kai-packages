@@ -79,7 +79,7 @@ class _Visitor extends LintVisitor {
   final String? packageName;
 
   /// The project-relative path [importUri] refers to, as something
-  /// [FeatureLayout.layerOf] can compare against a source file's own path —
+  /// [FeatureLayout.readLayer] can compare against a source file's own path —
   /// or null when [importUri] cannot refer to a file in this project at all
   /// (`dart:`, or a `package:` importing anything other than [packageName]).
   String? _resolveImportPath(String importUri) {
@@ -107,12 +107,12 @@ class _Visitor extends LintVisitor {
   /// The (source, imported) layer pair to compare, or null when either side
   /// of [importUri] does not resolve to one of the four recognised layers —
   /// mirrors [_resolveImportPath]'s own null-when-inapplicable shape.
-  _LayerPair? _layersToCompare(String importUri) {
+  _LayerPair? _matchLayers(String importUri) {
     final String? resolvedImportPath = _resolveImportPath(importUri);
-    final String? sourceLayer = layout.layerOf(filePath);
+    final String? sourceLayer = layout.readLayer(filePath);
     final String? importLayer = resolvedImportPath == null
         ? null
-        : layout.layerOf(resolvedImportPath);
+        : layout.readLayer(resolvedImportPath);
     if (sourceLayer == null || importLayer == null) {
       return null;
     }
@@ -144,7 +144,7 @@ class _Visitor extends LintVisitor {
       return;
     }
 
-    final _LayerPair? layers = _layersToCompare(importUri);
+    final _LayerPair? layers = _matchLayers(importUri);
     if (layers == null) {
       super.visitImportDirective(node);
       return;

@@ -6,7 +6,7 @@ import 'package:test_toolkit/test_toolkit.dart';
 const int _gb = 1024 * 1024 * 1024;
 
 /// A probe that reports [gigabytes] free, on macOS and on Linux alike.
-MemoryProbe _freeMemory(int gigabytes) {
+MemoryProbe _stubFreeMemory(int gigabytes) {
   const int page = 16384;
   final int pages = gigabytes * _gb ~/ page;
   return MemoryProbe(
@@ -37,7 +37,7 @@ void main() {
   TestQueue queue(SlotPool pool, {int freeGigabytes = 16}) => TestQueue(
     pool: pool,
     memoryPerSlot: 3 * _gb,
-    memory: _freeMemory(freeGigabytes),
+    memory: _stubFreeMemory(freeGigabytes),
     reaper: OrphanReaper(readTable: () => const ProcessTable(<ProcessRow>[])),
     pollInterval: const Duration(milliseconds: 20),
   );
@@ -112,7 +112,7 @@ void main() {
     final TestQueue withStray = TestQueue(
       pool: SlotPool(directory, 1),
       memoryPerSlot: 3 * _gb,
-      memory: _freeMemory(16),
+      memory: _stubFreeMemory(16),
       reaper: OrphanReaper(
         readTable: () =>
             ProcessTable.parse(' $pid 1 7 dart\n 50 1 7 $tester\n'),

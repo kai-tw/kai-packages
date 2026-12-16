@@ -200,7 +200,7 @@ class SwitchedRunner {
       _nextFile < _files.length || _nextAlone < _alone.length;
 
   /// Each lane's wait for a slot, completed to end the wait once its
-  /// condition holds — see [_readyToRun].
+  /// condition holds — see [_isReadyToRun].
   final Map<Completer<void>, bool Function()> _slotWaits =
       <Completer<void>, bool Function()>{};
 
@@ -226,7 +226,7 @@ class SwitchedRunner {
       _unmutated[file] = Completer<Duration?>();
     }
     final List<_Lane> lanes = <_Lane>[
-      for (int id = 0; id < workers; id++) _lane(id),
+      for (int id = 0; id < workers; id++) _findLane(id),
     ];
     try {
       await Future.wait(<Future<void>>[for (final _Lane l in lanes) _drain(l)]);
@@ -236,7 +236,7 @@ class SwitchedRunner {
     if (_slotWait case final SlotWaitException timedOut) {
       throw timedOut;
     }
-    return _outcome(jobs);
+    return _describeOutcome(jobs);
   }
 
   /// [lanes] closed, their slots given back and their directories deleted,
@@ -255,7 +255,7 @@ class SwitchedRunner {
   }
 
   /// Why the run of [jobs] cannot be trusted, or `null`.
-  String? _outcome(List<SwitchedJob> jobs) {
+  String? _describeOutcome(List<SwitchedJob> jobs) {
     if (_failure case final String failure) {
       return failure;
     }
@@ -276,7 +276,7 @@ class SwitchedRunner {
       byFile.putIfAbsent(job.mutant.filePath, () => <SwitchedJob>[]).add(job);
     }
     for (final MapEntry<String, List<SwitchedJob>> file in byFile.entries) {
-      final SwitchedFile switched = await _verified(file.key, file.value);
+      final SwitchedFile switched = await _verify(file.key, file.value);
       _originals[file.key] = file.value.first.source;
       _sources[file.key] = switched.source;
       for (final SwitchedJob job in file.value) {
@@ -284,7 +284,7 @@ class SwitchedRunner {
           _switched[job.id] = job;
         } else {
           _alone.add(job);
-          stats.aloneFor(switched.skipped[job.id] ?? 'not switched');
+          stats.countAlone(switched.skipped[job.id] ?? 'not switched');
         }
       }
     }
@@ -292,7 +292,7 @@ class SwitchedRunner {
 
   /// A lane: its own copy of the package with every switched file written
   /// in, and its own compiler.
-  _Lane _lane(int id) {
+  _Lane _findLane(int id) {
     final WorkerSandbox box = WorkerSandbox.create(
       id: id,
       root: root,
@@ -313,7 +313,7 @@ class SwitchedRunner {
       work.path,
       packageConfig,
       TestCompiler(
-        toolchain.compiler(
+        toolchain.buildCompiler(
           outputDill: p.join(work.path, 'test.dill'),
           packageConfig: packageConfig,
         ),
@@ -344,7 +344,7 @@ class SwitchedRunner {
           stats
             ..switched -= 1
             ..alone += 1
-            ..aloneFor('breaks a test file switched');
+            ..countAlone('breaks a test file switched');
         }
       }
     }
@@ -361,7 +361,7 @@ class SwitchedRunner {
   Future<void> _drain(_Lane lane) async {
     try {
       while (!_isStopped && _hasWorkLeft) {
-        final bool ready = await _readyToRun(
+        final bool ready = await _isReadyToRun(
           lane,
           giveUpWhen: () => _isStopped || !_hasWorkLeft,
         );
@@ -373,7 +373,7 @@ class SwitchedRunner {
         if (_nextFile < _files.length) {
           final String file = _files[_nextFile++];
           _wakeSlotWaits();
-          if (_waitedOn(file)) {
+          if (_isWaitedOn(file)) {
             await _runFile(lane, file);
           } else {
             // No waiter is left to read it, nor can one come: the mutants
@@ -393,7 +393,7 @@ class SwitchedRunner {
   }
 
   /// Whether a mutant without a result still has to pass on [file].
-  bool _waitedOn(String file) => _remaining.entries.any(
+  bool _isWaitedOn(String file) => _remaining.entries.any(
     (MapEntry<int, Set<String>> e) =>
         !_settled.contains(e.key) && e.value.contains(file),
   );
@@ -401,7 +401,7 @@ class SwitchedRunner {
   /// [file] compiled and run unmutated, then once per switched mutant still
   /// waiting on it.
   Future<void> _runFile(_Lane lane, String file) async {
-    final Duration? unmutated = await _unmutatedRun(lane, file);
+    final Duration? unmutated = await _runUnmutated(lane, file);
     // [_failure] says why, and the run stops with it.
     if (unmutated == null) {
       return;
@@ -412,11 +412,11 @@ class SwitchedRunner {
         continue;
       }
       // Stopped: [run] reports why.
-      if (!await _readyToRun(lane, giveUpWhen: () => _isStopped) ||
+      if (!await _isReadyToRun(lane, giveUpWhen: () => _isStopped) ||
           _isStopped) {
         return;
       }
-      final int? exitCode = await _timed(
+      final int? exitCode = await _measureTime(
         job,
         () => lane.run(
           toolchain,
@@ -432,7 +432,7 @@ class SwitchedRunner {
   /// [_prepare]'s answer for [file], given to every lane waiting on it — an
   /// environment failure on the way included, as `null` with [_failure]
   /// saying why, so no lane waits on [file] forever.
-  Future<Duration?> _unmutatedRun(_Lane lane, String file) async {
+  Future<Duration?> _runUnmutated(_Lane lane, String file) async {
     Duration? unmutated;
     try {
       unmutated = await _prepare(lane, file);
@@ -473,7 +473,7 @@ class SwitchedRunner {
       );
       return null;
     }
-    final File? reached = selectByReach ? lane.reachedFile() : null;
+    final File? reached = selectByReach ? lane.resetReachedFile() : null;
     clock.reset();
     final int? exitCode = await lane.run(
       toolchain,
@@ -495,13 +495,13 @@ class SwitchedRunner {
       return null;
     }
     if (reached != null) {
-      _narrow(file, _idsIn(reached), lane.id);
+      _narrow(file, _readIds(reached), lane.id);
     }
     return took;
   }
 
   /// The ids [file] holds, one a line; none when it was never written.
-  static Set<int> _idsIn(File file) => file.existsSync()
+  static Set<int> _readIds(File file) => file.existsSync()
       ? file.readAsLinesSync().map(int.tryParse).nonNulls.toSet()
       : const <int>{};
 
@@ -584,7 +584,7 @@ class SwitchedRunner {
         }
         final Duration? unmutated = await unmutatedRun.future;
         if (unmutated == null ||
-            !await _readyToRun(lane, giveUpWhen: () => _isStopped) ||
+            !await _isReadyToRun(lane, giveUpWhen: () => _isStopped) ||
             _isStopped ||
             _settled.contains(job.id)) {
           return;
@@ -597,7 +597,7 @@ class SwitchedRunner {
         // no longer compiles with the mutant in fails to load under the test
         // command, and a load failure is a failed test.
         final int? exitCode = compiled
-            ? await _timed(
+            ? await _measureTime(
                 job,
                 () => lane.run(
                   toolchain,
@@ -618,7 +618,7 @@ class SwitchedRunner {
   /// slot — `true` then, or `false` once [giveUpWhen] holds while it waits
   /// for a slot. Called only between runs, so neither a pause nor a wait for
   /// a slot cuts a test file's run short, and no run's budget counts either.
-  Future<bool> _readyToRun(
+  Future<bool> _isReadyToRun(
     _Lane lane, {
     required bool Function() giveUpWhen,
   }) async {
@@ -713,7 +713,10 @@ class SwitchedRunner {
     }
   }
 
-  Future<int?> _timed(SwitchedJob job, Future<int?> Function() run) async {
+  Future<int?> _measureTime(
+    SwitchedJob job,
+    Future<int?> Function() run,
+  ) async {
     final Stopwatch clock = Stopwatch()..start();
     final int? exitCode = await run();
     _spent[job.id] = (_spent[job.id] ?? Duration.zero) + clock.elapsed;
@@ -762,7 +765,7 @@ class SwitchedRunner {
   /// all at once when that compiles, or else each added in turn and kept
   /// only when the file still compiles with it — a mutant that, switched,
   /// hides a null check flow analysis relied on further down, say.
-  Future<SwitchedFile> _verified(String file, List<SwitchedJob> jobs) async {
+  Future<SwitchedFile> _verify(String file, List<SwitchedJob> jobs) async {
     final String source = jobs.first.source;
     final SwitchedFile all = switchMutants(source, <int, Mutant>{
       for (final SwitchedJob job in jobs) job.id: job.mutant,
@@ -819,11 +822,11 @@ class _Lane {
   final Set<String> _changed = <String>{};
 
   /// The test slot this lane holds, or `null` — see
-  /// [SwitchedRunner._readyToRun].
+  /// [SwitchedRunner._isReadyToRun].
   TestSlot? slot;
 
   int get diskBytes =>
-      Directory(box.directory).existsSync() ? box.diskBytes() : 0;
+      Directory(box.directory).existsSync() ? box.measureDiskBytes() : 0;
 
   /// What this lane's copy holds for each target, by its path in the
   /// package.
@@ -837,7 +840,7 @@ class _Lane {
     if (_written[file] == content) {
       return;
     }
-    final String path = box.pathFor(file);
+    final String path = box.resolvePath(file);
     box.write(path, content);
     _written[file] = content;
     _changed.add(path);
@@ -876,8 +879,8 @@ class _Lane {
     Duration? testTimeout,
   }) async {
     File(_entry).writeAsStringSync(
-      toolchain.entry(
-        box.pathFor(p.join(root, testFile)),
+      toolchain.writeEntry(
+        box.resolvePath(p.join(root, testFile)),
         root: box.directory,
         arguments: arguments,
         testTimeout: testTimeout,
@@ -895,7 +898,7 @@ class _Lane {
   }
 
   /// The file the next run writes the switches it reaches to, emptied.
-  File reachedFile() {
+  File resetReachedFile() {
     final File file = File(p.join(workPath, 'reached'));
     if (file.existsSync()) {
       file.deleteSync();
@@ -914,7 +917,7 @@ class _Lane {
     String? reached,
     int? maxResidentBytes,
   }) => toolchain
-      .command(
+      .buildCommand(
         _dill,
         workingDirectory: box.directory,
         packageConfig: packageConfig,
@@ -922,6 +925,6 @@ class _Lane {
         mutantId: mutantId,
         reached: reached,
       )
-      .withEnvironment(slot?.childEnvironment ?? const <String, String>{})
+      .addEnvironment(slot?.childEnvironment ?? const <String, String>{})
       .run(timeout: timeout, maxResidentBytes: maxResidentBytes);
 }

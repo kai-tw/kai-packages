@@ -95,7 +95,9 @@ class _FakeKeychainDataSource implements KeychainDataSource {
 
 /// How [call] ended: `null` when it completed, otherwise the "already
 /// exists" refusal — the only failure a concurrent create may meet.
-Future<KeychainKeyAlreadyExistsException?> _outcome(Future<void> call) async {
+Future<KeychainKeyAlreadyExistsException?> _captureOutcome(
+  Future<void> call,
+) async {
   try {
     await call;
     return null;
@@ -165,7 +167,7 @@ void main() {
       dataSource.gate = Completer<void>();
       final List<Future<Object?>> pending = <Future<Object?>>[
         for (int i = 0; i < 6; i++)
-          _outcome(
+          _captureOutcome(
             i.isEven
                 ? repository.create('demo.token')
                 : repository.generate('demo.token'),

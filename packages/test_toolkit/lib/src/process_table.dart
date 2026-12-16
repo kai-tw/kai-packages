@@ -62,11 +62,15 @@ class ProcessTable {
     return null;
   }
 
+  /// Deprecated: use [findDescendants].
+  @Deprecated('Use findDescendants.')
+  List<ProcessRow> descendantsOf(int rootPid) => findDescendants(rootPid);
+
   /// Every process descended from [rootPid], parents before their children.
   ///
   /// [killTree] relies on that order: killing a supervisor before the
   /// processes it supervises leaves nobody alive to start replacements.
-  List<ProcessRow> descendantsOf(int rootPid) {
+  List<ProcessRow> findDescendants(int rootPid) {
     final Map<int, List<ProcessRow>> childrenOf = <int, List<ProcessRow>>{};
     for (final ProcessRow row in rows) {
       childrenOf.putIfAbsent(row.ppid, () => <ProcessRow>[]).add(row);
@@ -83,8 +87,15 @@ class ProcessTable {
     return found;
   }
 
+  /// Deprecated: use [filterStillRunning].
+  @Deprecated('Use filterStillRunning.')
+  List<ProcessRow> stillRunning(Iterable<ProcessRow> wanted) =>
+      filterStillRunning(wanted);
+
   /// Which of [wanted] are still running as the same process.
-  List<ProcessRow> stillRunning(Iterable<ProcessRow> wanted) => <ProcessRow>[
+  List<ProcessRow> filterStillRunning(
+    Iterable<ProcessRow> wanted,
+  ) => <ProcessRow>[
     for (final ProcessRow row in wanted)
       if (find(row.pid) case final ProcessRow now when now.isSameProcessAs(row))
         now,
@@ -100,7 +111,7 @@ class ProcessTable {
   /// the tool is still alive and the tool starts a replacement, which the
   /// kill a moment later then leaves orphaned.
   static void killTree(int rootPid) {
-    final List<ProcessRow> descendants = ProcessTable.read().descendantsOf(
+    final List<ProcessRow> descendants = ProcessTable.read().findDescendants(
       rootPid,
     );
     Process.killPid(rootPid, ProcessSignal.sigkill);

@@ -195,8 +195,8 @@ class _Visitor extends LintVisitor {
 
   @override
   void visitConstructorDeclaration(ConstructorDeclaration node) {
-    final String label = _constructorLabel(node);
-    _measure(node.body, "'$label'", _constructorOffset(node));
+    final String label = _labelConstructor(node);
+    _measure(node.body, "'$label'", _locateConstructor(node));
     final String? outer = _enclosingLabel;
     _enclosingLabel = label;
     super.visitConstructorDeclaration(node);
@@ -204,16 +204,16 @@ class _Visitor extends LintVisitor {
   }
 
   /// `C` for an unnamed constructor, `C.named` for a named one.
-  String _constructorLabel(ConstructorDeclaration node) {
+  String _labelConstructor(ConstructorDeclaration node) {
     final String? ctorName = node.name?.lexeme;
-    final String typeName = _constructorTypeName(node);
+    final String typeName = _readConstructorTypeName(node);
     return ctorName == null ? typeName : '$typeName.$ctorName';
   }
 
   /// The class a constructor belongs to. `typeName` is null only for a
   /// constructor written with `new` or `factory` and no class name, so the
   /// enclosing declaration names it instead.
-  static String _constructorTypeName(ConstructorDeclaration node) =>
+  static String _readConstructorTypeName(ConstructorDeclaration node) =>
       node.typeName?.name ??
       switch (node.thisOrAncestorOfType<CompilationUnitMember>()) {
         ClassDeclaration(:final ClassNamePart namePart) ||
@@ -227,7 +227,7 @@ class _Visitor extends LintVisitor {
   /// The constructor's own name token when present, else its type name, else
   /// the keyword that opens it — an unnamed constructor still has to anchor
   /// its report somewhere.
-  int _constructorOffset(ConstructorDeclaration node) =>
+  int _locateConstructor(ConstructorDeclaration node) =>
       node.name?.offset ?? node.typeName?.offset ?? node.offset;
 
   @override

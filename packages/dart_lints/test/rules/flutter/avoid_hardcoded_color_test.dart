@@ -50,7 +50,7 @@ Object values(Color c) => c.withValues(alpha: 0.8);
 
 /// The 1-based line of each named function in [_fixture], so an edit to the
 /// fixture cannot silently point an expectation at the wrong case.
-int _lineOf(String functionName) {
+int _findLine(String functionName) {
   final List<String> lines = _fixture.split('\n');
   for (int i = 0; i < lines.length; i++) {
     if (lines[i].startsWith('Object $functionName(')) {
@@ -60,7 +60,7 @@ int _lineOf(String functionName) {
   throw ArgumentError('no case named $functionName in the fixture');
 }
 
-Future<List<LintViolation>> _lint({
+Future<List<LintViolation>> _runLint({
   List<String>? pathMarkers,
   String fileName = 'foo_screen.dart',
 }) async {
@@ -96,14 +96,14 @@ Future<List<LintViolation>> _lint({
   return visitor.violations;
 }
 
-Future<Set<int>> _reportedLines({List<String>? pathMarkers}) async =>
-    (await _lint(
+Future<Set<int>> _collectReportedLines({List<String>? pathMarkers}) async =>
+    (await _runLint(
       pathMarkers: pathMarkers,
     )).map((LintViolation v) => v.line).toSet();
 
 void main() {
   test('a colour stated in the source is reported', () async {
-    final Set<int> lines = await _reportedLines();
+    final Set<int> lines = await _collectReportedLines();
     for (final String name in <String>[
       'literal',
       'fromArgb',
@@ -113,7 +113,7 @@ void main() {
       'materialConstant',
       'opacity',
     ]) {
-      expect(lines, contains(_lineOf(name)), reason: '$name should report');
+      expect(lines, contains(_findLine(name)), reason: '$name should report');
     }
   });
 
@@ -121,7 +121,7 @@ void main() {
     // The case this distinction exists for: a tag's colour is picked by the
     // user off a colour wheel and stored as an ARGB integer. There is no theme
     // role it could have used instead, so a report here names no fix.
-    final Set<int> lines = await _reportedLines();
+    final Set<int> lines = await _collectReportedLines();
     for (final String name in <String>[
       'stored',
       'parsed',
@@ -135,14 +135,14 @@ void main() {
     ]) {
       expect(
         lines,
-        isNot(contains(_lineOf(name))),
+        isNot(contains(_findLine(name))),
         reason: '$name should not report',
       );
     }
   });
 
   test('withValues is the replacement, not another violation', () async {
-    expect(await _reportedLines(), isNot(contains(_lineOf('values'))));
+    expect(await _collectReportedLines(), isNot(contains(_findLine('values'))));
   });
 
   test('nothing outside the fixture is reported', () async {
@@ -158,19 +158,19 @@ void main() {
         'materialConstant',
         'opacity',
       ])
-        _lineOf(name),
+        _findLine(name),
     };
-    expect(await _reportedLines(), expected);
+    expect(await _collectReportedLines(), expected);
   });
 
   group('pathMarkers', () {
     test('empty means the whole tree', () async {
-      expect(await _reportedLines(), isNotEmpty);
+      expect(await _collectReportedLines(), isNotEmpty);
     });
 
     test('a path outside the markers is not visited', () async {
       expect(
-        await _reportedLines(pathMarkers: <String>['/presentation/']),
+        await _collectReportedLines(pathMarkers: <String>['/presentation/']),
         isEmpty,
       );
     });

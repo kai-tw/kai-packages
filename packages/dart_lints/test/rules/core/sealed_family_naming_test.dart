@@ -32,11 +32,11 @@ void main() {
   late Set<String> reported;
 
   setUpAll(() async {
-    final List<LintViolation> violations = await NamingFixture().resolved(
+    final List<LintViolation> violations = await NamingFixture().runResolved(
       SealedFamilyNaming(),
       _source,
     );
-    reported = reportedNames(violations, _source);
+    reported = collectReportedNames(violations, _source);
   });
 
   test('[partition] members named <category><case><kind> pass, whether they '

@@ -135,7 +135,7 @@ class CommonBadge extends StatelessWidget {
     final bool hasLabel = type == CommonBadgeType.normal;
 
     return Badge(
-      label: hasLabel ? _colouredLabel(context) : null,
+      label: hasLabel ? _buildColouredLabel(context) : null,
       alignment: alignment,
       backgroundColor: backgroundColor,
       textColor: foregroundColor,
@@ -156,7 +156,7 @@ class CommonBadge extends StatelessWidget {
   /// the two kinds of label diverge under a themed badge. That divergence is
   /// the exact defect this method exists to prevent, reintroduced one rung
   /// further down.
-  Widget _colouredLabel(BuildContext context) {
+  Widget _buildColouredLabel(BuildContext context) {
     final Widget content = label ?? const Text('!');
     final Color ink =
         foregroundColor ??

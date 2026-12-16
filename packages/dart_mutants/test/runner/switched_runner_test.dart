@@ -17,7 +17,7 @@ import '../support/fixture_pubspec.dart';
 /// `flutter_tester`. A plain test file, a widget test, a test file that a
 /// tag in `dart_test.yaml` skips, and a mutant in a constant context, so
 /// the engine starts each the way `flutter test` would, fonts and all.
-Future<Directory> _flutterPackage() async {
+Future<Directory> _createFlutterPackage() async {
   final Directory dir = Directory.systemTemp.createTempSync('switched_test_');
   File(p.join(dir.path, 'pubspec.yaml')).writeAsStringSync('''
 name: fixture
@@ -123,7 +123,7 @@ Future<MutationRunReport> _run(
 }
 
 /// Every mutant's line, operator and verdict, sorted.
-List<String> _verdicts(MutationRunReport report) => <String>[
+List<String> _collectVerdicts(MutationRunReport report) => <String>[
   for (final MutantTiming m in report.stats!.mutants)
     <Object>[
       '${m.result.mutant.line}:${m.result.mutant.column}',
@@ -142,7 +142,7 @@ bool get _hasFlutter {
 
 void main() {
   late Directory dir;
-  setUpAll(() async => dir = await _flutterPackage());
+  setUpAll(() async => dir = await _createFlutterPackage());
   tearDownAll(() => dir.deleteSync(recursive: true));
 
   test(
@@ -175,7 +175,7 @@ void main() {
 
       final MutationRunReport two = await _run(dir, workers: 2);
       expect(two.isAborted, isFalse, reason: two.abortReason);
-      expect(_verdicts(two), _verdicts(one));
+      expect(_collectVerdicts(two), _collectVerdicts(one));
 
       expect(
         File(p.join(dir.path, 'lib', 'calc.dart')).readAsStringSync(),

@@ -5,16 +5,23 @@ import 'package:path/path.dart' as p;
 /// The filesystem reads the configuration layer needs, behind an interface so
 /// validation can be tested against a described tree instead of a real one.
 abstract class FileSystemProbe {
+  const FileSystemProbe();
+
   bool exists(String path);
 
+  /// Deprecated: use [listDartFilesUnder].
+  @Deprecated('Use listDartFilesUnder.')
+  List<String> dartFilesUnder(String rootDirectory) =>
+      listDartFilesUnder(rootDirectory);
+
   /// Every `.dart` file under [rootDirectory], as POSIX paths relative to it.
-  List<String> dartFilesUnder(String rootDirectory);
+  List<String> listDartFilesUnder(String rootDirectory);
 
   /// The contents of [path], or null if it does not exist or cannot be read.
   String? readFile(String path);
 }
 
-class SystemFileSystemProbe implements FileSystemProbe {
+class SystemFileSystemProbe extends FileSystemProbe {
   const SystemFileSystemProbe();
 
   /// Directories never worth walking: build output and VCS metadata hold no
@@ -41,8 +48,8 @@ class SystemFileSystemProbe implements FileSystemProbe {
   }
 
   @override
-  List<String> dartFilesUnder(String rootDirectory) {
-    final List<String>? tracked = _gitFilesUnder(rootDirectory);
+  List<String> listDartFilesUnder(String rootDirectory) {
+    final List<String>? tracked = _listGitFilesUnder(rootDirectory);
     if (tracked != null) {
       return tracked;
     }
@@ -66,7 +73,7 @@ class SystemFileSystemProbe implements FileSystemProbe {
   /// `--cached --others --exclude-standard` is tracked files plus untracked
   /// ones that are not ignored: a file added but not yet committed still has to
   /// be linted.
-  List<String>? _gitFilesUnder(String rootDirectory) {
+  List<String>? _listGitFilesUnder(String rootDirectory) {
     final ProcessResult result;
     try {
       result = Process.runSync('git', <String>[

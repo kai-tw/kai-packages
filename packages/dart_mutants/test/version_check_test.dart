@@ -89,7 +89,7 @@ void main() {
   group('newestTag', () {
     test('[partition] the highest version wins, by number not by text', () {
       expect(
-        newestTag(
+        findNewestTag(
           'a\trefs/tags/dart_mutants-v0.9.0\n'
           'b\trefs/tags/dart_mutants-v0.10.0\n'
           'c\trefs/tags/dart_mutants-v0.8.1\n',
@@ -100,7 +100,7 @@ void main() {
 
     test('[boundary] other packages\' tags and odd names are ignored', () {
       expect(
-        newestTag(
+        findNewestTag(
           'a\trefs/tags/ui_kit-v9.0.0\n'
           'b\trefs/tags/dart_mutants-v1.0.0-dev\n',
         ),

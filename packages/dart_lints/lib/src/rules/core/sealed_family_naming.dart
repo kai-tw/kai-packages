@@ -61,7 +61,7 @@ class _Visitor extends ResolvedLintVisitor {
 
   void _check(ClassDeclaration node, ClassElement element) {
     final NameWords member = NameWords(node.namePart.typeName.lexeme);
-    for (final InterfaceType parent in _directSupertypes(element)) {
+    for (final InterfaceType parent in _listDirectSupertypes(element)) {
       final InterfaceElement base = parent.element;
       if (base is! ClassElement || !base.isSealed) {
         continue;
@@ -103,7 +103,7 @@ class _Visitor extends ResolvedLintVisitor {
     return true;
   }
 
-  static Iterable<InterfaceType> _directSupertypes(ClassElement element) =>
+  static Iterable<InterfaceType> _listDirectSupertypes(ClassElement element) =>
       <InterfaceType>[
         ?element.supertype,
         ...element.interfaces,

@@ -35,17 +35,18 @@ Map<String, List<String>>? testFilesLoading({
   }
   final _Graph graph = _Graph(packages);
   final Map<String, String> byPath = <String, String>{
-    for (final String file in testFiles) realPath(p.join(root, file)): file,
+    for (final String file in testFiles)
+      resolveRealPath(p.join(root, file)): file,
   };
   graph.walkFrom(byPath.keys);
   return <String, List<String>>{
     for (final String target in targets)
-      target: _among(byPath, graph.reaching(realPath(target))),
+      target: _filterAmong(byPath, graph.findReaching(resolveRealPath(target))),
   };
 }
 
 /// The test files of [byPath] (real path -> as given) in [reaching].
-List<String> _among(Map<String, String> byPath, Set<String> reaching) =>
+List<String> _filterAmong(Map<String, String> byPath, Set<String> reaching) =>
     <String>[
       for (final MapEntry<String, String> test in byPath.entries)
         if (reaching.contains(test.key)) test.value,
@@ -89,7 +90,7 @@ class _Graph {
 
   /// Every file read that leads to [target], or to a call of
   /// `Isolate.spawnUri`, [target] itself included.
-  Set<String> reaching(String target) {
+  Set<String> findReaching(String target) {
     final Set<String> seen = <String>{};
     final List<String> pending = <String>[target, ..._spawning];
     while (pending.isNotEmpty) {
@@ -122,14 +123,14 @@ class _Graph {
     ).unit;
     final Uri base = p.toUri(file);
     return <String>[
-      for (final String uri in unit.directives.expand(_urisOf))
+      for (final String uri in unit.directives.expand(_listUris))
         if (_packages.resolve(base, uri) case final String path) path,
     ];
   }
 
   /// The URIs [directive] names: none for a directive that names no file,
   /// and every branch of a conditional import.
-  static Iterable<String> _urisOf(Directive directive) => <String?>[
+  static Iterable<String> _listUris(Directive directive) => <String?>[
     if (directive is UriBasedDirective) directive.uri.stringValue,
     if (directive is NamespaceDirective)
       for (final Configuration c in directive.configurations) c.uri.stringValue,
@@ -144,7 +145,7 @@ class _Packages {
   final Map<String, String> _lib;
 
   static _Packages? of(String root) {
-    final File? config = WorkerSandbox.packageConfigOf(root);
+    final File? config = WorkerSandbox.readPackageConfig(root);
     if (config == null) {
       return null;
     }
@@ -171,7 +172,7 @@ class _Packages {
           final Uri packageLib = base
               .resolve(_asDirectory(rootUri))
               .resolve(_asDirectory(packageUri));
-          lib[name] = realPath(p.fromUri(packageLib));
+          lib[name] = resolveRealPath(p.fromUri(packageLib));
         } else {
           return null;
         }

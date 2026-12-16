@@ -15,7 +15,7 @@ class RunBudget {
   final Duration limit;
 
   /// How many mutants each worker must finish before the pace they set is
-  /// projected over the rest — see [paceAfter].
+  /// projected over the rest — see [countPaceAfter].
   final int paceAfterPerWorker;
 
   /// Small enough that a run stopped here has wasted little, large enough
@@ -23,16 +23,16 @@ class RunBudget {
   /// the run will hold.
   static const int defaultPaceAfter = 8;
 
-  /// How many mutants must finish before [exceeded] answers at all. Scaled
+  /// How many mutants must finish before [isExceeded] answers at all. Scaled
   /// by the workers, since with n of them the first n finish at about the
   /// same time and say between them about as much as one mutant does.
-  int paceAfter(int workers) => paceAfterPerWorker * workers;
+  int countPaceAfter(int workers) => paceAfterPerWorker * workers;
 
   /// What the mutants still to come cost at the pace held so far: the wall
   /// time since the first mutant started, over the mutants finished in it,
   /// times the ones left. Zero before the first one finishes, and zero once
   /// the last one has — nothing is left to project.
-  static Duration projectedRemaining({
+  static Duration projectRemaining({
     required Duration elapsed,
     required int completed,
     required int planned,
@@ -47,19 +47,19 @@ class RunBudget {
   /// `false` while too few mutants have finished for that pace to mean
   /// anything, however long they took. A projection off one cheap mutant
   /// would stop runs that fit and let runs that do not carry on, which is
-  /// worse than waiting for [paceAfter] of them.
-  bool exceeded({
+  /// worse than waiting for [countPaceAfter] of them.
+  bool isExceeded({
     required Duration elapsed,
     required int completed,
     required int planned,
     required int workers,
   }) {
-    if (completed < paceAfter(workers)) {
+    if (completed < countPaceAfter(workers)) {
       return false;
     }
     final Duration projected =
         elapsed +
-        projectedRemaining(
+        projectRemaining(
           elapsed: elapsed,
           completed: completed,
           planned: planned,

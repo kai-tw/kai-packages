@@ -65,12 +65,12 @@ void main() {
     FontWeight.bold,
   ]) {
     for (final String sample in _samples) {
-      _glyphTest(sample: sample, weight: weight, outDir: outDir);
+      _testGlyphs(sample: sample, weight: weight, outDir: outDir);
     }
   }
 }
 
-void _glyphTest({
+void _testGlyphs({
   required String sample,
   required FontWeight weight,
   required String outDir,
@@ -114,7 +114,7 @@ void _glyphTest({
       // the test hangs for ten minutes and reports "Test timed out", which
       // names the symptom and not this.
       final double? inkRatio = await tester.runAsync(
-        () => _inkRatio(File(path)),
+        () => _measureInkRatio(File(path)),
       );
       if (inkRatio == null) {
         fail('The ink measurement did not run (runAsync returned null).');
@@ -180,7 +180,7 @@ class _SampleGlyph extends StatelessWidget {
 /// Restricting to rows with ink is what makes the number comparable: the page
 /// is mostly empty background, and averaging over all of it would put tofu and
 /// glyphs within a rounding error of each other.
-Future<double> _inkRatio(File file) async {
+Future<double> _measureInkRatio(File file) async {
   final ui.Codec codec = await ui.instantiateImageCodec(
     await file.readAsBytes(),
   );

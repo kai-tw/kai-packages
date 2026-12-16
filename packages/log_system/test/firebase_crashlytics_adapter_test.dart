@@ -184,7 +184,7 @@ void main() {
           client,
           enabled: enabled,
         );
-        await adapter.debug('local only', error: StateError('x'));
+        await adapter.logDebug('local only', error: StateError('x'));
         // Only the constructor's own collection-switch call — debug() added
         // nothing.
         expect(client.calls, <String>[
@@ -197,7 +197,7 @@ void main() {
           client,
           enabled: enabled,
         );
-        await adapter.event(
+        await adapter.logEvent(
           'opened',
           parameters: <String, Object>{
             'count': 3,
@@ -218,22 +218,22 @@ void main() {
     });
 
     test('info', () async {
-      await adapter.info('i');
+      await adapter.logInfo('i');
       expect(client.calls, <String>['setCrashlyticsCollectionEnabled:false']);
     });
 
     test('warning', () async {
-      await adapter.warning('w', error: StateError('x'));
+      await adapter.logWarning('w', error: StateError('x'));
       expect(client.calls, <String>['setCrashlyticsCollectionEnabled:false']);
     });
 
     test('error does not record a fault entry', () async {
-      await adapter.error('e', error: StateError('x'));
+      await adapter.logError('e', error: StateError('x'));
       expect(client.recordedErrors, isEmpty);
     });
 
     test('fatal does not record a fault entry', () async {
-      await adapter.fatal('f', error: StateError('x'));
+      await adapter.logFatal('f', error: StateError('x'));
       expect(client.recordedErrors, isEmpty);
     });
   });
@@ -246,7 +246,7 @@ void main() {
     });
 
     test('info is logged as a plain breadcrumb, message verbatim', () async {
-      await adapter.info('sync finished');
+      await adapter.logInfo('sync finished');
       expect(client.calls.last, 'log:Info: sync finished');
     });
 
@@ -254,13 +254,13 @@ void main() {
       'warning is a breadcrumb, never recordError — a warning is not a '
       'fault',
       () async {
-        await adapter.warning('retrying', error: StateError('x'));
+        await adapter.logWarning('retrying', error: StateError('x'));
         expect(client.recordedErrors, isEmpty);
       },
     );
 
     test('a warning with no error is just the message', () async {
-      await adapter.warning('nothing went wrong yet');
+      await adapter.logWarning('nothing went wrong yet');
       expect(client.calls.last, 'log:Warning: nothing went wrong yet');
     });
 
@@ -269,7 +269,7 @@ void main() {
         'could not read',
         '/Users/someone/Library/private-book.epub',
       );
-      await adapter.warning('load failed', error: error);
+      await adapter.logWarning('load failed', error: error);
 
       expect(
         client.calls.last,
@@ -283,7 +283,11 @@ void main() {
       'a warning\'s stack trace is appended after the redacted error',
       () async {
         final StackTrace stack = StackTrace.current;
-        await adapter.warning('w', error: StateError('x'), stackTrace: stack);
+        await adapter.logWarning(
+          'w',
+          error: StateError('x'),
+          stackTrace: stack,
+        );
         expect(client.calls.last, 'log:Warning: w — StateError\n$stack');
       },
     );
@@ -297,7 +301,7 @@ void main() {
         );
         final StackTrace stack = StackTrace.current;
 
-        await adapter.error('load failed', error: error, stackTrace: stack);
+        await adapter.logError('load failed', error: error, stackTrace: stack);
 
         final _RecordedErrorReport recorded = client.recordedErrors.single;
         expect(recorded.exception.toString(), 'FileSystemException errno=-');
@@ -317,7 +321,7 @@ void main() {
     );
 
     test('fatal records the SAME shape, with fatal: true', () async {
-      await adapter.fatal('f', error: StateError('x'));
+      await adapter.logFatal('f', error: StateError('x'));
 
       final _RecordedErrorReport recorded = client.recordedErrors.single;
       expect(recorded.reason, 'f');
@@ -327,7 +331,7 @@ void main() {
 
     test('no error object on error() still records — reason carries the '
         'message', () async {
-      await adapter.error('message only');
+      await adapter.logError('message only');
 
       final _RecordedErrorReport recorded = client.recordedErrors.single;
       expect(recorded.exception.toString(), '<no error object>');

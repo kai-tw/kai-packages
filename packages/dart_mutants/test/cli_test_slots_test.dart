@@ -68,8 +68,11 @@ void main() {
   });
   tearDown(() => scratch.deleteSync(recursive: true));
 
-  Future<Directory> fixture(String name, {int testFiles = 1}) async {
-    final Directory dir = await markerFixture(name: name, testFiles: testFiles);
+  Future<Directory> createFixture(String name, {int testFiles = 1}) async {
+    final Directory dir = await createMarkerFixture(
+      name: name,
+      testFiles: testFiles,
+    );
     addTearDown(() => dir.deleteSync(recursive: true));
     return dir;
   }
@@ -78,8 +81,8 @@ void main() {
     '[S5] two runs at once with one slot never have two test processes '
     'alive together',
     () async {
-      final Directory one = await fixture('slot_one');
-      final Directory two = await fixture('slot_two');
+      final Directory one = await createFixture('slot_one');
+      final Directory two = await createFixture('slot_two');
 
       final Process first = await _start(
         one,
@@ -102,8 +105,8 @@ void main() {
 
       // Both finish: the second waited for the slot, it was not refused.
       expect(codes, everyElement(anyOf(0, 1)));
-      expect(startedIds(marker), containsAll(<String>['one', 'two']));
-      expect(peakProcesses(marker), 1);
+      expect(readStartedIds(marker), containsAll(<String>['one', 'two']));
+      expect(countPeakProcesses(marker), 1);
     },
     timeout: const Timeout(Duration(minutes: 4)),
   );
@@ -111,8 +114,8 @@ void main() {
   test(
     '[S5] with two slots, two runs at once do overlap, and no more than two',
     () async {
-      final Directory one = await fixture('slot_one');
-      final Directory two = await fixture('slot_two');
+      final Directory one = await createFixture('slot_one');
+      final Directory two = await createFixture('slot_two');
 
       final Process first = await _start(
         one,
@@ -131,7 +134,7 @@ void main() {
       await Future.wait(<Future<int>>[first.exitCode, second.exitCode]);
 
       // Distinct test processes, not test files: one slot is one process.
-      expect(peakProcesses(marker), 2);
+      expect(countPeakProcesses(marker), 2);
     },
     timeout: const Timeout(Duration(minutes: 4)),
   );
@@ -139,7 +142,7 @@ void main() {
   test(
     '[S5] --workers auto opens one lane per free slot, and at least one',
     () async {
-      final Directory three = await fixture('slot_auto', testFiles: 3);
+      final Directory three = await createFixture('slot_auto', testFiles: 3);
 
       final Process wide = await _start(
         three,
@@ -152,7 +155,7 @@ void main() {
       expect(await wide.exitCode, anyOf(0, 1));
       // The baseline is one process running three files; the mutant phase
       // opens one process per free slot.
-      expect(peakProcesses(marker), 3);
+      expect(countPeakProcesses(marker), 3);
 
       clearMarkers(marker);
       final Process narrow = await _start(
@@ -164,7 +167,7 @@ void main() {
         workers: 'auto',
       );
       expect(await narrow.exitCode, anyOf(0, 1));
-      expect(peakProcesses(marker), 1);
+      expect(countPeakProcesses(marker), 1);
     },
     timeout: const Timeout(Duration(minutes: 6)),
   );
@@ -172,7 +175,7 @@ void main() {
   test(
     '[S5] a run that ends leaves its slots free for the next one',
     () async {
-      final Directory one = await fixture('slot_one');
+      final Directory one = await createFixture('slot_one');
 
       for (final String id in <String>['again1', 'again2']) {
         final Process run = await _start(
@@ -184,7 +187,7 @@ void main() {
         );
         expect(await run.exitCode, anyOf(0, 1), reason: id);
       }
-      expect(startedIds(marker), contains('again2'));
+      expect(readStartedIds(marker), contains('again2'));
     },
     timeout: const Timeout(Duration(minutes: 4)),
   );
@@ -193,7 +196,7 @@ void main() {
     '[S4] a run paused while it waits for a slot does not start its '
     'baseline when the slot frees, only once it is resumed',
     () async {
-      final Directory dir = await fixture('slot_paused');
+      final Directory dir = await createFixture('slot_paused');
       final Directory runs = Directory(
         p.join(cliEnvironment['XDG_CACHE_HOME']!, 'dart_mutants', 'runs'),
       )..createSync(recursive: true);
@@ -235,7 +238,7 @@ void main() {
       held!.release();
       await Future<void>.delayed(const Duration(seconds: 8));
       expect(
-        startedIds(marker),
+        readStartedIds(marker),
         isEmpty,
         reason: 'the baseline started while the run was paused',
       );
@@ -248,7 +251,7 @@ void main() {
       );
       expect(resume.exitCode, 0, reason: '${resume.stderr}');
       expect(await run.exitCode, anyOf(0, 1));
-      expect(startedIds(marker), contains('waiting'));
+      expect(readStartedIds(marker), contains('waiting'));
     },
     timeout: const Timeout(Duration(minutes: 5)),
   );
@@ -257,7 +260,7 @@ void main() {
     '[S4] a run that waits longer than --slot-wait for a slot stops, '
     'scores nothing, and names who held it',
     () async {
-      final Directory dir = await fixture('slot_wait_timeout');
+      final Directory dir = await createFixture('slot_wait_timeout');
       final File report = File(p.join(scratch.path, 'report.json'));
       // This process holds the only slot, and never gives it back.
       final TestSlot? held = await TestSlots(slotDir, 1).acquire();

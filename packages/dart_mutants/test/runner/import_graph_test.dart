@@ -18,12 +18,12 @@ void _write(String path, String content) {
     ..writeAsStringSync(content);
 }
 
-void _config(List<Map<String, Object?>> packages) => _write(
+void _writeConfig(List<Map<String, Object?>> packages) => _write(
   'app/.dart_tool/package_config.json',
   jsonEncode(<String, Object?>{'configVersion': 2, 'packages': packages}),
 );
 
-Map<String, List<String>>? _loading(List<String> targets) {
+Map<String, List<String>>? _findLoading(List<String> targets) {
   final List<String> tests = <String>[
     for (final FileSystemEntity e in Directory(
       p.join(_app, 'test'),
@@ -37,13 +37,13 @@ Map<String, List<String>>? _loading(List<String> targets) {
   );
 }
 
-List<String>? _for(String target) =>
-    _loading(<String>[target])?[p.join(_app, target)];
+List<String>? _findLoadingFor(String target) =>
+    _findLoading(<String>[target])?[p.join(_app, target)];
 
 void main() {
   setUp(() {
     _dir = Directory.systemTemp.createTempSync('import_graph_test_');
-    _config(<Map<String, Object?>>[
+    _writeConfig(<Map<String, Object?>>[
       <String, Object?>{'name': 'app', 'rootUri': '../', 'packageUri': 'lib/'},
       <String, Object?>{
         'name': 'helper',
@@ -78,7 +78,9 @@ void main() {
         _write('app/test/a_test.dart', '${way.value}\nvoid main() {}\n');
         _write('app/test/z_test.dart', "import 'package:app/other.dart';");
 
-        expect(_for('lib/target.dart'), <String>['test/a_test.dart']);
+        expect(_findLoadingFor('lib/target.dart'), <String>[
+          'test/a_test.dart',
+        ]);
       });
     }
   });
@@ -87,8 +89,8 @@ void main() {
       'and a target no test imports is loaded by none', () {
     _write('app/test/a_test.dart', "import 'package:app/other.dart';");
 
-    expect(_for('lib/target.dart'), isEmpty);
-    expect(_for('lib/other.dart'), <String>['test/a_test.dart']);
+    expect(_findLoadingFor('lib/target.dart'), isEmpty);
+    expect(_findLoadingFor('lib/other.dart'), <String>['test/a_test.dart']);
   });
 
   test('[decision] a test file that leads to Isolate.spawnUri is kept for '
@@ -100,12 +102,12 @@ void main() {
     );
     _write('app/test/b_test.dart', "import 'package:app/other.dart';");
 
-    expect(_for('lib/target.dart'), <String>['test/a_test.dart']);
+    expect(_findLoadingFor('lib/target.dart'), <String>['test/a_test.dart']);
   });
 
   test('[decision] a call of Isolate.spawnUri inside package:test_core does '
       'not keep a test file: every test file leads there', () {
-    _config(<Map<String, Object?>>[
+    _writeConfig(<Map<String, Object?>>[
       <String, Object?>{'name': 'app', 'rootUri': '../', 'packageUri': 'lib/'},
       <String, Object?>{
         'name': 'test_core',
@@ -125,7 +127,7 @@ void main() {
           "import 'package:app/target.dart';\n",
     );
 
-    expect(_for('lib/target.dart'), <String>['test/b_test.dart']);
+    expect(_findLoadingFor('lib/target.dart'), <String>['test/b_test.dart']);
   });
 
   test('[boundary] import cycles end, and each target gets its own list', () {
@@ -135,7 +137,7 @@ void main() {
     _write('app/test/b_test.dart', "import 'package:app/other.dart';");
 
     expect(
-      _loading(<String>['lib/target.dart', 'lib/other.dart']),
+      _findLoading(<String>['lib/target.dart', 'lib/other.dart']),
       <String, List<String>>{
         p.join(_app, 'lib/target.dart'): <String>['test/a_test.dart'],
         p.join(_app, 'lib/other.dart'): <String>['test/b_test.dart'],
@@ -153,7 +155,7 @@ void main() {
           "import 'package:app/target.dart';\n",
     );
 
-    expect(_for('lib/target.dart'), <String>['test/a_test.dart']);
+    expect(_findLoadingFor('lib/target.dart'), <String>['test/a_test.dart']);
   });
 
   group('cannot tell, and says so with null', () {
@@ -161,14 +163,14 @@ void main() {
       File(p.join(_app, '.dart_tool', 'package_config.json')).deleteSync();
       _write('app/test/a_test.dart', "import 'package:app/target.dart';");
 
-      expect(_loading(<String>['lib/target.dart']), isNull);
+      expect(_findLoading(<String>['lib/target.dart']), isNull);
     });
 
     test('[error] with a package config in a shape it does not know', () {
       _write('app/.dart_tool/package_config.json', '{"packages": [{}]}');
       _write('app/test/a_test.dart', "import 'package:app/target.dart';");
 
-      expect(_loading(<String>['lib/target.dart']), isNull);
+      expect(_findLoading(<String>['lib/target.dart']), isNull);
     });
   });
 }

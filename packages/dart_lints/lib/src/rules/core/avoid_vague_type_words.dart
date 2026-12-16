@@ -130,7 +130,7 @@ class _Visitor extends ResolvedLintVisitor {
   void _check(Token name, InterfaceElement? element) {
     final String kind = NameWords(name.lexeme).kind;
     for (final ScopedWord scoped in words) {
-      if (kind != scoped.word || _excused(scoped, element)) {
+      if (kind != scoped.word || _isExcused(scoped, element)) {
         continue;
       }
       report(
@@ -145,7 +145,7 @@ class _Visitor extends ResolvedLintVisitor {
     }
   }
 
-  static bool _excused(ScopedWord scoped, InterfaceElement? element) =>
+  static bool _isExcused(ScopedWord scoped, InterfaceElement? element) =>
       element != null &&
       <InterfaceType>[
         element.thisType,

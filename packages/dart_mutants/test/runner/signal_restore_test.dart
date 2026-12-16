@@ -24,7 +24,7 @@ final String _binPath = p.join(
   'dart_mutants.dart',
 );
 
-Future<Directory> _slowFixture() async {
+Future<Directory> _createSlowFixture() async {
   final Directory dir = Directory.systemTemp.createTempSync(
     'signal_restore_test_',
   );
@@ -82,7 +82,7 @@ Future<void> _waitUntil(
 /// second copy rather than reaching into `ProcessCommand`'s own walk: a test
 /// that enumerates processes the same way the code does would agree with it
 /// even when both are wrong.
-List<int> _descendantsOf(int rootPid) {
+List<int> _findDescendants(int rootPid) {
   final Map<int, List<int>> childrenOf = <int, List<int>>{};
   final String table =
       Process.runSync('ps', <String>['-Ao', 'pid=,ppid=']).stdout as String;
@@ -116,7 +116,7 @@ bool _isAlive(int pid) {
   return listed.trim().isNotEmpty;
 }
 
-List<int> _aliveAmong(List<int> pids) => pids.where(_isAlive).toList();
+List<int> _filterAlive(List<int> pids) => pids.where(_isAlive).toList();
 
 void main() {
   useHermeticVersionCheck();
@@ -154,10 +154,10 @@ void main() {
     process.stderr.drain<void>();
     await _waitUntil(
       () =>
-          _ownTemps(temps, process.pid).any(
+          _listOwnTemps(temps, process.pid).any(
             (String name) => name.contains('_switched0_'),
           ) &&
-          _descendantsOf(process.pid).isNotEmpty,
+          _findDescendants(process.pid).isNotEmpty,
       timeout: const Duration(seconds: 60),
     );
     return process;
@@ -167,7 +167,7 @@ void main() {
     'SIGTERM mid-mutant exits 1, leaves the package as it was and deletes '
     'every copy the run made',
     () async {
-      final Directory dir = await _slowFixture();
+      final Directory dir = await _createSlowFixture();
       addTearDown(() => dir.deleteSync(recursive: true));
       final Directory temps = Directory.systemTemp.createTempSync(
         'signal_temps_',
@@ -190,7 +190,7 @@ void main() {
         1,
       );
       expect(target.readAsStringSync(), original);
-      expect(_ownTemps(temps, process.pid), isEmpty);
+      expect(_listOwnTemps(temps, process.pid), isEmpty);
     },
     timeout: const Timeout(Duration(seconds: 90)),
   );
@@ -205,7 +205,7 @@ void main() {
       // started went on running with nobody left to reap it. A
       // `flutter_tester` in that state was measured growing at roughly
       // 130 MB/s, indefinitely.
-      final Directory dir = await _slowFixture();
+      final Directory dir = await _createSlowFixture();
       addTearDown(() => dir.deleteSync(recursive: true));
       final Directory temps = Directory.systemTemp.createTempSync(
         'signal_temps_',
@@ -213,7 +213,7 @@ void main() {
       addTearDown(() => temps.deleteSync(recursive: true));
 
       final Process process = await startMidMutant(dir, temps);
-      final List<int> inFlight = _descendantsOf(process.pid);
+      final List<int> inFlight = _findDescendants(process.pid);
       expect(
         inFlight,
         isNotEmpty,
@@ -229,7 +229,7 @@ void main() {
       List<int> survivors = inFlight;
       for (int attempt = 0; attempt < 30 && survivors.isNotEmpty; attempt++) {
         await Future<void>.delayed(const Duration(milliseconds: 100));
-        survivors = _aliveAmong(survivors);
+        survivors = _filterAlive(survivors);
       }
       expect(
         survivors,
@@ -246,7 +246,7 @@ void main() {
     'SIGTERM mid-mutant under --select-by-coverage, while the unmutated runs '
     'write what they reach, still deletes every temporary directory',
     () async {
-      final Directory dir = await _slowFixture();
+      final Directory dir = await _createSlowFixture();
       addTearDown(() => dir.deleteSync(recursive: true));
       // The run's own temporary root, through TMPDIR, so what it leaves can
       // be seen apart from every other process on the machine.
@@ -261,14 +261,14 @@ void main() {
         await process.exitCode.timeout(const Duration(seconds: 10)),
         1,
       );
-      expect(_ownTemps(temps, process.pid), isEmpty);
+      expect(_listOwnTemps(temps, process.pid), isEmpty);
     },
     timeout: const Timeout(Duration(seconds: 90)),
   );
 }
 
 /// The temporary directories the run with [pid] made under [temps], by name.
-List<String> _ownTemps(Directory temps, int pid) => <String>[
+List<String> _listOwnTemps(Directory temps, int pid) => <String>[
   for (final FileSystemEntity e in temps.listSync())
     if (p.basename(e.path).startsWith('dart_mutants_${pid}_'))
       p.basename(e.path),

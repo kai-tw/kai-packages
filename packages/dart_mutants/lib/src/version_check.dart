@@ -33,7 +33,7 @@ class VersionCheck {
     String? cachePath,
     DateTime Function()? now,
   }) : _fetchLatest = fetchLatest ?? _fromGit,
-       cachePath = cachePath ?? _defaultCachePath(),
+       cachePath = cachePath ?? _resolveDefaultCachePath(),
        _now = now ?? DateTime.now;
 
   /// The version running.
@@ -51,7 +51,7 @@ class VersionCheck {
   /// Completes when [current] is the newest release or newer; throws
   /// [OutdatedEngineException] otherwise.
   Future<void> check() async {
-    final String? latest = _cached() ?? await _fetched();
+    final String? latest = _readCached() ?? await _fetch();
     if (latest == null) {
       throw const OutdatedEngineException(
         'could not find out the newest dart_mutants release (git ls-remote '
@@ -72,7 +72,7 @@ class VersionCheck {
   }
 
   /// The newest version kept from the last [maxAge], or `null`.
-  String? _cached() {
+  String? _readCached() {
     try {
       final Object? kept = jsonDecode(File(cachePath).readAsStringSync());
       if (kept is! Map<String, Object?>) {
@@ -97,7 +97,7 @@ class VersionCheck {
 
   /// The newest version from the network, kept for the next run; `null`
   /// when there was no answer.
-  Future<String?> _fetched() async {
+  Future<String?> _fetch() async {
     final String? latest = await _fetchLatest();
     if (latest != null) {
       try {
@@ -117,7 +117,7 @@ class VersionCheck {
     return latest;
   }
 
-  static String _defaultCachePath() =>
+  static String _resolveDefaultCachePath() =>
       p.join(cacheDirectory(), 'latest_release.json');
 
   /// The newest `dart_mutants-v*` tag, or `null` without an answer in 15s.
@@ -154,13 +154,13 @@ class VersionCheck {
     if (exit != 0) {
       return null;
     }
-    return newestTag(await out);
+    return findNewestTag(await out);
   }
 }
 
 /// The newest `x.y.z` among the `dart_mutants-v<x.y.z>` tags in [lsRemote],
 /// `git ls-remote` output; `null` when there is none.
-String? newestTag(String lsRemote) {
+String? findNewestTag(String lsRemote) {
   String? newest;
   for (final RegExpMatch m in RegExp(
     r'refs/tags/dart_mutants-v(\d+\.\d+\.\d+)$',

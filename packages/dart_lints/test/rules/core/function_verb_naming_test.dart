@@ -9,12 +9,12 @@ void main() {
 
   setUp(() => fixture = NamingFixture());
 
-  List<LintViolation> violations(
+  List<LintViolation> runLint(
     String source, {
     List<String>? extraVerbs,
     List<String>? prefixes,
     List<String>? exemptAnnotations,
-  }) => fixture.parsed(
+  }) => fixture.runParsed(
     FunctionVerbNaming(
       extraVerbs: extraVerbs,
       prefixes: prefixes,
@@ -23,13 +23,13 @@ void main() {
     source,
   );
 
-  Set<String> reported(
+  Set<String> collectReported(
     String source, {
     List<String>? extraVerbs,
     List<String>? prefixes,
     List<String>? exemptAnnotations,
-  }) => reportedNames(
-    violations(
+  }) => collectReportedNames(
+    runLint(
       source,
       extraVerbs: extraVerbs,
       prefixes: prefixes,
@@ -41,7 +41,7 @@ void main() {
   group('a function name must start with a verb', () {
     test('[partition] a noun name is reported, a verb name is not', () {
       expect(
-        reported(
+        collectReported(
           'class C {\n'
           '  List<int> loadScores() => <int>[];\n'
           '  List<int> scores() => <int>[];\n'
@@ -53,7 +53,7 @@ void main() {
 
     test('[partition] the first word is read after a leading `_` or `\$`', () {
       expect(
-        reported(
+        collectReported(
           'void _buildRow() {}\n'
           'void _row() {}\n'
           r'void $fetchAll() {}'
@@ -65,7 +65,7 @@ void main() {
     });
 
     test('[partition] a name of one word is judged whole', () {
-      expect(reported('void parse() {}\nvoid header() {}'), <String>{
+      expect(collectReported('void parse() {}\nvoid header() {}'), <String>{
         'header',
       });
     });
@@ -73,7 +73,7 @@ void main() {
     test('[partition] top-level, static, extension and local functions '
         'are checked', () {
       expect(
-        reported(
+        collectReported(
           'void summary() {\n'
           '  void total() {}\n'
           '}\n'
@@ -87,7 +87,7 @@ void main() {
 
     test('[partition] an abstract method is checked where it is declared', () {
       expect(
-        reported(
+        collectReported(
           'abstract class Store {\n  Future<void> snapshotAll();\n'
           '  Future<int> size();\n}',
         ),
@@ -99,7 +99,7 @@ void main() {
   group('words that pass without being verbs', () {
     test('[partition] each default prefix passes', () {
       expect(
-        reported(
+        collectReported(
           'class C {\n'
           '  bool isAtLeast(int n) => true;\n'
           '  bool areEqual(C o) => true;\n'
@@ -120,7 +120,7 @@ void main() {
 
     test('[boundary] `prefixes` replaces the default list', () {
       expect(
-        reported(
+        collectReported(
           'void onTap() {}\nbool whenReady() => true;',
           prefixes: <String>['when'],
         ),
@@ -130,7 +130,7 @@ void main() {
 
     test('[partition] `maybe` defers to the word after it', () {
       expect(
-        reported(
+        collectReported(
           'class C {\n'
           '  bool maybePop() => true;\n'
           '  static C? maybeOf(Object context) => null;\n'
@@ -144,7 +144,7 @@ void main() {
 
     test('[partition] a third-person verb passes: `s`, `es` and `ies`', () {
       expect(
-        reported(
+        collectReported(
           'bool holdsLock() => true;\n'
           'bool matchesAll() => true;\n'
           'bool carriesData() => true;\n'
@@ -159,7 +159,7 @@ void main() {
     test('[partition] a third-person verb passes on what a predicate or a '
         'matcher returns', () {
       expect(
-        reported(
+        collectReported(
           'class Matcher {}\n'
           'Future<bool> existsOnDisk() async => true;\n'
           'bool? equalsZero() => null;\n'
@@ -172,7 +172,7 @@ void main() {
 
     test('[partition] on anything else it is a plural noun', () {
       expect(
-        reported(
+        collectReported(
           'List<int> scores() => <int>[];\n'
           'int recordsFor(int id) => 0;\n'
           'holdsLock() => true;',
@@ -185,7 +185,7 @@ void main() {
   group('`extraVerbs`', () {
     test('[partition] adds to the built-in verbs without replacing them', () {
       expect(
-        reported(
+        collectReported(
           'void transmogrifyAll() {}\nvoid loadAll() {}\nvoid all() {}',
           extraVerbs: <String>['transmogrify'],
         ),
@@ -195,7 +195,7 @@ void main() {
 
     test('[partition] its third-person form passes too', () {
       expect(
-        reported(
+        collectReported(
           'bool frobsAll() => true;',
           extraVerbs: <String>['frob'],
         ),
@@ -207,7 +207,7 @@ void main() {
   group('left alone', () {
     test('[partition] getters, setters and operators', () {
       expect(
-        reported(
+        collectReported(
           'int get total => 0;\n'
           'set total(int v) {}\n'
           'class C {\n'
@@ -222,7 +222,7 @@ void main() {
 
     test('[partition] an `@override`', () {
       expect(
-        reported(
+        collectReported(
           'class C {\n'
           '  @override\n'
           '  String toString() => "";\n'
@@ -239,11 +239,11 @@ void main() {
 
     test('[partition] a top-level `main`, but not a method named `main`', () {
       expect(
-        reported('void main() {}\nclass C {\n  void main() {}\n}'),
+        collectReported('void main() {}\nclass C {\n  void main() {}\n}'),
         <String>{'main'},
       );
       expect(
-        violations(
+        runLint(
           'void main() {}\nclass C {\n  void main() {}\n}',
         ).single.line,
         3,
@@ -257,36 +257,36 @@ void main() {
           'int counterValue(Object ref) => 0;\n'
           '@Deprecated("x")\n'
           'int legacyValue() => 0;';
-      expect(reported(source), <String>{'counterValue', 'legacyValue'});
+      expect(collectReported(source), <String>{'counterValue', 'legacyValue'});
       expect(
-        reported(source, exemptAnnotations: <String>['riverpod']),
+        collectReported(source, exemptAnnotations: <String>['riverpod']),
         <String>{'legacyValue'},
       );
     });
 
     test('[boundary] a name that starts with a capital', () {
-      expect(reported('void Widget() {}'), isEmpty);
+      expect(collectReported('void Widget() {}'), isEmpty);
     });
   });
 
   group('the message', () {
-    String messageFor(String source) => violations(source).single.message;
+    String readMessage(String source) => runLint(source).single.message;
 
     test('[partition] a squeezed phrasal verb gets its two-word spelling', () {
       expect(
-        messageFor('void setupDatabase() {}'),
+        readMessage('void setupDatabase() {}'),
         contains('`setUpDatabase`'),
       );
-      expect(messageFor('void _teardown() {}'), contains('`_tearDown`'));
-      expect(messageFor('int lookupId() => 0;'), contains('`lookUpId`'));
+      expect(readMessage('void _teardown() {}'), contains('`_tearDown`'));
+      expect(readMessage('int lookupId() => 0;'), contains('`lookUpId`'));
     });
 
     test('[partition] an abbreviation gets the word spelled out', () {
-      expect(messageFor('void initCache() {}'), contains('`initializeCache`'));
+      expect(readMessage('void initCache() {}'), contains('`initializeCache`'));
     });
 
     test('[partition] any other word points at `extraVerbs`', () {
-      final String message = messageFor('int scoreboardTotal() => 0;');
+      final String message = readMessage('int scoreboardTotal() => 0;');
       expect(message, contains('`scoreboard`'));
       expect(message, contains('extraVerbs'));
     });

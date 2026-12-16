@@ -18,7 +18,7 @@ import 'package:path/path.dart' as p;
 class TempSpace {
   TempSpace({Directory? root, bool Function(int pid)? isRunning})
     : root = root ?? Directory.systemTemp,
-      _isRunning = isRunning ?? pidIsRunning;
+      _isRunning = isRunning ?? isPidRunning;
 
   static const String prefix = 'dart_mutants_';
 
@@ -56,8 +56,8 @@ class TempSpace {
   /// in its name, or no way to tell whether the pid runs — is left alone.
   int sweepStale() {
     int swept = 0;
-    for (final Directory dir in _candidates()) {
-      final int? owner = ownerOf(p.basename(dir.path));
+    for (final Directory dir in _listCandidates()) {
+      final int? owner = findOwner(p.basename(dir.path));
       if (owner != null && owner != pid && !_isRunning(owner)) {
         _deleteQuietly(dir);
         swept++;
@@ -66,7 +66,7 @@ class TempSpace {
     return swept;
   }
 
-  Iterable<Directory> _candidates() {
+  Iterable<Directory> _listCandidates() {
     try {
       return root
           .listSync(followLinks: false)
@@ -79,7 +79,7 @@ class TempSpace {
   }
 
   /// The pid in a name [create] made, or `null` for any other name.
-  static int? ownerOf(String name) {
+  static int? findOwner(String name) {
     final Match? match = RegExp(
       '^${RegExp.escape(prefix)}(\\d+)_',
     ).firstMatch(name);
@@ -104,7 +104,7 @@ class TempSpace {
 
   /// `true` unless `ps` says [pid] is not running. Where `ps` is missing,
   /// every pid counts as running, so nothing is swept.
-  static bool pidIsRunning(int pid) {
+  static bool isPidRunning(int pid) {
     try {
       return Process.runSync('ps', <String>['-p', '$pid']).exitCode == 0;
     } on ProcessException {

@@ -24,16 +24,16 @@ void main() {
   tearDown(() {
     // Undo any mode a permission test set, so the directory can be removed.
     if (!Platform.isWindows) {
-      _chmod(<String>['-R', 'u+rwx', tempDir.path]);
+      _runChmod(<String>['-R', 'u+rwx', tempDir.path]);
     }
     tempDir.deleteSync(recursive: true);
   });
 
-  File fileNamed(String name) =>
+  File locateFile(String name) =>
       File('${tempDir.path}${Platform.pathSeparator}$name');
 
   /// The names in [tempDir], so a test can see that no staging file is left.
-  List<String> entryNames() => <String>[
+  List<String> listEntryNames() => <String>[
     for (final FileSystemEntity entity in tempDir.listSync())
       entity.uri.pathSegments.lastWhere((String s) => s.isNotEmpty),
   ]..sort();
@@ -41,7 +41,7 @@ void main() {
   /// Backdates the file, so a later write is visible as a newer timestamp
   /// even when it rewrites identical bytes.
   File writeRaw(String name, String content) {
-    final File file = fileNamed(name)..writeAsStringSync(content);
+    final File file = locateFile(name)..writeAsStringSync(content);
     file.setLastModifiedSync(stale);
     return file;
   }
@@ -73,7 +73,7 @@ void main() {
         'steps': <dynamic>['1to2', '2to3'],
         'migratedAt': stale.toUtc().toIso8601String(),
       });
-      expect(entryNames(), <String>['v1.json']);
+      expect(listEntryNames(), <String>['v1.json']);
     });
 
     test('version 2 runs only the last step', () async {
@@ -174,7 +174,7 @@ void main() {
 
   group('migrateFile on content that is no document', () {
     test('a missing file is not created', () async {
-      final File missing = fileNamed('absent.json');
+      final File missing = locateFile('absent.json');
 
       await schema.migrateFile(missing);
 
@@ -197,7 +197,7 @@ void main() {
     }
 
     test('bytes that are not UTF-8 are left untouched', () async {
-      final File file = fileNamed('latin1.json');
+      final File file = locateFile('latin1.json');
       final List<int> bytes = <int>[0x7b, 0xff, 0xfe, 0x7d];
       file
         ..writeAsBytesSync(bytes)
@@ -230,7 +230,7 @@ void main() {
         }.entries)
           writeRaw(entry.key, entry.value): entry.value,
       };
-      Directory(fileNamed('nested.json').path).createSync();
+      Directory(locateFile('nested.json').path).createSync();
 
       await schema.migrateDirectory(tempDir);
 
@@ -254,7 +254,7 @@ void main() {
     });
 
     test('a missing directory is not created', () async {
-      final Directory missing = Directory(fileNamed('never-made').path);
+      final Directory missing = Directory(locateFile('never-made').path);
 
       await schema.migrateDirectory(missing);
 
@@ -264,7 +264,7 @@ void main() {
     test('an empty directory stays empty', () async {
       await schema.migrateDirectory(tempDir);
 
-      expect(entryNames(), isEmpty);
+      expect(listEntryNames(), isEmpty);
     });
   });
 
@@ -283,7 +283,7 @@ void main() {
     });
 
     test('reads a missing file as null', () async {
-      expect(await schema.readFile(fileNamed('absent.json')), isNull);
+      expect(await schema.readFile(locateFile('absent.json')), isNull);
     });
 
     test('reads a document this build may not act on as null, and leaves it '
@@ -302,8 +302,11 @@ void main() {
 
         expect(await schema.readFile(file), isNull, reason: entry.key);
       }
-      expectUntouched(fileNamed('newer.json'), contents['newer.json']!);
-      expectUntouched(fileNamed('malformed.json'), contents['malformed.json']!);
+      expectUntouched(locateFile('newer.json'), contents['newer.json']!);
+      expectUntouched(
+        locateFile('malformed.json'),
+        contents['malformed.json']!,
+      );
     });
 
     test('migrates an older document holding an unknown code in place, '
@@ -354,17 +357,17 @@ void main() {
         final NoteDto? readBack = await schema.readFile(file);
         expect(readBack?.payload, 'written');
         expect(readBack?.colour, NoteColour.yellow);
-        expect(entryNames(), <String>['note.json']);
+        expect(listEntryNames(), <String>['note.json']);
       },
     );
 
     test('creates a file that did not exist', () async {
-      final File file = fileNamed('new.json');
+      final File file = locateFile('new.json');
 
       await schema.writeFile(file, const NoteDto(payload: 'p'));
 
       expect(onDisk(file)['schemaVersion'], 3);
-      expect(entryNames(), <String>['new.json']);
+      expect(listEntryNames(), <String>['new.json']);
     });
 
     test('stages in <target>.tmp: a staging file a crash left behind is '
@@ -375,14 +378,14 @@ void main() {
       await schema.writeFile(file, const NoteDto(payload: 'p'));
 
       expect(onDisk(file)['payload'], 'p');
-      expect(entryNames(), <String>['note.json']);
+      expect(listEntryNames(), <String>['note.json']);
     });
 
     test('stages in <target>.tmp: a write whose staging path is taken fails '
         'and leaves the target untouched', () async {
       const String content = 'old content';
       final File file = writeRaw('note.json', content);
-      Directory(fileNamed('note.json.tmp').path).createSync();
+      Directory(locateFile('note.json.tmp').path).createSync();
 
       await expectLater(
         schema.writeFile(file, const NoteDto(payload: 'p')),
@@ -390,11 +393,11 @@ void main() {
       );
 
       expectUntouched(file, content);
-      expect(entryNames(), <String>['note.json', 'note.json.tmp']);
+      expect(listEntryNames(), <String>['note.json', 'note.json.tmp']);
     });
 
     test('a failed rename removes its staging file', () async {
-      final Directory occupied = Directory(fileNamed('note.json').path)
+      final Directory occupied = Directory(locateFile('note.json').path)
         ..createSync();
       File(
         '${occupied.path}${Platform.pathSeparator}inside.txt',
@@ -405,7 +408,7 @@ void main() {
         throwsA(isA<FileSystemException>()),
       );
 
-      expect(entryNames(), <String>['note.json']);
+      expect(listEntryNames(), <String>['note.json']);
       expect(
         <String>[
           for (final FileSystemEntity entity in occupied.listSync())
@@ -417,7 +420,7 @@ void main() {
   });
 
   group('file-system failures', () {
-    final String? skip = _permissionSkipReason();
+    final String? skip = _explainPermissionSkip();
 
     test('readFile reads an unreadable file as null and leaves it as it '
         'was', () async {
@@ -426,11 +429,11 @@ void main() {
         'payload': 'p',
       });
       final File file = writeRaw('locked.json', content);
-      _chmod(<String>['000', file.path]);
+      _runChmod(<String>['000', file.path]);
 
       expect(await schema.readFile(file), isNull);
 
-      _chmod(<String>['u+rw', file.path]);
+      _runChmod(<String>['u+rw', file.path]);
       expectUntouched(file, content);
     }, skip: skip);
 
@@ -441,23 +444,23 @@ void main() {
         'payload': 'p',
       });
       final File file = writeRaw('v1.json', content);
-      _chmod(<String>['a-w', tempDir.path]);
+      _runChmod(<String>['a-w', tempDir.path]);
 
       await expectLater(
         schema.migrateFile(file),
         throwsA(isA<FileSystemException>()),
       );
 
-      _chmod(<String>['u+w', tempDir.path]);
+      _runChmod(<String>['u+w', tempDir.path]);
       expectUntouched(file, content);
-      expect(entryNames(), <String>['v1.json']);
+      expect(listEntryNames(), <String>['v1.json']);
     }, skip: skip);
   });
 }
 
 /// Why the permission tests cannot run here, or null when they can: file modes
 /// are POSIX-only, and root reads and writes regardless of them.
-String? _permissionSkipReason() {
+String? _explainPermissionSkip() {
   if (Platform.isWindows) {
     return 'file modes are POSIX-only';
   }
@@ -465,7 +468,7 @@ String? _permissionSkipReason() {
   return (id.stdout as String).trim() == '0' ? 'root ignores file modes' : null;
 }
 
-void _chmod(List<String> arguments) {
+void _runChmod(List<String> arguments) {
   final ProcessResult result = Process.runSync('chmod', arguments);
   expect(result.exitCode, 0, reason: 'chmod ${arguments.join(' ')}');
 }

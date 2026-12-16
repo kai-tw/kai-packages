@@ -72,7 +72,7 @@ class FirebaseCrashlyticsAdapter extends LogDataSource {
   }
 
   @override
-  Future<void> debug(
+  Future<void> logDebug(
     String message, {
     Object? error,
     StackTrace? stackTrace,
@@ -83,7 +83,7 @@ class FirebaseCrashlyticsAdapter extends LogDataSource {
   }
 
   @override
-  Future<void> info(String message) async {
+  Future<void> logInfo(String message) async {
     if (!enabled) {
       return;
     }
@@ -99,7 +99,7 @@ class FirebaseCrashlyticsAdapter extends LogDataSource {
   }
 
   @override
-  Future<void> warning(
+  Future<void> logWarning(
     String message, {
     Object? error,
     StackTrace? stackTrace,
@@ -121,7 +121,7 @@ class FirebaseCrashlyticsAdapter extends LogDataSource {
   }
 
   @override
-  Future<void> error(
+  Future<void> logError(
     String message, {
     Object? error,
     StackTrace? stackTrace,
@@ -143,7 +143,7 @@ class FirebaseCrashlyticsAdapter extends LogDataSource {
   }
 
   @override
-  Future<void> fatal(
+  Future<void> logFatal(
     String message, {
     Object? error,
     StackTrace? stackTrace,
@@ -161,7 +161,7 @@ class FirebaseCrashlyticsAdapter extends LogDataSource {
   }
 
   @override
-  Future<void> event(String name, {Map<String, Object>? parameters}) async {
+  Future<void> logEvent(String name, {Map<String, Object>? parameters}) async {
     // No-op. An event is not a fault, and it is not a breadcrumb either — the
     // level exists for an analytics backend an app may wire later, and letting
     // it drip into crash reports meanwhile would make that wiring look like it

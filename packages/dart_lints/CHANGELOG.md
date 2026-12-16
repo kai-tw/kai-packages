@@ -30,6 +30,17 @@ reader sees of a function, and a noun there reads like a field.
 Upgrading reports every noun-named function. Disable the rule in an area
 until the renames land, and use `extraVerbs` for verbs the list lacks.
 
+This package's own public methods are renamed to start with a verb. The old
+names still work, as `@Deprecated` forwarders, and go in a later release:
+
+- `AreaCoverageCheck.uncovered` → `findUncovered`
+- `DartLintsConfig.optionsFor` → `resolveOptionsFor`
+- `RuleRegistry.byName` → `findByName`
+- `FileSystemProbe.dartFilesUnder` → `listDartFilesUnder`. This one is
+  abstract, so a class that implements `FileSystemProbe` must now implement
+  `listDartFilesUnder`. `FileSystemProbe` gains a `const` constructor, and
+  `SystemFileSystemProbe` extends it rather than implementing it.
+
 ## 0.11.0
 
 **Requires analyzer 13.1 or later, below 15** (was 9 or 10), which is what Flutter 3.50's

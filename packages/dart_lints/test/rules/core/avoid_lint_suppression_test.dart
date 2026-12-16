@@ -12,7 +12,7 @@ import 'package:test/test.dart';
 /// Both exemption lists are supplied here rather than defaulted: the rule ships
 /// with them empty, because an exemption is a claim about one project's code
 /// and inheriting another project's would be silent.
-List<LintViolation> _lint(
+List<LintViolation> _runLint(
   String source, {
   String path = 'lib/features/foo/foo_page.dart',
   List<String> generatedFiles = const <String>['firebase_options.dart'],
@@ -40,7 +40,7 @@ void main() {
       '[boundary] `// ignore:` before a declaration — the shipped shape',
       () {
         expect(
-          _lint('// ignore: deprecated_member_use\nfinal int x = 1;'),
+          _runLint('// ignore: deprecated_member_use\nfinal int x = 1;'),
           hasLength(1),
         );
       },
@@ -48,33 +48,33 @@ void main() {
 
     test('[boundary] `// ignore_for_file:` header', () {
       expect(
-        _lint('// ignore_for_file: lines_longer_than_80_chars\nint x = 1;'),
+        _runLint('// ignore_for_file: lines_longer_than_80_chars\nint x = 1;'),
         hasLength(1),
       );
     });
 
     test('[partition] no space after the slashes', () {
-      expect(_lint('//ignore: foo\nint x = 1;'), hasLength(1));
+      expect(_runLint('//ignore: foo\nint x = 1;'), hasLength(1));
     });
 
     test('[partition] space before the colon', () {
-      expect(_lint('// ignore : foo\nint x = 1;'), hasLength(1));
+      expect(_runLint('// ignore : foo\nint x = 1;'), hasLength(1));
     });
 
     test('[error-guessing] the rule cannot suppress itself', () {
       expect(
-        _lint('// ignore: avoid_lint_suppression\nint x = 1;'),
+        _runLint('// ignore: avoid_lint_suppression\nint x = 1;'),
         hasLength(1),
       );
     });
 
     test('[partition] trailing suppression on the same line as code', () {
-      expect(_lint('int x = 1; // ignore: foo'), hasLength(1));
+      expect(_runLint('int x = 1; // ignore: foo'), hasLength(1));
     });
 
     test('[partition] every occurrence is reported, not just the first', () {
       expect(
-        _lint('// ignore: a\nint x = 1;\n// ignore: b\nint y = 2;'),
+        _runLint('// ignore: a\nint x = 1;\n// ignore: b\nint y = 2;'),
         hasLength(2),
       );
     });
@@ -82,12 +82,12 @@ void main() {
 
   group('non-suppressions are left alone', () {
     test('[boundary] an ordinary comment', () {
-      expect(_lint('// the cache is best-effort\nint x = 1;'), isEmpty);
+      expect(_runLint('// the cache is best-effort\nint x = 1;'), isEmpty);
     });
 
     test('[error-guessing] prose that merely contains the word', () {
       expect(
-        _lint('// we deliberately ignore: nothing here\nint x = 1;'),
+        _runLint('// we deliberately ignore: nothing here\nint x = 1;'),
         isEmpty,
       );
     });
@@ -95,17 +95,17 @@ void main() {
     test('[boundary] a STRING LITERAL holding the text is not a suppression — '
         'this is why the rule walks tokens instead of raw source', () {
       expect(
-        _lint("const String s = '// ignore: deprecated_member_use';"),
+        _runLint("const String s = '// ignore: deprecated_member_use';"),
         isEmpty,
       );
     });
 
     test('[partition] dartdoc is not an analyzer suppression', () {
-      expect(_lint('/// ignore: foo\nint x = 1;'), isEmpty);
+      expect(_runLint('/// ignore: foo\nint x = 1;'), isEmpty);
     });
 
     test('[partition] a block comment is not an analyzer suppression', () {
-      expect(_lint('/* ignore: foo */\nint x = 1;'), isEmpty);
+      expect(_runLint('/* ignore: foo */\nint x = 1;'), isEmpty);
     });
   });
 
@@ -114,7 +114,7 @@ void main() {
       '[boundary] firebase_options.dart writes its own header each regen',
       () {
         expect(
-          _lint(
+          _runLint(
             '// ignore_for_file: lines_longer_than_80_chars\nint x = 1;',
             path: 'lib/firebase_options.dart',
           ),
@@ -127,7 +127,7 @@ void main() {
       '[partition] a hand-written file with a similar name is NOT exempt',
       () {
         expect(
-          _lint(
+          _runLint(
             '// ignore: foo\nint x = 1;',
             path: 'lib/core/my_firebase_options_helper.dart',
           ),
@@ -139,7 +139,7 @@ void main() {
   group('sanctioned exemptions — language/framework leaves no alternative', () {
     test('[boundary] the M3 year2023 flag ships deprecated', () {
       expect(
-        _lint(
+        _runLint(
           '// ignore: deprecated_member_use\nfinal bool y = false;',
           path: 'lib/app/theme/app_theme.dart',
         ),
@@ -149,7 +149,7 @@ void main() {
 
     test('[boundary] `is` is a reserved word, so Icelandic must be `is_`', () {
       expect(
-        _lint(
+        _runLint(
           '// ignore: constant_identifier_names\nfinal int x = 1;',
           path: 'lib/features/locale_system/domain/entities/known_locale.dart',
         ),
@@ -160,7 +160,7 @@ void main() {
     test('[error-guessing] the allowlist is per DIAGNOSTIC, not per file — '
         'a sanctioned file cannot suppress anything else', () {
       expect(
-        _lint(
+        _runLint(
           '// ignore: avoid_hardcoded_color\nfinal int x = 1;',
           path: 'lib/app/theme/app_theme.dart',
         ),

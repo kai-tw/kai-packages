@@ -88,7 +88,7 @@ Future<void> prepareTestProcess({
   final MemoryProbe probe = MemoryProbe();
   final QueueSettings settings = QueueSettings.fromEnvironment(
     env,
-    memoryBytes: await probe.totalBytes(),
+    memoryBytes: await probe.readTotalBytes(),
   );
   final TestQueue queue = TestQueue(
     pool: SlotPool(settings.directory, settings.slotCount),

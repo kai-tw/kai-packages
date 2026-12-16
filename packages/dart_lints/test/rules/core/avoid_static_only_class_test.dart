@@ -5,7 +5,7 @@ import 'package:dart_lints/src/rules/core/avoid_static_only_class.dart';
 import 'package:test/test.dart';
 
 /// Parses [source] syntactically and runs the rule's visitor over it.
-List<LintViolation> _lint(
+List<LintViolation> _runLint(
   String source, {
   String path = 'lib/foo.dart',
   List<String> exemptFiles = const <String>[],
@@ -29,7 +29,7 @@ void main() {
       'common shape, and exactly what the stock rule exempts',
       () {
         expect(
-          _lint('''
+          _runLint('''
 class LocaleUtils {
   LocaleUtils._();
   static String normalize(String tag) => tag.toLowerCase();
@@ -45,7 +45,7 @@ class LocaleUtils {
       'the constructor does nothing on an already-uninstantiable class',
       () {
         expect(
-          _lint('''
+          _runLint('''
 abstract final class DebounceKeys {
   DebounceKeys._();
   static const search = 'search';
@@ -60,7 +60,7 @@ abstract final class DebounceKeys {
       '[partition] sealed, with nothing in the file extending it — a root '
       'with no hierarchy under it is still just a namespace',
       () {
-        expect(_lint('sealed class X { static void a() {} }'), hasLength(1));
+        expect(_runLint('sealed class X { static void a() {} }'), hasLength(1));
       },
     );
 
@@ -69,7 +69,7 @@ abstract final class DebounceKeys {
       '— being IN a hierarchy is not the same as being a root of one',
       () {
         expect(
-          _lint(
+          _runLint(
             'sealed class Base { const Base(); }\n'
             'final class Leaf extends Base { const Leaf(); }\n'
             'class Bag { Bag._(); static void a() {} }',
@@ -80,23 +80,23 @@ abstract final class DebounceKeys {
     );
 
     test('[partition] base', () {
-      expect(_lint('base class X { static void a() {} }'), hasLength(1));
+      expect(_runLint('base class X { static void a() {} }'), hasLength(1));
     });
 
     test('[partition] a plain class with no constructor at all', () {
-      expect(_lint('class X { static void a() {} }'), hasLength(1));
+      expect(_runLint('class X { static void a() {} }'), hasLength(1));
     });
 
     test('[partition] a const private constructor', () {
       expect(
-        _lint('class X { const X._(); static void a() {} }'),
+        _runLint('class X { const X._(); static void a() {} }'),
         hasLength(1),
       );
     });
 
     test('[partition] a factory constructor alongside statics', () {
       expect(
-        _lint(
+        _runLint(
           'class X { factory X._make() => X._(); X._(); '
           'static void a() {} }',
         ),
@@ -105,14 +105,17 @@ abstract final class DebounceKeys {
     });
 
     test('[partition] a static getter counts as a static member', () {
-      expect(_lint('class X { X._(); static int get a => 1; }'), hasLength(1));
+      expect(
+        _runLint('class X { X._(); static int get a => 1; }'),
+        hasLength(1),
+      );
     });
 
     test(
       '[error-guessing] two static-only classes in one file both report',
       () {
         expect(
-          _lint(
+          _runLint(
             'class X { X._(); static void a() {} }\n'
             'class Y { static void b() {} }',
           ),
@@ -129,7 +132,7 @@ abstract final class DebounceKeys {
       'left to close',
       () {
         expect(
-          _lint('''
+          _runLint('''
 abstract final class DebounceKeys {
   static const search = 'search';
   static const sync = 'sync';
@@ -141,35 +144,35 @@ abstract final class DebounceKeys {
     );
 
     test('[partition] plain abstract (no final), no constructor', () {
-      expect(_lint('abstract class X { static void a() {} }'), isEmpty);
+      expect(_runLint('abstract class X { static void a() {} }'), isEmpty);
     });
 
     test('[boundary] a normal class mixing instance and static members', () {
       expect(
-        _lint('class X { int a = 1; static void b() {} }'),
+        _runLint('class X { int a = 1; static void b() {} }'),
         isEmpty,
       );
     });
 
     test('[partition] every member is an instance member', () {
-      expect(_lint('class X { void a() {} }'), isEmpty);
+      expect(_runLint('class X { void a() {} }'), isEmpty);
     });
 
     test('[partition] an empty class — nothing to move anywhere', () {
-      expect(_lint('class X {}'), isEmpty);
+      expect(_runLint('class X {}'), isEmpty);
     });
 
     test(
       '[partition] only a private constructor, no other members — not a '
       'namespace, just an uninstantiable marker',
       () {
-        expect(_lint('class X { X._(); }'), isEmpty);
+        expect(_runLint('class X { X._(); }'), isEmpty);
       },
     );
 
     test('[partition] a single instance field among statics', () {
       expect(
-        _lint('class X { X._(); int a = 1; static void b() {} }'),
+        _runLint('class X { X._(); int a = 1; static void b() {} }'),
         isEmpty,
       );
     });
@@ -180,7 +183,7 @@ abstract final class DebounceKeys {
       'AST alone cannot see that this class has any instance member',
       () {
         expect(
-          _lint('''
+          _runLint('''
 abstract class CatalogEntryDto with _\$CatalogEntryDto {
   const factory CatalogEntryDto({required String family}) =
       _CatalogEntryDto;
@@ -200,7 +203,7 @@ abstract class CatalogEntryDto with _\$CatalogEntryDto {
       'any instance method exists, so these cannot be instance methods',
       () {
         expect(
-          _lint('''
+          _runLint('''
 class QuotaNoticeSnackBar extends NoticeSnackBar {
   QuotaNoticeSnackBar({super.key}) : super(margin: _noticeMargin);
 
@@ -219,7 +222,7 @@ class QuotaNoticeSnackBar extends NoticeSnackBar {
       'whole answer',
       () {
         expect(
-          _lint('''
+          _runLint('''
 sealed class ImportStageResult {
   const ImportStageResult();
 
@@ -238,7 +241,7 @@ final class ImportStageStaged extends ImportStageResult {
     );
 
     test('[partition] a plain class mixing in a mixin', () {
-      expect(_lint('class X with M { static void a() {} }'), isEmpty);
+      expect(_runLint('class X with M { static void a() {} }'), isEmpty);
     });
   });
 
@@ -248,7 +251,7 @@ final class ImportStageStaged extends ImportStageResult {
       "author's to restructure",
       () {
         expect(
-          _lint(
+          _runLint(
             'class DefaultFirebaseOptions { '
             'DefaultFirebaseOptions._(); '
             'static const x = 1; }',
@@ -264,7 +267,7 @@ final class ImportStageStaged extends ImportStageResult {
       '[partition] a hand-written file with a similar name is NOT exempt',
       () {
         expect(
-          _lint(
+          _runLint(
             'class X { X._(); static void a() {} }',
             path: 'lib/core/my_firebase_options_helper.dart',
             exemptFiles: <String>['firebase_options.dart'],

@@ -7,7 +7,7 @@ void main() {
   final DateTime now = DateTime.utc(2026, 9, 3, 12);
   const StampRepairPolicy policy = StampRepairPolicy();
 
-  TimeReading reading({
+  TimeReading makeReading({
     TimeConfidence confidence = TimeConfidence.anchored,
     Duration uncertainty = Duration.zero,
   }) => TimeReading(utc: now, confidence: confidence, uncertainty: uncertainty);
@@ -15,7 +15,7 @@ void main() {
   test('a stamp inside the tolerance is left alone', () {
     final StampRepairDecision decision = policy.inspect(
       stamp: now.add(const Duration(minutes: 4)),
-      now: reading(),
+      now: makeReading(),
     );
 
     expect(decision.action, StampRepairAction.keep);
@@ -25,7 +25,7 @@ void main() {
   test('a stamp beyond the tolerance is re-issued at the trusted instant', () {
     final StampRepairDecision decision = policy.inspect(
       stamp: now.add(const Duration(days: 3)),
-      now: reading(),
+      now: makeReading(),
     );
 
     expect(decision.action, StampRepairAction.repair);
@@ -41,7 +41,7 @@ void main() {
     ]) {
       final StampRepairDecision decision = policy.inspect(
         stamp: now.add(const Duration(days: 3)),
-        now: reading(confidence: confidence),
+        now: makeReading(confidence: confidence),
       );
 
       // "Ask again later" is not "this stamp is fine". A device that is
@@ -56,7 +56,7 @@ void main() {
     // wide reading accuses fewer stamps, not more.
     final StampRepairDecision decision = policy.inspect(
       stamp: now.add(const Duration(minutes: 20)),
-      now: reading(uncertainty: const Duration(minutes: 30)),
+      now: makeReading(uncertainty: const Duration(minutes: 30)),
     );
 
     expect(decision.action, StampRepairAction.keep);
@@ -65,7 +65,7 @@ void main() {
   test('a stamp in the past is never a repair candidate', () {
     final StampRepairDecision decision = policy.inspect(
       stamp: now.subtract(const Duration(days: 400)),
-      now: reading(),
+      now: makeReading(),
     );
 
     expect(decision.action, StampRepairAction.keep);
@@ -84,7 +84,7 @@ void main() {
         policy.plan<DateTime>(
           stamps,
           stampOf: (DateTime stamp) => stamp,
-          now: reading(),
+          now: makeReading(),
         ),
         <DateTime>[stamps[1], stamps[3]],
       );
@@ -95,7 +95,7 @@ void main() {
         policy.plan<DateTime>(
           <DateTime>[now.add(const Duration(days: 3))],
           stampOf: (DateTime stamp) => stamp,
-          now: reading(confidence: TimeConfidence.deviceOnly),
+          now: makeReading(confidence: TimeConfidence.deviceOnly),
         ),
         isEmpty,
       );

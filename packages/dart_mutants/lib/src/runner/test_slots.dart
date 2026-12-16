@@ -52,7 +52,7 @@ class TestSlots {
     final Map<String, String> env = Platform.environment;
     final QueueSettings settings = QueueSettings.fromEnvironment(
       env,
-      memoryBytes: await MemoryProbe().totalBytes(),
+      memoryBytes: await MemoryProbe().readTotalBytes(),
     );
     final String held = (env[QueueSettings.heldVariable] ?? '').trim();
     if (held.isEmpty) {
@@ -64,7 +64,7 @@ class TestSlots {
     }
     return TestSlots.inherited(
       settings.directory,
-      slotNumbers(held),
+      listSlotNumbers(held),
       maxWait: maxWait,
     );
   }
@@ -72,7 +72,7 @@ class TestSlots {
   /// The slot numbers in `$TEST_QUEUE_HELD`, such as `0,1`.
   ///
   /// Throws a [FormatException] for anything else.
-  static List<int> slotNumbers(String held) {
+  static List<int> listSlotNumbers(String held) {
     final List<int> numbers = <int>[];
     for (final String part in held.split(',')) {
       final int? number = int.tryParse(part.trim());
@@ -128,7 +128,7 @@ class TestSlots {
   File get _releaseMark => File(p.join(directory.path, 'released'));
 
   /// How many slots nobody holds right now.
-  int free() {
+  int countFree() {
     if (_pool case final SlotPool pool) {
       return pool.survey().where((SlotStatus s) => s.holder == null).length;
     }
@@ -190,7 +190,7 @@ class TestSlots {
           return null;
         }
         if (waited.elapsed >= maxWait) {
-          throw SlotWaitException(waited.elapsed, _holders());
+          throw SlotWaitException(waited.elapsed, _listHolders());
         }
         await next.moveNext();
         slot = _tryAcquire(ticket);
@@ -229,8 +229,8 @@ class TestSlots {
     if (ticket == null || tickets == null) {
       return false;
     }
-    final int ahead = tickets.waitingAhead(ticket);
-    return ahead > 0 && ahead >= free();
+    final int ahead = tickets.countWaitingAhead(ticket);
+    return ahead > 0 && ahead >= countFree();
   }
 
   /// The first free slot, now held, or `null` when every one is taken, or
@@ -241,7 +241,7 @@ class TestSlots {
       if (_isBehindOthers(ticket)) {
         return null;
       }
-      final HeldSlots? held = pool.tryAcquire(1, _holder());
+      final HeldSlots? held = pool.tryAcquire(1, _describeHolder());
       if (held == null) {
         return null;
       }
@@ -256,7 +256,7 @@ class TestSlots {
   }
 
   /// Who holds each slot now, for a [SlotWaitException].
-  List<String> _holders() {
+  List<String> _listHolders() {
     final DateTime now = DateTime.now();
     return <String>[
       for (final SlotStatus status in _pool?.survey() ?? const <SlotStatus>[])
@@ -266,7 +266,7 @@ class TestSlots {
   }
 
   /// What a slot's holder file says while a lane holds it.
-  SlotHolder _holder() => SlotHolder(
+  SlotHolder _describeHolder() => SlotHolder(
     pid: pid,
     label: p.basename(Directory.current.path),
     workingDirectory: Directory.current.path,

@@ -61,7 +61,7 @@ Future<void> main(List<String> arguments) async {
     return;
   }
   if (scope != null && scope.lines.isEmpty) {
-    exitCode = _nothingToMutate(args);
+    exitCode = _reportNothingToMutate(args);
     return;
   }
   exitCode = await _runAndReport(args, scope, slots);
@@ -97,7 +97,7 @@ enum _RunSignalCommand {
       stderr.writeln('usage: dart_mutants $name [<pid>]');
       return 64; // EX_USAGE
     }
-    final RunRecord? run = _target(pid);
+    final RunRecord? run = _findTarget(pid);
     if (run == null) {
       return 2;
     }
@@ -111,9 +111,9 @@ enum _RunSignalCommand {
   /// The run with [pid], or without one the single run in the current
   /// directory's package — or `null`, having said on stderr why there is no
   /// single one.
-  RunRecord? _target(int? pid) {
-    final String package = RunRecord.packageOf(Directory.current.path);
-    final List<RunRecord> runs = RunRecord.live()
+  RunRecord? _findTarget(int? pid) {
+    final String package = RunRecord.findPackage(Directory.current.path);
+    final List<RunRecord> runs = RunRecord.listLive()
         .where(
           (RunRecord r) =>
               pid == null ? r.packagePath == package : r.pid == pid,
@@ -150,7 +150,7 @@ Future<DiffScope?> _diffScope(ArgResults args) async {
 /// Says there is nothing to mutate, and writes the empty review a --review
 /// caller is waiting for; the exit code, 1 only when that could not be
 /// written.
-int _nothingToMutate(ArgResults args) {
+int _reportNothingToMutate(ArgResults args) {
   stdout.writeln(
     'the change since ${args['diff']} only deletes lines, or touches no Dart '
     'file under lib/ — nothing new to mutate.',
@@ -211,7 +211,7 @@ Future<int> _runAndReport(
   );
 
   RunRecord? record;
-  final MutationTestRunner runner = _runner(
+  final MutationTestRunner runner = _buildRunner(
     args,
     scope,
     checks,
@@ -242,14 +242,14 @@ Future<int> _runAndReport(
   if (!written || report.isAborted) {
     return 1;
   }
-  return _verdict(report, args, quiet: jsonOnStdout);
+  return _decideExitCode(report, args, quiet: jsonOnStdout);
 }
 
 /// This run's [RunRecord], or `null` when it cannot be written — the run
 /// goes on, said to be out of reach of pause, resume and stop.
 RunRecord? _announce() {
   try {
-    return RunRecord.start(RunRecord.packageOf(Directory.current.path));
+    return RunRecord.start(RunRecord.findPackage(Directory.current.path));
   } on FileSystemException catch (e) {
     stderr.writeln(
       'note: could not record this run for dart_mutants pause, resume and '
@@ -261,7 +261,7 @@ RunRecord? _announce() {
 }
 
 /// `--max-memory` in bytes, or `null` for `0`, no limit. Already validated.
-int? _maxMemory(ArgResults args) =>
+int? _parseMaxMemory(ArgResults args) =>
     switch (int.parse(args['max-memory'] as String)) {
       0 => null,
       final int gigabytes => gigabytes * 1024 * 1024 * 1024,
@@ -274,7 +274,7 @@ Duration? _testTimeout(ArgResults args) =>
       final int seconds => Duration(seconds: seconds),
     };
 
-MutationTestRunner _runner(
+MutationTestRunner _buildRunner(
   ArgResults args,
   DiffScope? scope,
   _CompileChecks checks,
@@ -295,32 +295,36 @@ MutationTestRunner _runner(
   ),
   // Already validated by _parseAndValidate — safe to parse again here
   // rather than thread the number through as a second return value.
-  maxMemory: _maxMemory(args),
+  maxMemory: _parseMaxMemory(args),
   testTimeout: _testTimeout(args),
   baselineFactor: double.parse(args['baseline-factor'] as String),
-  baselineTimeout: _optionalSeconds(args['baseline-timeout'] as String?),
+  baselineTimeout: _parseOptionalSeconds(args['baseline-timeout'] as String?),
   selectByCoverage: args['select-by-coverage'] as bool,
   // `auto` is the one value that is not a number: null opens a lane per
   // free slot.
   workers: int.tryParse(args['workers'] as String),
   slots: slots,
-  runBudget: _optionalBudget(args['max-minutes'] as String?),
+  runBudget: _parseOptionalBudget(args['max-minutes'] as String?),
   journalPath: args['journal'] as String?,
-  lines: scope?.lines ?? _lines(args),
-  perLine: _perLine(args) ?? (scope == null ? null : 1),
+  lines: scope?.lines ?? _parseLines(args),
+  perLine: _parsePerLine(args) ?? (scope == null ? null : 1),
   onJournalDiscarded: (String reason) => stderr.writeln(
     'note: the journal at ${args['journal']} was started over — $reason — '
     'so every mutant runs.',
   ),
   onPlan: _planPrinter(quiet: quiet),
-  onProgress: _progressPrinter(quiet: quiet),
+  onProgress: _makeProgressPrinter(quiet: quiet),
 );
 
 /// The exit code of a run that finished and whose report was written: 1 for
 /// any undetected mutant. In review mode the comments are the finding, so
 /// the run passes once they are written — unless the caller asked for any
 /// survivor to fail it.
-int _verdict(MutationRunReport report, ArgResults args, {required bool quiet}) {
+int _decideExitCode(
+  MutationRunReport report,
+  ArgResults args, {
+  required bool quiet,
+}) {
   final bool anyUndetected = report.files.any(
     (FileMutationReport f) => f.undetected > 0,
   );
@@ -330,7 +334,7 @@ int _verdict(MutationRunReport report, ArgResults args, {required bool quiet}) {
   }
   final List<Map<String, Object>> comments = reviewComments(
     report,
-    repoRoot: _repoRoot(),
+    repoRoot: _findRepoRoot(),
   );
   if (!_writeReport(
     reviewPath,
@@ -535,7 +539,7 @@ ArgParser _buildParser() {
 
 /// The repository the review's paths are relative to: the git top level
 /// above the working directory, or the working directory itself.
-String _repoRoot() {
+String _findRepoRoot() {
   final ProcessResult result = Process.runSync('git', <String>[
     'rev-parse',
     '--show-toplevel',
@@ -581,7 +585,7 @@ ArgResults? _parseAndValidate(List<String> arguments, ArgParser parser) {
     return null;
   }
 
-  final String? optionError = _optionError(args);
+  final String? optionError = _checkOptions(args);
   if (optionError != null) {
     stderr.writeln(optionError);
     exitCode = 64;
@@ -592,15 +596,15 @@ ArgResults? _parseAndValidate(List<String> arguments, ArgParser parser) {
 }
 
 /// The first thing wrong with any option's value, or `null` if nothing is.
-String? _optionError(ArgResults args) =>
+String? _checkOptions(ArgResults args) =>
     _reviewOptionError(args) ??
-    _timeoutOptionError(args) ??
-    _maxMinutesOptionError(args) ??
-    _slotWaitOptionError(args) ??
-    _outputOptionError(args) ??
-    _workersOptionError(args) ??
-    _perLineOptionError(args) ??
-    _linesOptionError(args);
+    _checkTimeoutOption(args) ??
+    _checkMaxMinutesOption(args) ??
+    _checkSlotWaitOption(args) ??
+    _checkOutputOption(args) ??
+    _checkWorkersOption(args) ??
+    _checkPerLineOption(args) ??
+    _checkLinesOption(args);
 
 /// What is wrong with how --diff, --review, --fail-on-survivors and --lines
 /// are combined, or `null` if nothing is.
@@ -618,7 +622,7 @@ String? _reviewOptionError(ArgResults args) {
   return null;
 }
 
-String? _perLineOptionError(ArgResults args) {
+String? _checkPerLineOption(ArgResults args) {
   final String? perLine = args['per-line'] as String?;
   return perLine != null && (int.tryParse(perLine) ?? 0) < 1
       ? '--per-line must be a positive whole number'
@@ -628,12 +632,12 @@ String? _perLineOptionError(ArgResults args) {
 /// What is wrong with --lines, or `null` if nothing is. A --lines file that
 /// is not among the files given would silently narrow nothing, so it is
 /// refused.
-String? _linesOptionError(ArgResults args) {
-  final Set<String> targets = args.rest.map(_absolute).toSet();
+String? _checkLinesOption(ArgResults args) {
+  final Set<String> targets = args.rest.map(_makeAbsolute).toSet();
   for (final String value in args['lines'] as List<String>) {
     try {
       final String file = LineSelection.parse(value).file;
-      if (!targets.contains(_absolute(file))) {
+      if (!targets.contains(_makeAbsolute(file))) {
         return '--lines names $file, which is not among the files given';
       }
     } on FormatException catch (e) {
@@ -643,10 +647,10 @@ String? _linesOptionError(ArgResults args) {
   return null;
 }
 
-String _absolute(String path) => p.normalize(p.absolute(path));
+String _makeAbsolute(String path) => p.normalize(p.absolute(path));
 
 /// --lines as the runner takes it, or `null` when none was given.
-Map<String, Set<int>>? _lines(ArgResults args) {
+Map<String, Set<int>>? _parseLines(ArgResults args) {
   final List<String> values = args['lines'] as List<String>;
   if (values.isEmpty) {
     return null;
@@ -659,11 +663,11 @@ Map<String, Set<int>>? _lines(ArgResults args) {
   return lines;
 }
 
-int? _perLine(ArgResults args) =>
+int? _parsePerLine(ArgResults args) =>
     int.tryParse(args['per-line'] as String? ?? '');
 
 /// What is wrong with `--max-memory`, or `null` if nothing is.
-String? _maxMemoryOptionError(ArgResults args) {
+String? _checkMaxMemoryOption(ArgResults args) {
   final int? gigabytes = int.tryParse(args['max-memory'] as String);
   if (gigabytes == null || gigabytes < 0) {
     return '--max-memory must be a whole number of GB, 0 or more';
@@ -673,7 +677,7 @@ String? _maxMemoryOptionError(ArgResults args) {
 
 /// What is wrong with the three timeout options or `--max-memory`, or
 /// `null` if nothing is.
-String? _timeoutOptionError(ArgResults args) {
+String? _checkTimeoutOption(ArgResults args) {
   final int? testTimeout = int.tryParse(args['test-timeout'] as String);
   if (testTimeout == null || testTimeout < 0) {
     return '--test-timeout must be a whole number of seconds, 0 or more';
@@ -688,13 +692,13 @@ String? _timeoutOptionError(ArgResults args) {
   if (factor == null || !factor.isFinite || factor < 0) {
     return '--baseline-factor must be a number, 0 or more';
   }
-  return _maxMemoryOptionError(args);
+  return _checkMaxMemoryOption(args);
 }
 
 /// What is wrong with --max-minutes, or `null`. Its own check rather than a
-/// fourth branch of [_timeoutOptionError]: those three bound one command
+/// fourth branch of [_checkTimeoutOption]: those three bound one command
 /// each, this one bounds the whole run.
-String? _maxMinutesOptionError(ArgResults args) {
+String? _checkMaxMinutesOption(ArgResults args) {
   final String? maxMinutes = args['max-minutes'] as String?;
   return maxMinutes != null && !_isPositiveNumber(maxMinutes)
       ? '--max-minutes must be a positive number of minutes'
@@ -702,7 +706,7 @@ String? _maxMinutesOptionError(ArgResults args) {
 }
 
 /// What is wrong with --slot-wait, or `null`.
-String? _slotWaitOptionError(ArgResults args) {
+String? _checkSlotWaitOption(ArgResults args) {
   final int? seconds = int.tryParse(args['slot-wait'] as String);
   return seconds == null || seconds < 0
       ? '--slot-wait must be a whole number of seconds, 0 or more'
@@ -713,7 +717,7 @@ String? _slotWaitOptionError(ArgResults args) {
 /// run, or `null`.
 /// Checked up front: a run can take hours, and finding out at the end that
 /// the report has nowhere to go loses all of it.
-String? _outputOptionError(ArgResults args) {
+String? _checkOutputOption(ArgResults args) {
   for (final String option in <String>['output', 'history', 'journal']) {
     final String? path = args[option] as String?;
     if (path != null &&
@@ -777,7 +781,7 @@ bool _writeReport(String path, String json) {
   }
 }
 
-String? _workersOptionError(ArgResults args) {
+String? _checkWorkersOption(ArgResults args) {
   final String given = args['workers'] as String;
   final int? workers = int.tryParse(given);
   return given != 'auto' && (workers == null || workers < 1)
@@ -797,10 +801,10 @@ bool _isPositiveNumber(String value) {
   return number != null && number.isFinite && number > 0;
 }
 
-Duration? _optionalSeconds(String? value) =>
+Duration? _parseOptionalSeconds(String? value) =>
     value == null ? null : Duration(seconds: int.parse(value));
 
-RunBudget? _optionalBudget(String? value) => value == null
+RunBudget? _parseOptionalBudget(String? value) => value == null
     ? null
     : RunBudget(
         Duration(milliseconds: (double.parse(value) * 60000).round()),
@@ -821,12 +825,12 @@ void _printBudget(MutationRunReport report) {
   final Duration? budget = report.mutantTimeout;
   if (baseline != null && budget != null) {
     stdout.writeln(
-      'baseline ${_formatSeconds(baseline)}, ${_budgetPhrase(budget)}',
+      'baseline ${_formatSeconds(baseline)}, ${_describeBudget(budget)}',
     );
   }
 }
 
-String _budgetPhrase(Duration budget) =>
+String _describeBudget(Duration budget) =>
     'each mutant given at least ${_formatSeconds(budget)} a test file';
 
 void _printPlan(RunPlan plan) {
@@ -841,7 +845,7 @@ void _printPlan(RunPlan plan) {
   stdout.writeln(
     '${_count(plan.mutantCount, 'mutant')} in '
     '${_count(plan.fileCount, 'file')}$reused — '
-    '$baselinePhrase${_budgetPhrase(plan.budget)}',
+    '$baselinePhrase${_describeBudget(plan.budget)}',
   );
 }
 
@@ -849,7 +853,7 @@ void _printPlan(RunPlan plan) {
 void Function(RunPlan)? _planPrinter({required bool quiet}) =>
     quiet ? null : _printPlan;
 
-void Function(MutantProgress)? _progressPrinter({required bool quiet}) =>
+void Function(MutantProgress)? _makeProgressPrinter({required bool quiet}) =>
     quiet ? null : _printProgress;
 
 String _count(int n, String noun) => '$n $noun${n == 1 ? '' : 's'}';

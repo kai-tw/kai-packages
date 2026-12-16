@@ -174,7 +174,7 @@ void _registerCapture({
   required Set<String> Function() bundledFamilies,
 }) {
   final String fileName =
-      '${screen.name}${_textScaleTag(screen.textScale)}__${viewport.id}'
+      '${screen.name}${_tagTextScale(screen.textScale)}__${viewport.id}'
       '__${state.name}__${brightness.name}__${locale.toLanguageTag()}.png';
   final String outputPath = '${config.outputRoot}/${spec.slug}/$fileName';
   final double dpr = viewport.devicePixelRatio ?? config.devicePixelRatio;
@@ -228,7 +228,7 @@ void _registerCapture({
       outputPath: outputPath,
     );
 
-    expect(produced, viewport.pixelSizeAt(dpr));
+    expect(produced, viewport.computePixelSizeAt(dpr));
     final File file = File(outputPath);
     expect(file.existsSync(), isTrue);
     expect(file.lengthSync(), greaterThan(0));
@@ -243,5 +243,5 @@ String _show(Set<String> filter) => filter.isEmpty ? '(all)' : filter.join(',');
 /// screen in the same state* — every other field matches, so without this the
 /// two write one path and the survivor is whichever ran last. Absent at 1.0 so
 /// the ordinary case keeps the shorter name it has always had.
-String _textScaleTag(double textScale) =>
+String _tagTextScale(double textScale) =>
     textScale == 1.0 ? '' : '__text${(textScale * 100).round()}';

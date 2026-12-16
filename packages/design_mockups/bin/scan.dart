@@ -45,7 +45,7 @@ Future<void> main(List<String> args) async {
       .substring('--out='.length);
 
   final String projectRoot = Directory.current.path;
-  final String packageName = _packageName(projectRoot);
+  final String packageName = _readPackageName(projectRoot);
 
   int refused = 0;
   final List<DiscoveredPreview> previews = await scanPreviews(
@@ -90,7 +90,7 @@ Future<void> main(List<String> args) async {
 /// The consuming project's package name, so previews under `lib/` are imported
 /// by `package:` URI rather than by a path that only resolves from one
 /// directory.
-String _packageName(String projectRoot) {
+String _readPackageName(String projectRoot) {
   final File pubspec = File(p.join(projectRoot, 'pubspec.yaml'));
   if (!pubspec.existsSync()) {
     throw StateError(

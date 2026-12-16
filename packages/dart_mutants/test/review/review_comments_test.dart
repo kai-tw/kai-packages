@@ -6,7 +6,7 @@ import 'package:dart_mutants/src/runner/mutant_verdict.dart';
 import 'package:dart_mutants/src/runner/mutation_run_report.dart';
 import 'package:test/test.dart';
 
-MutantResult _survivor(int line, {bool uncovered = false}) => MutantResult(
+MutantResult _makeSurvivor(int line, {bool uncovered = false}) => MutantResult(
   mutant: Mutant(
     filePath: '/repo/pkg/lib/a.dart',
     offset: 0,
@@ -37,8 +37,8 @@ void main() {
             invalid: 0,
             timedOut: 0,
             undetectedMutants: <MutantResult>[
-              _survivor(7),
-              _survivor(9, uncovered: true),
+              _makeSurvivor(7),
+              _makeSurvivor(9, uncovered: true),
             ],
             invalidMutants: const <MutantResult>[],
             timedOutMutants: const <MutantResult>[],

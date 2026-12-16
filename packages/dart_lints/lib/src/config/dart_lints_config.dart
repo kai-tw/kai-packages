@@ -36,8 +36,13 @@ class DartLintsConfig {
   /// Global rule options, keyed by rule name. An area may layer over these.
   final Map<String, Map<String, Object?>> options;
 
+  /// Deprecated: use [resolveOptionsFor].
+  @Deprecated('Use resolveOptionsFor.')
+  Map<String, Object?> optionsFor(String ruleName, Area? area) =>
+      resolveOptionsFor(ruleName, area);
+
   /// The options in force for [ruleName] inside [area].
-  Map<String, Object?> optionsFor(String ruleName, Area? area) {
+  Map<String, Object?> resolveOptionsFor(String ruleName, Area? area) {
     final Map<String, Object?> global =
         options[ruleName] ?? const <String, Object?>{};
     final Map<String, Object?>? override = area?.optionOverrides[ruleName];

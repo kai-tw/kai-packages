@@ -518,7 +518,7 @@ class RuleRegistry {
       },
       create: (Map<String, Object?> o) => StateHolderNaming(
         name: 'require_cubit_suffix',
-        roles: _roles(
+        roles: _parseRoles(
           o,
           defaults: const <StateHolderRole>[
             StateHolderRole(
@@ -541,7 +541,7 @@ class RuleRegistry {
       },
       create: (Map<String, Object?> o) => StateHolderNaming(
         name: 'require_notifier_suffix',
-        roles: _roles(
+        roles: _parseRoles(
           o,
           defaults: const <StateHolderRole>[
             StateHolderRole(base: 'Notifier', suffix: 'Notifier'),
@@ -619,7 +619,7 @@ class RuleRegistry {
   /// otherwise the single base named by `require_cubit_suffix`'s older
   /// `stateHolderBase` / `requiredSuffix` options, when either is set;
   /// otherwise [defaults].
-  static List<StateHolderRole> _roles(
+  static List<StateHolderRole> _parseRoles(
     Map<String, Object?> options, {
     required List<StateHolderRole> defaults,
   }) {
@@ -657,7 +657,11 @@ class RuleRegistry {
       .map((RuleDescriptor d) => d.name)
       .toSet();
 
-  RuleDescriptor? byName(String name) =>
+  /// Deprecated: use [findByName].
+  @Deprecated('Use findByName.')
+  RuleDescriptor? byName(String name) => findByName(name);
+
+  RuleDescriptor? findByName(String name) =>
       all.where((RuleDescriptor d) => d.name == name).firstOrNull;
 
   /// Builds the rules in [names], each with the options [optionsFor] supplies,

@@ -12,7 +12,7 @@ class _AppDataSource extends SharedPreferencesLocalDataSource<_AppKeys> {
   _AppDataSource(super.prefs);
 
   @override
-  String storageKeyOf(_AppKeys key) {
+  String encodeStorageKey(_AppKeys key) {
     return switch (key) {
       _AppKeys.fontSize => 'app.font_size',
       _AppKeys.isEnabled => 'app.is_enabled',
@@ -30,7 +30,7 @@ class _OtherAppDataSource
   _OtherAppDataSource(super.prefs);
 
   @override
-  String storageKeyOf(_OtherAppKeys key) {
+  String encodeStorageKey(_OtherAppKeys key) {
     return switch (key) {
       _OtherAppKeys.fontSize => 'other.font_size',
     };
@@ -43,7 +43,7 @@ class _CollidingDataSource
   _CollidingDataSource(super.prefs);
 
   @override
-  String storageKeyOf(_OtherAppKeys key) {
+  String encodeStorageKey(_OtherAppKeys key) {
     return switch (key) {
       _OtherAppKeys.fontSize => 'app.font_size',
     };
@@ -62,7 +62,7 @@ class _OverridingDataSource
   _OverridingDataSource(super.prefs);
 
   @override
-  String storageKeyOf(_OverridingKeys key) {
+  String encodeStorageKey(_OverridingKeys key) {
     return switch (key) {
       _OverridingKeys.fontSize => 'overriding.font_size',
     };
@@ -359,7 +359,7 @@ void main() {
   test('a caller holding only the interface can ask for the string', () {
     // `dataSource` is typed as the interface, so this compiles only while
     // `storageKeyOf` is declared there and not on the subclass alone.
-    expect(dataSource.storageKeyOf(_AppKeys.fontSize), 'app.font_size');
+    expect(dataSource.encodeStorageKey(_AppKeys.fontSize), 'app.font_size');
   });
 
   group('a key enum that overrides toString()', () {
@@ -635,7 +635,7 @@ void main() {
     // written before the app was last killed actually looks like on the way
     // back in.
 
-    Future<PreferenceLocalDataSource<_AppKeys>> restoredWith(
+    Future<PreferenceLocalDataSource<_AppKeys>> restoreWith(
       Object stored,
     ) async {
       return _AppDataSource(
@@ -644,7 +644,7 @@ void main() {
     }
 
     test('an untyped list of strings reads back as a List<String>', () async {
-      final PreferenceLocalDataSource<_AppKeys> restored = await restoredWith(
+      final PreferenceLocalDataSource<_AppKeys> restored = await restoreWith(
         <Object?>['a', 'b'],
       );
 
@@ -657,7 +657,7 @@ void main() {
     test(
       'an untyped empty list reads back as an empty list, not null',
       () async {
-        final PreferenceLocalDataSource<_AppKeys> restored = await restoredWith(
+        final PreferenceLocalDataSource<_AppKeys> restored = await restoreWith(
           <Object?>[],
         );
 
@@ -688,7 +688,7 @@ void main() {
       // Still a wrong-type read, so it obeys the same rule as every other
       // cell of the type matrix. `cast<String>()` would satisfy the type
       // system here and then throw on first access.
-      final PreferenceLocalDataSource<_AppKeys> restored = await restoredWith(
+      final PreferenceLocalDataSource<_AppKeys> restored = await restoreWith(
         <Object?>[1, 2],
       );
 
@@ -698,7 +698,7 @@ void main() {
     test(
       'a list that is only partly strings is null, not partial data',
       () async {
-        final PreferenceLocalDataSource<_AppKeys> restored = await restoredWith(
+        final PreferenceLocalDataSource<_AppKeys> restored = await restoreWith(
           <Object?>['a', 2, 'c'],
         );
 
@@ -709,7 +709,7 @@ void main() {
     test(
       'the returned list is a copy, so a caller cannot edit the store',
       () async {
-        final PreferenceLocalDataSource<_AppKeys> restored = await restoredWith(
+        final PreferenceLocalDataSource<_AppKeys> restored = await restoreWith(
           <Object?>['a'],
         );
 

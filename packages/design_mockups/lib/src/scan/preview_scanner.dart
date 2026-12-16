@@ -46,7 +46,7 @@ Future<List<DiscoveredPreview>> scanPreviews({
         continue;
       }
       found.addAll(
-        await _previewsIn(
+        await _findPreviewsIn(
           context: context,
           path: path,
           packageName: packageName,
@@ -62,7 +62,7 @@ Future<List<DiscoveredPreview>> scanPreviews({
 }
 
 /// Every preview declared by the library whose defining unit is [path].
-Future<List<DiscoveredPreview>> _previewsIn({
+Future<List<DiscoveredPreview>> _findPreviewsIn({
   required AnalysisContext context,
   required String path,
   required String packageName,
@@ -103,7 +103,7 @@ DiscoveredPreview? _readAnnotation({
   required String importUri,
   required ScanDiagnostic? onDiagnostic,
 }) {
-  final DartObject? value = _mockupPreviewOn(function);
+  final DartObject? value = _findMockupPreview(function);
   if (value == null) {
     return null;
   }
@@ -113,7 +113,7 @@ DiscoveredPreview? _readAnnotation({
     function: function,
     importUri: importUri,
   );
-  final String? refusal = _refusalFor(function: function, preview: preview);
+  final String? refusal = _explainRefusal(function: function, preview: preview);
   if (refusal != null) {
     onDiagnostic?.call(refusal);
     return null;
@@ -132,11 +132,11 @@ DiscoveredPreview _toPreview({
   return DiscoveredPreview(
     // Empty, not null, for a non-constant expression: `_refusalFor` turns that
     // into the diagnostic, so there is one place that decides what is usable.
-    spec: _text(value, 'spec', ''),
-    screen: _text(value, 'screen', ''),
-    state: _text(value, 'state', 'default'),
-    sizes: _sizes(value),
-    textScale: _number(value, 'textScale', 1.0),
+    spec: _readText(value, 'spec', ''),
+    screen: _readText(value, 'screen', ''),
+    state: _readText(value, 'state', 'default'),
+    sizes: _readSizes(value),
+    textScale: _readNumber(value, 'textScale', 1.0),
     functionName: function.name ?? '',
     importUri: importUri,
     takesArguments: function.formalParameters.isNotEmpty,
@@ -144,11 +144,11 @@ DiscoveredPreview _toPreview({
 }
 
 /// A constant string field, or [fallback] when it is absent or not constant.
-String _text(DartObject value, String field, String fallback) =>
+String _readText(DartObject value, String field, String fallback) =>
     value.getField(field)?.toStringValue() ?? fallback;
 
 /// A constant double field, or [fallback] when it is absent or not constant.
-double _number(DartObject value, String field, double fallback) =>
+double _readNumber(DartObject value, String field, double fallback) =>
     value.getField(field)?.toDoubleValue() ?? fallback;
 
 /// Why this preview cannot be used, or null when it can.
@@ -156,7 +156,7 @@ double _number(DartObject value, String field, double fallback) =>
 /// Separate from the reading so that "what the scanner refuses, and what it
 /// says about it" is one list a reader can check against the annotation's own
 /// doc comment, rather than two guards interleaved with field extraction.
-String? _refusalFor({
+String? _explainRefusal({
   required TopLevelFunctionElement function,
   required DiscoveredPreview preview,
 }) {
@@ -180,7 +180,7 @@ String? _refusalFor({
   }
   // A list rather than a map: `sizes` contributes several entries under one
   // label, and a map literal would keep only the last of them.
-  return _unquotableField(<MapEntry<String, String>>[
+  return _findUnquotableField(<MapEntry<String, String>>[
     MapEntry<String, String>('spec', preview.spec),
     MapEntry<String, String>('screen', preview.screen),
     MapEntry<String, String>('state', preview.state),
@@ -200,7 +200,7 @@ String? _refusalFor({
 /// the complaint names the annotation instead.
 final RegExp _unquotable = RegExp(r"[$'\\\n\r]");
 
-String? _unquotableField(List<MapEntry<String, String>> fields) {
+String? _findUnquotableField(List<MapEntry<String, String>> fields) {
   for (final MapEntry<String, String> field in fields) {
     if (_unquotable.hasMatch(field.value)) {
       return 'design_mockups: @MockupPreview ${field.key} "${field.value}" '
@@ -213,7 +213,7 @@ String? _unquotableField(List<MapEntry<String, String>> fields) {
 }
 
 /// The evaluated `@MockupPreview` annotation on [function], if any.
-DartObject? _mockupPreviewOn(TopLevelFunctionElement function) {
+DartObject? _findMockupPreview(TopLevelFunctionElement function) {
   for (final ElementAnnotation annotation in function.metadata.annotations) {
     final DartObject? value = annotation.computeConstantValue();
     if (value != null && value.type?.element?.name == 'MockupPreview') {
@@ -224,7 +224,7 @@ DartObject? _mockupPreviewOn(TopLevelFunctionElement function) {
 }
 
 /// The declared bands, defaulting to compact when the list is absent or empty.
-List<String> _sizes(DartObject value) {
+List<String> _readSizes(DartObject value) {
   final List<String> sizes = <String>[
     for (final DartObject? item
         in value.getField('sizes')?.toListValue() ?? const <DartObject>[])

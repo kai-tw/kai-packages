@@ -57,7 +57,7 @@ void main() {
     test('five clock changes in a row move the answer by exactly nothing', () {
       final ClockAnchorService service = buildService();
       service.observe(sampleOf(trueStart));
-      final DateTime anchored = service.now();
+      final DateTime anchored = service.readNow();
 
       // The scenario in the founder's own words: the user changes the phone's
       // time several times in quick succession. No monotonic time passes
@@ -72,7 +72,7 @@ void main() {
         const Duration(minutes: 7),
       ]) {
         device.now = trueStart.add(shift);
-        expect(service.now(), anchored);
+        expect(service.readNow(), anchored);
       }
     });
 
@@ -83,7 +83,7 @@ void main() {
       for (int step = 1; step <= 5; step += 1) {
         ticks.advance(const Duration(seconds: 1));
         device.now = trueStart.add(Duration(days: step * 11));
-        expect(service.now(), trueStart.add(Duration(seconds: step)));
+        expect(service.readNow(), trueStart.add(Duration(seconds: step)));
       }
     });
 
@@ -217,7 +217,7 @@ void main() {
         // The disagreement is exactly what an unauthenticated source is
         // expected to be lying about, so it is not evidence against the anchor.
         expect(adopted, isFalse);
-        expect(service.now(), trueStart);
+        expect(service.readNow(), trueStart);
         expect(service.lastDisagreement, const Duration(hours: 9));
       },
     );
@@ -236,7 +236,7 @@ void main() {
       );
 
       expect(adopted, isTrue);
-      expect(service.now(), trueStart.add(const Duration(hours: 9)));
+      expect(service.readNow(), trueStart.add(const Duration(hours: 9)));
     });
 
     test(
@@ -353,7 +353,7 @@ void main() {
       // Both were asked, but the strong one anchored first and the weak one
       // could not displace it — so the order is observable in the outcome.
       expect(service.anchor?.sourceId, 'firestore');
-      expect(service.now(), trueStart);
+      expect(service.readNow(), trueStart);
     });
 
     test(

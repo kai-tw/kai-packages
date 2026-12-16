@@ -41,7 +41,7 @@ void main() {
       (bytes[offset + 2] << 8) |
       bytes[offset + 3];
 
-  int ntpSecondsFor(DateTime instant) {
+  int toNtpSeconds(DateTime instant) {
     final int unix = instant.millisecondsSinceEpoch ~/ 1000;
     final int era0 = unix + NtpPacket.ntpToUnixSeconds;
     return era0 > 0xFFFFFFFF ? era0 - 0x100000000 : era0;
@@ -80,7 +80,7 @@ void main() {
       writeUint32(
         bytes,
         NtpPacket.transmitOffset,
-        ntpSecondsFor(transmit ?? serverTime),
+        toNtpSeconds(transmit ?? serverTime),
       );
     }
     return bytes;

@@ -78,7 +78,7 @@ class _Visitor extends ResolvedLintVisitor {
   @override
   void visitMethodInvocation(MethodInvocation node) {
     if (_isAttributedLog(node)) {
-      final Expression? message = _firstPositionalArg(node);
+      final Expression? message = _findFirstPositionalArg(node);
       if (message != null) {
         _checkMessage(message);
       }
@@ -94,7 +94,7 @@ class _Visitor extends ResolvedLintVisitor {
     return breadcrumbLevels.contains(node.methodName.name);
   }
 
-  Expression? _firstPositionalArg(MethodInvocation node) {
+  Expression? _findFirstPositionalArg(MethodInvocation node) {
     for (final Argument arg in node.argumentList.arguments) {
       if (arg is Expression) {
         return arg;

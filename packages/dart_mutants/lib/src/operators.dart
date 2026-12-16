@@ -35,7 +35,7 @@ import 'operators/ternary_swap.dart';
 /// project types. Add one if a real need for per-project operator selection
 /// shows up; a caller wanting to stage these in gradually is the first
 /// plausible candidate, and would be the reason to build it.
-List<MutationOperator> defaultOperators() => <MutationOperator>[
+List<MutationOperator> listDefaultOperators() => <MutationOperator>[
   TernarySwap(),
   SwitchExpressionArmSwap(),
   NullCoalescingDeletion(),

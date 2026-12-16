@@ -40,7 +40,7 @@ void main() {
       ' 99 1 0 unrelated\n',
     );
 
-    expect(table.descendantsOf(10).map((ProcessRow r) => r.pid), <int>[
+    expect(table.findDescendants(10).map((ProcessRow r) => r.pid), <int>[
       20,
       21,
       30,
@@ -57,11 +57,13 @@ void main() {
     const ProcessRow gone = ProcessRow(pid: 6, ppid: 1, uid: 0, command: 'x');
     final ProcessTable now = ProcessTable.parse(' 5 1 0 something else\n');
 
-    expect(now.stillRunning(<ProcessRow>[old, gone]), isEmpty);
+    expect(now.filterStillRunning(<ProcessRow>[old, gone]), isEmpty);
     expect(
-      ProcessTable.parse(' 5 1 0 flutter_tester\n').stillRunning(<ProcessRow>[
-        old,
-      ]),
+      ProcessTable.parse(' 5 1 0 flutter_tester\n').filterStillRunning(
+        <ProcessRow>[
+          old,
+        ],
+      ),
       hasLength(1),
     );
   });
@@ -77,7 +79,7 @@ void main() {
     ]);
     // Long enough for both children to be in the process table.
     await Future<void>.delayed(const Duration(milliseconds: 300));
-    final List<ProcessRow> children = ProcessTable.read().descendantsOf(
+    final List<ProcessRow> children = ProcessTable.read().findDescendants(
       shell.pid,
     );
     expect(
@@ -89,6 +91,6 @@ void main() {
     await shell.exitCode;
     await Future<void>.delayed(const Duration(milliseconds: 200));
 
-    expect(ProcessTable.read().stillRunning(children), isEmpty);
+    expect(ProcessTable.read().filterStillRunning(children), isEmpty);
   });
 }

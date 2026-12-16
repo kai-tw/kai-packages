@@ -25,7 +25,7 @@ class FeatureLayout {
   );
 
   /// The layer [path] sits in, or null when it sits in none.
-  String? layerOf(String path) => _layerPattern.firstMatch(path)?.group(1);
+  String? readLayer(String path) => _layerPattern.firstMatch(path)?.group(1);
 
   /// Whether [path] is inside [layer] of some feature, optionally within a
   /// further [subdirectory] of it (`domain/exceptions/`).

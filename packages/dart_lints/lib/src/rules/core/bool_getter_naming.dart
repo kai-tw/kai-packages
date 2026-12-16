@@ -129,7 +129,7 @@ class _Visitor extends LintVisitor {
       _report(
         nameToken,
         'Boolean getter `$name` should be named as a question: start it '
-        'with ${_prefixList()}.',
+        'with ${_listPrefixes()}.',
       );
     } else if (!isBoolean && isQuestion) {
       _report(
@@ -146,7 +146,7 @@ class _Visitor extends LintVisitor {
     offset: nameToken.offset,
   );
 
-  String _prefixList() => prefixes.map((String p) => '`$p`').join(', ');
+  String _listPrefixes() => prefixes.map((String p) => '`$p`').join(', ');
 
   /// Whether [name] starts with a question word followed by a capital:
   /// `isEmpty` and `_canPop` do, `issue` and `cancel` don't.
@@ -168,7 +168,7 @@ class _Visitor extends LintVisitor {
     if (_isBool(type)) {
       return true;
     }
-    final TypeAnnotation? awaited = _futureArgument(type);
+    final TypeAnnotation? awaited = _unwrapFuture(type);
     return awaited != null && _isBool(awaited);
   }
 
@@ -180,7 +180,7 @@ class _Visitor extends LintVisitor {
       type.typeArguments == null;
 
   /// The `T` in `Future<T>`, or `null` when [type] isn't written that way.
-  TypeAnnotation? _futureArgument(TypeAnnotation type) {
+  TypeAnnotation? _unwrapFuture(TypeAnnotation type) {
     if (type is! NamedType ||
         type.importPrefix != null ||
         type.name.lexeme != 'Future') {

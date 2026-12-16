@@ -48,7 +48,7 @@ void main() {
       readMeminfo: () async => _meminfo,
     );
 
-    final int? available = await probe.availableBytes();
+    final int? available = await probe.readAvailableBytes();
 
     if (Platform.isMacOS) {
       expect(available, MemoryProbe.parseVmStat(_vmStat));
@@ -58,6 +58,6 @@ void main() {
   });
 
   test('totalBytes reads this machine', () async {
-    expect(await MemoryProbe().totalBytes(), greaterThan(0));
+    expect(await MemoryProbe().readTotalBytes(), greaterThan(0));
   });
 }

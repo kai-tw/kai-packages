@@ -29,7 +29,7 @@ class ProcessCommand {
   final Map<String, String> environment;
 
   /// This command with [extra] set on top of [environment].
-  ProcessCommand withEnvironment(Map<String, String> extra) => ProcessCommand(
+  ProcessCommand addEnvironment(Map<String, String> extra) => ProcessCommand(
     executable,
     arguments,
     workingDirectory: workingDirectory,
@@ -52,7 +52,7 @@ class ProcessCommand {
   /// A snapshot of [_running], for tests only — production code has no
   /// legitimate reason to read what this class is tracking; [killAllRunning]
   /// is the only thing outside this class that ever needs to act on it.
-  static Set<int> trackedPidsForTest() => Set<int>.of(_running);
+  static Set<int> listTrackedPidsForTest() => Set<int>.of(_running);
 
   /// Where [run] makes each child's own temporary directory. Replaceable so
   /// a test can point it somewhere it can inspect.
@@ -132,7 +132,7 @@ class ProcessCommand {
     final Timer? memoryCheck = maxResidentBytes == null
         ? null
         : Timer.periodic(memoryCheckInterval, (Timer check) {
-            if (largestInTree(process.pid) > maxResidentBytes) {
+            if (findLargestInTree(process.pid) > maxResidentBytes) {
               check.cancel();
               overMemory = true;
               killTree(process.pid);
@@ -160,14 +160,14 @@ class ProcessCommand {
 
   /// The resident memory of the largest process in the tree under
   /// [rootPid], itself included, in bytes; 0 when none can be read.
-  static int largestInTree(int rootPid) => largestInTreeOf(
+  static int findLargestInTree(int rootPid) => findLargestInTreeOf(
     rootPid,
-    _psOutput(<String>['-Ao', 'pid=,ppid=,rss=']),
+    _runPs(<String>['-Ao', 'pid=,ppid=,rss=']),
   );
 
-  /// [largestInTree], read from `ps -Ao pid=,ppid=,rss=` output, so a test
+  /// [findLargestInTree], read from `ps -Ao pid=,ppid=,rss=` output, so a test
   /// can hand it a table. `ps` gives `rss` in kilobytes.
-  static int largestInTreeOf(int rootPid, String psOutput) {
+  static int findLargestInTreeOf(int rootPid, String psOutput) {
     final _ResidentTable table = _ResidentTable.parse(psOutput);
     int largest = table.rssOf[rootPid] ?? 0;
     final List<int> queue = <int>[rootPid];
@@ -181,7 +181,7 @@ class ProcessCommand {
   }
 
   /// What `ps` printed for [arguments], or empty where there is no `ps`.
-  static String _psOutput(List<String> arguments) {
+  static String _runPs(List<String> arguments) {
     try {
       final ProcessResult result = Process.runSync('ps', arguments);
       return result.exitCode == 0 ? result.stdout as String : '';
@@ -242,7 +242,7 @@ class ProcessCommand {
     Duration pollInterval = const Duration(milliseconds: 100),
     void Function(String)? reportSurvivors,
   }) {
-    final List<int> descendants = _descendantsOf(rootPid);
+    final List<int> descendants = _findDescendants(rootPid);
     Process.killPid(rootPid, ProcessSignal.sigkill);
     for (final int pid in descendants) {
       Process.killPid(pid, ProcessSignal.sigkill);
@@ -264,7 +264,7 @@ class ProcessCommand {
       attempt++
     ) {
       sleep(pollInterval);
-      survivors = _aliveAmong(survivors);
+      survivors = _filterAlive(survivors);
     }
     if (survivors.isNotEmpty) {
       (reportSurvivors ?? stderr.writeln)(
@@ -294,7 +294,7 @@ class ProcessCommand {
   /// Every pid descended from [rootPid], breadth-first — so the result lists
   /// every parent before its own children, which is the order [killTree]
   /// depends on.
-  static List<int> _descendantsOf(int rootPid) {
+  static List<int> _findDescendants(int rootPid) {
     final Map<int, List<int>> childrenOf = <int, List<int>>{};
     for (final List<int> row in _processTable()) {
       childrenOf.putIfAbsent(row[1], () => <int>[]).add(row[0]);
@@ -311,7 +311,7 @@ class ProcessCommand {
     return found;
   }
 
-  static List<int> _aliveAmong(List<int> pids) {
+  static List<int> _filterAlive(List<int> pids) {
     final Set<int> alive = <int>{
       for (final List<int> row in _processTable()) row[0],
     };

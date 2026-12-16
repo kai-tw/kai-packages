@@ -106,12 +106,12 @@ class _Visitor extends LintVisitor {
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
-    final List<ClassDeclaration>? classes = _publicClasses(node);
+    final List<ClassDeclaration>? classes = _findPublicClasses(node);
     if (classes == null) {
       return;
     }
 
-    final String base = _baseName();
+    final String base = _readBaseName();
     if (_handleFamilyFile(base, classes)) {
       return;
     }
@@ -124,7 +124,7 @@ class _Visitor extends LintVisitor {
     _reportUnownedClasses(node, classes, primary, base);
   }
 
-  List<ClassDeclaration>? _publicClasses(CompilationUnit node) {
+  List<ClassDeclaration>? _findPublicClasses(CompilationUnit node) {
     if (_isExempt(node)) {
       return null;
     }
@@ -154,7 +154,8 @@ class _Visitor extends LintVisitor {
   ) {
     final ClassDeclaration? primary = classes
         .where(
-          (ClassDeclaration c) => _snake(c.namePart.typeName.lexeme) == base,
+          (ClassDeclaration c) =>
+              _toSnakeCase(c.namePart.typeName.lexeme) == base,
         )
         .firstOrNull;
     if (primary == null) {
@@ -163,7 +164,7 @@ class _Visitor extends LintVisitor {
         ruleName: _ruleName,
         message:
             "No public class names '$base.dart'. Rename the file to "
-            "'${_snake(first.namePart.typeName.lexeme)}.dart', or rename "
+            "'${_toSnakeCase(first.namePart.typeName.lexeme)}.dart', or rename "
             "'${first.namePart.typeName.lexeme}' to match the file — a class that cannot "
             'be found from its own name is found by nobody.',
         offset: first.namePart.typeName.offset,
@@ -202,7 +203,7 @@ class _Visitor extends LintVisitor {
         message:
             "'$other' shares '$base.dart' with '$owner' but is neither part "
             'of its contract nor a subtype of it. Move it to '
-            "'${_snake(other)}.dart' — the filename names only '$owner', so "
+            "'${_toSnakeCase(other)}.dart' — the filename names only '$owner', so "
             "'$other' is reachable only by whoever already knows it is here.",
         offset: c.namePart.typeName.offset,
       );
@@ -270,7 +271,7 @@ class _Visitor extends LintVisitor {
     Map<String, ClassDeclaration> declaredHere,
   ) {
     final Set<String> visited = <String>{};
-    final List<String> frontier = _supertypeNames(c);
+    final List<String> frontier = _listSupertypeNames(c);
     while (frontier.isNotEmpty) {
       final String name = frontier.removeLast();
       if (name == owner) {
@@ -281,13 +282,13 @@ class _Visitor extends LintVisitor {
       }
       final ClassDeclaration? parent = declaredHere[name];
       if (parent != null) {
-        frontier.addAll(_supertypeNames(parent));
+        frontier.addAll(_listSupertypeNames(parent));
       }
     }
     return false;
   }
 
-  List<String> _supertypeNames(ClassDeclaration c) {
+  List<String> _listSupertypeNames(ClassDeclaration c) {
     final ExtendsClause? extendsClause = c.extendsClause;
     return <String>[
       if (extendsClause != null) extendsClause.superclass.name.lexeme,
@@ -296,7 +297,7 @@ class _Visitor extends LintVisitor {
     ];
   }
 
-  String _baseName() {
+  String _readBaseName() {
     final int slash = filePath.lastIndexOf('/');
     final String file = slash < 0 ? filePath : filePath.substring(slash + 1);
     const String designSuffix = '.design.dart';
@@ -310,7 +311,7 @@ class _Visitor extends LintVisitor {
 
   /// `HelpCenterWebView` -> `help_center_webview` when `WebView` is an
   /// acronym, `help_center_web_view` when it is not.
-  String _snake(String name) {
+  String _toSnakeCase(String name) {
     String working = name;
     for (final String acronym in acronyms) {
       if (acronym.isEmpty) {
@@ -324,7 +325,7 @@ class _Visitor extends LintVisitor {
     for (int i = 0; i < working.length; i++) {
       final String ch = working[i];
       final bool upper = ch.toUpperCase() == ch && ch.toLowerCase() != ch;
-      if (upper && i > 0 && _boundaryBefore(working, i)) {
+      if (upper && i > 0 && _isBoundaryBefore(working, i)) {
         out.write('_');
       }
       out.write(ch.toLowerCase());
@@ -335,7 +336,7 @@ class _Visitor extends LintVisitor {
   /// A word starts here when the previous character is not upper case, or when
   /// this is the last capital of a run that a lower-case letter follows
   /// (`HTTPClient` -> `http_client`).
-  bool _boundaryBefore(String s, int i) {
+  bool _isBoundaryBefore(String s, int i) {
     final String prev = s[i - 1];
     final bool prevUpper =
         prev.toUpperCase() == prev && prev.toLowerCase() != prev;

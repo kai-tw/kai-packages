@@ -55,7 +55,7 @@ void main() {
     final RuleRegistry registry = RuleRegistry();
 
     test('[decision] is registered, but enabling its bundle leaves it off', () {
-      expect(registry.byName('interface_implementation_naming'), isNotNull);
+      expect(registry.findByName('interface_implementation_naming'), isNotNull);
       expect(
         registry.bundleRules('core'),
         isNot(contains('interface_implementation_naming')),

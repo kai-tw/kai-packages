@@ -41,11 +41,11 @@ class _Toolchain implements SwitchedToolchain {
   List<String> get requiredPackages => _real.requiredPackages;
 
   @override
-  List<String> compiler({
+  List<String> buildCompiler({
     required String outputDill,
     required String packageConfig,
   }) {
-    final List<String> real = _real.compiler(
+    final List<String> real = _real.buildCompiler(
       outputDill: outputDill,
       packageConfig: packageConfig,
     );
@@ -58,14 +58,14 @@ class _Toolchain implements SwitchedToolchain {
   void prepare(String work) => _real.prepare(work);
 
   @override
-  ProcessCommand command(
+  ProcessCommand buildCommand(
     String dill, {
     required String workingDirectory,
     required String packageConfig,
     required String work,
     int? mutantId,
     String? reached,
-  }) => _real.command(
+  }) => _real.buildCommand(
     dill,
     workingDirectory: workingDirectory,
     packageConfig: packageConfig,
@@ -75,12 +75,12 @@ class _Toolchain implements SwitchedToolchain {
   );
 
   @override
-  String entry(
+  String writeEntry(
     String testFile, {
     required String root,
     required List<String> arguments,
     Duration? testTimeout,
-  }) => _real.entry(
+  }) => _real.writeEntry(
     testFile,
     root: root,
     arguments: arguments,
@@ -97,11 +97,11 @@ int lower(int a, int b) => a < b ? a : b;
 
 /// A Dart package with [testFiles] test files, a mutant of `lower` that is
 /// switched and one in a constant context that has to be compiled alone.
-Future<Directory> _package(int testFiles) async {
+Future<Directory> _createPackage(int testFiles) async {
   final Directory dir = Directory.systemTemp.createTempSync('dm_lanes_');
   addTearDown(() => dir.deleteSync(recursive: true));
   File(p.join(dir.path, 'pubspec.yaml')).writeAsStringSync(
-    dartFixturePubspec('lanes'),
+    writeDartFixturePubspec('lanes'),
   );
   Directory(p.join(dir.path, 'lib')).createSync();
   Directory(p.join(dir.path, 'test')).createSync();
@@ -126,7 +126,7 @@ void main() {
   return dir;
 }
 
-Mutant _mutant(String file, String original, String replacement) {
+Mutant _makeMutant(String file, String original, String replacement) {
   final int offset = _lib.indexOf(original);
   return Mutant(
     filePath: file,
@@ -153,7 +153,7 @@ void main() {
   });
   tearDown(() => scratch.deleteSync(recursive: true));
 
-  SwitchedRunner runner(
+  SwitchedRunner buildRunner(
     Directory dir,
     SwitchedToolchain toolchain,
     List<String> results, {
@@ -163,7 +163,7 @@ void main() {
     addTearDown(temps.deleteAll);
     return SwitchedRunner(
       toolchain: toolchain,
-      root: realPath(dir.path),
+      root: resolveRealPath(dir.path),
       checkFor: (String file) => _AcceptingCheck(),
       temps: temps,
       testFileTimeout: const Duration(seconds: 60),
@@ -182,12 +182,12 @@ void main() {
     '[F1] a toolchain that will not start ends the run naming it, though '
     'another lane is waiting on that test file for a mutant of its own',
     () async {
-      final Directory dir = await _package(1);
-      final String file = realPath(p.join(dir.path, 'lib', 'a.dart'));
+      final Directory dir = await _createPackage(1);
+      final String file = resolveRealPath(p.join(dir.path, 'lib', 'a.dart'));
       final List<String> results = <String>[];
 
       final String? failure =
-          await runner(
+          await buildRunner(
                 dir,
                 _Toolchain(
                   real,
@@ -200,7 +200,7 @@ void main() {
                 // Compiled alone: it waits on the test file's unmutated run.
                 SwitchedJob(
                   1,
-                  _mutant(file, 'step > 0', 'step >= 0'),
+                  _makeMutant(file, 'step > 0', 'step >= 0'),
                   _lib,
                   <String>['test/a0_test.dart'],
                 ),

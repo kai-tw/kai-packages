@@ -21,9 +21,15 @@ class AreaCoverageCheck {
 
   final FileSystemProbe probe;
 
+  /// Deprecated: use [findUncovered].
+  @Deprecated('Use findUncovered.')
+  List<String> uncovered(DartLintsConfig config) => findUncovered(config);
+
   /// Dart files under the config root claimed by no area and not excluded.
-  List<String> uncovered(DartLintsConfig config) {
-    final List<String> candidates = probe.dartFilesUnder(config.rootDirectory);
+  List<String> findUncovered(DartLintsConfig config) {
+    final List<String> candidates = probe.listDartFilesUnder(
+      config.rootDirectory,
+    );
 
     return candidates
         .where((String path) => !_matchesAny(config.excludeGlobs, path))

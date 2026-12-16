@@ -16,7 +16,7 @@ import '../support/fixture_pubspec.dart';
 /// first one finished — is about which `dart test` runs happen, so it is
 /// checked against real ones. `pick.dart` has one ternary its test pins both
 /// ways (detected); `unused.dart` has one no test calls (undetected).
-Future<Directory> _fixture() async {
+Future<Directory> _createFixture() async {
   final Directory dir = Directory.systemTemp.createTempSync(
     'journal_run_test_',
   );
@@ -61,7 +61,7 @@ class _Start {
   String? discarded;
   late MutationRunReport report;
 
-  FileMutationReport file(String name) => report.files.singleWhere(
+  FileMutationReport findFile(String name) => report.files.singleWhere(
     (FileMutationReport f) => p.basename(f.filePath) == name,
   );
 }
@@ -98,13 +98,13 @@ Future<_Start> _start(
 
 /// A real package whose only statement is a call to a marked method, so the
 /// mutants of `work.dart` that touch it are diagnostic ones.
-Future<Directory> _diagnosticFixture() async {
+Future<Directory> _createDiagnosticFixture() async {
   final Directory dir = Directory.systemTemp.createTempSync(
     'journal_run_test_',
   );
   File(
     p.join(dir.path, 'pubspec.yaml'),
-  ).writeAsStringSync(dartFixturePubspec('fixture'));
+  ).writeAsStringSync(writeDartFixturePubspec('fixture'));
   Directory(p.join(dir.path, 'lib')).createSync();
   Directory(p.join(dir.path, 'test')).createSync();
   File(p.join(dir.path, 'lib', 'work.dart')).writeAsStringSync('''
@@ -140,7 +140,7 @@ void main() {
   late String journal;
 
   setUp(() async {
-    dir = await _fixture();
+    dir = await _createFixture();
     journal = p.join(dir.path, '.journal', 'run.jsonl');
   });
 
@@ -159,8 +159,8 @@ void main() {
       expect(second.plan?.reused, 2);
       expect(second.ran, isEmpty);
       expect(second.report.reusedMutants, 2);
-      expect(second.file('pick.dart').detected, 1);
-      expect(second.file('unused.dart').undetected, 1);
+      expect(second.findFile('pick.dart').detected, 1);
+      expect(second.findFile('unused.dart').undetected, 1);
     },
     timeout: const Timeout(Duration(seconds: 180)),
   );
@@ -197,9 +197,9 @@ void main() {
       expect(second.plan?.baseline, isNull);
       expect(second.ran, isEmpty);
       expect(second.report.selectedByCoverage, isTrue);
-      expect(second.file('pick.dart').detected, 1);
-      expect(second.file('unused.dart').undetected, 1);
-      expect(second.file('unused.dart').uncovered, 1);
+      expect(second.findFile('pick.dart').detected, 1);
+      expect(second.findFile('unused.dart').undetected, 1);
+      expect(second.findFile('unused.dart').uncovered, 1);
     },
     timeout: const Timeout(Duration(seconds: 180)),
   );
@@ -219,7 +219,7 @@ void main() {
       final _Start second = await _start(dir, journal);
 
       expect(second.ran, isEmpty);
-      expect(second.file('pick.dart').undetected, 1);
+      expect(second.findFile('pick.dart').undetected, 1);
     },
     timeout: const Timeout(Duration(seconds: 180)),
   );
@@ -246,7 +246,7 @@ void main() {
     '[journal] a diagnostic result is recorded, and a second start takes it '
     'back as it was: not asked again, no test run',
     () async {
-      final Directory fixture = await _diagnosticFixture();
+      final Directory fixture = await _createDiagnosticFixture();
       addTearDown(() => fixture.deleteSync(recursive: true));
       final String diagnosticJournal = p.join(
         fixture.path,
@@ -278,8 +278,8 @@ void main() {
         InProcessAnalyzerCheck(<String>[fixture.path]),
       );
 
-      final FileMutationReport before = first.file('work.dart');
-      final FileMutationReport after = second.file('work.dart');
+      final FileMutationReport before = first.findFile('work.dart');
+      final FileMutationReport after = second.findFile('work.dart');
       expect(before.diagnostic, greaterThan(0));
       expect(first.ran, isNotEmpty);
       expect(second.ran, isEmpty);

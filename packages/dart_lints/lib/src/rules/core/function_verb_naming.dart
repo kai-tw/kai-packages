@@ -126,7 +126,7 @@ class FunctionVerbNaming extends LintRule {
 
   /// The first word of [name], or `null` when the name, past its `_` or `$`,
   /// doesn't start with a lowercase letter.
-  static String? firstWordOf(String name) =>
+  static String? readFirstWord(String name) =>
       _firstWord.firstMatch(name.replaceFirst(_leading, ''))?[0];
 
   /// Whether [name] starts with a word this rule reads as a verb.
@@ -136,7 +136,7 @@ class FunctionVerbNaming extends LintRule {
   /// `scores()` returning a list is a plural noun spelled the same.
   bool startsWithVerb(String name, {bool isPredicate = false}) {
     final String bare = name.replaceFirst(_leading, '');
-    final String? word = firstWordOf(bare);
+    final String? word = readFirstWord(bare);
     if (word == null) {
       return true;
     }
@@ -205,13 +205,13 @@ class _Visitor extends LintVisitor {
     }
     report(
       ruleName: rule.name,
-      message: _message(name),
+      message: _composeMessage(name),
       offset: nameToken.offset,
     );
   }
 
-  String _message(String name) {
-    final String word = FunctionVerbNaming.firstWordOf(name) ?? name;
+  String _composeMessage(String name) {
+    final String word = FunctionVerbNaming.readFirstWord(name) ?? name;
     final String? spelling = FunctionVerbNaming.verbSpellings[word];
     if (spelling != null) {
       final int at = name.indexOf(word);

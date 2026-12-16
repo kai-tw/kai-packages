@@ -26,7 +26,7 @@ import 'support/note_schema.dart';
 void main() {
   final DateTime modifiedAt = DateTime.utc(2026, 10, 18);
 
-  Uint8List bytesOf(Object? document) =>
+  Uint8List encodeBytes(Object? document) =>
       Uint8List.fromList(utf8.encode(jsonEncode(document)));
 
   group('readString', () {
@@ -132,7 +132,7 @@ void main() {
     test('the first step receives modifiedAt', () {
       expect(
         jsonDecode(
-          const _WholeDocumentNoteSchema().encodedMigration(
+          const _WholeDocumentNoteSchema().encodeMigration(
             <String, dynamic>{'payload': 'p'},
             modifiedAt,
           ),
@@ -177,7 +177,7 @@ void main() {
 
     test('a document at version 1 runs every step, then is parsed', () {
       final NoteDto dto = schema.decode(
-        bytesOf(<String, dynamic>{'schemaVersion': 1, 'payload': 'old'}),
+        encodeBytes(<String, dynamic>{'schemaVersion': 1, 'payload': 'old'}),
         modifiedAt,
       );
 
@@ -189,10 +189,10 @@ void main() {
         'carrying its version', () {
       expect(
         () => schema.decode(
-          bytesOf(<String, dynamic>{'schemaVersion': 4, 'payload': 'p'}),
+          encodeBytes(<String, dynamic>{'schemaVersion': 4, 'payload': 'p'}),
           modifiedAt,
         ),
-        _refusal<VersionedJsonReadNewerException>(4),
+        _matchRefusal<VersionedJsonReadNewerException>(4),
       );
     });
 
@@ -200,10 +200,10 @@ void main() {
         'version', () {
       expect(
         () => schema.decode(
-          bytesOf(<String, dynamic>{'schemaVersion': 0, 'payload': 'p'}),
+          encodeBytes(<String, dynamic>{'schemaVersion': 0, 'payload': 'p'}),
           modifiedAt,
         ),
-        _refusal<VersionedJsonReadCorruptException>(0),
+        _matchRefusal<VersionedJsonReadCorruptException>(0),
       );
     });
 
@@ -214,12 +214,12 @@ void main() {
         Uint8List.fromList(<int>[0x7b, 0xff, 0xfe, 0x7d]),
         Uint8List.fromList(utf8.encode('{not json')),
         Uint8List(0),
-        bytesOf(<int>[1, 2, 3]),
-        bytesOf(<String, dynamic>{'schemaVersion': '3', 'payload': 'p'}),
+        encodeBytes(<int>[1, 2, 3]),
+        encodeBytes(<String, dynamic>{'schemaVersion': '3', 'payload': 'p'}),
       ]) {
         expect(
           () => schema.decode(bytes, modifiedAt),
-          _refusal<VersionedJsonReadCorruptException>(null),
+          _matchRefusal<VersionedJsonReadCorruptException>(null),
         );
       }
     });
@@ -228,14 +228,14 @@ void main() {
         'such, carrying its version', () {
       expect(
         () => schema.decode(
-          bytesOf(<String, dynamic>{
+          encodeBytes(<String, dynamic>{
             'schemaVersion': 1,
             'payload': 'p',
             'colour': 'ultraviolet',
           }),
           modifiedAt,
         ),
-        _refusal<VersionedJsonReadUnknownCodeException>(1),
+        _matchRefusal<VersionedJsonReadUnknownCodeException>(1),
       );
     });
 
@@ -245,7 +245,7 @@ void main() {
       StackTrace? trace;
       try {
         schema.decode(
-          bytesOf(<String, dynamic>{'schemaVersion': 2, 'payload': 7}),
+          encodeBytes(<String, dynamic>{'schemaVersion': 2, 'payload': 7}),
           modifiedAt,
         );
       } on VersionedJsonReadCorruptException catch (e, s) {
@@ -265,13 +265,19 @@ void main() {
     });
 
     group('within another document', () {
-      Uint8List container(int version, Map<String, dynamic> inner) =>
-          bytesOf(<String, dynamic>{'schemaVersion': version, 'inner': inner});
+      Uint8List wrapContainer(int version, Map<String, dynamic> inner) =>
+          encodeBytes(<String, dynamic>{
+            'schemaVersion': version,
+            'inner': inner,
+          });
 
       test('the container is migrated, its section cut out, then migrated '
           'and parsed as this file', () {
         final NoteDto dto = schema.decodeWithin(
-          container(1, <String, dynamic>{'schemaVersion': 1, 'payload': 'in'}),
+          wrapContainer(1, <String, dynamic>{
+            'schemaVersion': 1,
+            'payload': 'in',
+          }),
           modifiedAt,
         );
 
@@ -283,24 +289,24 @@ void main() {
           'version', () {
         expect(
           () => schema.decodeWithin(
-            container(4, <String, dynamic>{'payload': 'p'}),
+            wrapContainer(4, <String, dynamic>{'payload': 'p'}),
             modifiedAt,
           ),
-          _refusal<VersionedJsonReadNewerException>(4),
+          _matchRefusal<VersionedJsonReadNewerException>(4),
         );
         expect(
           () => schema.decodeWithin(
-            container(0, <String, dynamic>{'payload': 'p'}),
+            wrapContainer(0, <String, dynamic>{'payload': 'p'}),
             modifiedAt,
           ),
-          _refusal<VersionedJsonReadCorruptException>(0),
+          _matchRefusal<VersionedJsonReadCorruptException>(0),
         );
         expect(
           () => schema.decodeWithin(
             Uint8List.fromList(utf8.encode('{not json')),
             modifiedAt,
           ),
-          _refusal<VersionedJsonReadCorruptException>(null),
+          _matchRefusal<VersionedJsonReadCorruptException>(null),
         );
       });
 
@@ -308,41 +314,50 @@ void main() {
           'the file on disk', () {
         expect(
           () => schema.decodeWithin(
-            container(1, <String, dynamic>{'schemaVersion': 9, 'payload': 'p'}),
+            wrapContainer(1, <String, dynamic>{
+              'schemaVersion': 9,
+              'payload': 'p',
+            }),
             modifiedAt,
           ),
-          _refusal<VersionedJsonReadNewerException>(1),
+          _matchRefusal<VersionedJsonReadNewerException>(1),
         );
         expect(
           () => schema.decodeWithin(
-            container(1, <String, dynamic>{'schemaVersion': 0, 'payload': 'p'}),
+            wrapContainer(1, <String, dynamic>{
+              'schemaVersion': 0,
+              'payload': 'p',
+            }),
             modifiedAt,
           ),
-          _refusal<VersionedJsonReadCorruptException>(1),
+          _matchRefusal<VersionedJsonReadCorruptException>(1),
         );
         expect(
           () => schema.decodeWithin(
-            container(1, <String, dynamic>{'schemaVersion': '1'}),
+            wrapContainer(1, <String, dynamic>{'schemaVersion': '1'}),
             modifiedAt,
           ),
-          _refusal<VersionedJsonReadCorruptException>(1),
+          _matchRefusal<VersionedJsonReadCorruptException>(1),
         );
         expect(
           () => schema.decodeWithin(
-            container(1, <String, dynamic>{
+            wrapContainer(1, <String, dynamic>{
               'payload': 'p',
               'colour': 'ultraviolet',
             }),
             modifiedAt,
           ),
-          _refusal<VersionedJsonReadUnknownCodeException>(1),
+          _matchRefusal<VersionedJsonReadUnknownCodeException>(1),
         );
         expect(
           () => schema.decodeWithin(
-            container(1, <String, dynamic>{'schemaVersion': 3, 'payload': 7}),
+            wrapContainer(1, <String, dynamic>{
+              'schemaVersion': 3,
+              'payload': 7,
+            }),
             modifiedAt,
           ),
-          _refusal<VersionedJsonReadCorruptException>(1),
+          _matchRefusal<VersionedJsonReadCorruptException>(1),
         );
       });
     });
@@ -351,7 +366,7 @@ void main() {
       test('the reader gets the migrated map', () {
         expect(
           schema.salvage(
-            bytesOf(<String, dynamic>{'schemaVersion': 1, 'payload': 7}),
+            encodeBytes(<String, dynamic>{'schemaVersion': 1, 'payload': 7}),
             modifiedAt,
           ),
           <dynamic>['1to2', '2to3'],
@@ -360,8 +375,8 @@ void main() {
 
       test('a document this build may not act on salvages nothing', () {
         for (final Uint8List bytes in <Uint8List>[
-          bytesOf(<String, dynamic>{'schemaVersion': 4}),
-          bytesOf(<String, dynamic>{'schemaVersion': 0}),
+          encodeBytes(<String, dynamic>{'schemaVersion': 4}),
+          encodeBytes(<String, dynamic>{'schemaVersion': 0}),
           Uint8List.fromList(utf8.encode('{not json')),
         ]) {
           expect(schema.salvage(bytes, modifiedAt), isNull);
@@ -469,21 +484,22 @@ void main() {
 }
 
 /// A matcher for the refusal [T], carrying [storedVersion].
-Matcher _refusal<T extends VersionedJsonReadException>(int? storedVersion) =>
-    throwsA(
-      isA<T>().having(
-        (T e) => switch (e) {
-          VersionedJsonReadNewerException(:final int storedVersion) =>
-            storedVersion,
-          VersionedJsonReadUnknownCodeException(:final int storedVersion) =>
-            storedVersion,
-          VersionedJsonReadCorruptException(:final int? storedVersion) =>
-            storedVersion,
-        },
-        'storedVersion',
+Matcher _matchRefusal<T extends VersionedJsonReadException>(
+  int? storedVersion,
+) => throwsA(
+  isA<T>().having(
+    (T e) => switch (e) {
+      VersionedJsonReadNewerException(:final int storedVersion) =>
         storedVersion,
-      ),
-    );
+      VersionedJsonReadUnknownCodeException(:final int storedVersion) =>
+        storedVersion,
+      VersionedJsonReadCorruptException(:final int? storedVersion) =>
+        storedVersion,
+    },
+    'storedVersion',
+    storedVersion,
+  ),
+);
 
 /// [NoteSchema] with its protected reads opened to the test.
 class _OpenNoteSchema extends NoteSchema {
@@ -513,7 +529,7 @@ class _OpenNoteSchema extends NoteSchema {
 class _WholeDocumentNoteSchema extends NoteSchema {
   const _WholeDocumentNoteSchema();
 
-  String encodedMigration(Map<String, dynamic> json, DateTime modifiedAt) =>
+  String encodeMigration(Map<String, dynamic> json, DateTime modifiedAt) =>
       jsonEncode(
         readMigrated(
           Uint8List.fromList(utf8.encode(jsonEncode(json))),

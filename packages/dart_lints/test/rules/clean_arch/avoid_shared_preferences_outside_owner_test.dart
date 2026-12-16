@@ -7,7 +7,7 @@ import 'package:test/test.dart';
 const String _import =
     "import 'package:shared_preferences/shared_preferences.dart';";
 
-List<LintViolation> _lint(
+List<LintViolation> _runLint(
   String source, {
   String path = 'lib/features/sync/sync_controller.dart',
   List<String>? ownerPaths,
@@ -27,7 +27,7 @@ void main() {
   group('ownerPaths', () {
     test('a file under an owner path may import it', () {
       expect(
-        _lint(
+        _runLint(
           _import,
           path: 'lib/core/preferences/preference_providers.dart',
           ownerPaths: <String>['core/preferences/'],
@@ -38,7 +38,7 @@ void main() {
 
     test('a file outside every owner path may not', () {
       expect(
-        _lint(_import, ownerPaths: <String>['core/preferences/']),
+        _runLint(_import, ownerPaths: <String>['core/preferences/']),
         hasLength(1),
       );
     });
@@ -50,7 +50,7 @@ void main() {
         'lib/main.dart',
       ];
       expect(
-        _lint(
+        _runLint(
           _import,
           path: 'lib/features/migration/processes/v1/migrate.dart',
           ownerPaths: owners,
@@ -58,10 +58,10 @@ void main() {
         isEmpty,
       );
       expect(
-        _lint(_import, path: 'lib/main.dart', ownerPaths: owners),
+        _runLint(_import, path: 'lib/main.dart', ownerPaths: owners),
         isEmpty,
       );
-      expect(_lint(_import, ownerPaths: owners), hasLength(1));
+      expect(_runLint(_import, ownerPaths: owners), hasLength(1));
     });
 
     // The alternative default — unconfigured means allow everything — would let
@@ -69,7 +69,7 @@ void main() {
     // linter cannot report about itself.
     test('unconfigured reports every import rather than none', () {
       expect(
-        _lint(
+        _runLint(
           _import,
           path: 'lib/core/preferences/preference_providers.dart',
         ),
@@ -81,7 +81,7 @@ void main() {
   group('what counts as the import', () {
     test('any library within the package is matched, not just the entry', () {
       expect(
-        _lint(
+        _runLint(
           "import 'package:shared_preferences/util/legacy_to_async_migration_util.dart';",
           ownerPaths: <String>['core/preferences/'],
         ),
@@ -91,7 +91,7 @@ void main() {
 
     test('a package whose name merely starts the same is not matched', () {
       expect(
-        _lint(
+        _runLint(
           "import 'package:shared_preferences_platform_interface/types.dart';",
           ownerPaths: <String>['core/preferences/'],
         ),
@@ -104,7 +104,7 @@ void main() {
 
     test('an unrelated import in a non-owner file is left alone', () {
       expect(
-        _lint("import 'package:flutter/material.dart';"),
+        _runLint("import 'package:flutter/material.dart';"),
         isEmpty,
       );
     });

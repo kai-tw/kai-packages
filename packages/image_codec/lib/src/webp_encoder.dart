@@ -91,7 +91,7 @@ abstract final class WebpEncoder {
     if (direct != null && await ImageCodec.readImageSize(direct) != null) {
       return direct;
     }
-    return _reEncodeViaPng(bytes, quality, minWidth, minHeight);
+    return _convertViaPng(bytes, quality, minWidth, minHeight);
   }
 
   /// Compresses [bytes] to WebP, or `null` when the compressor rejects them.
@@ -186,7 +186,7 @@ abstract final class WebpEncoder {
   /// reached precisely for bytes the native compressor already rejected — the
   /// malformed ones. Asking [isPixelDataComplete] first removes the input that
   /// triggers them instead of trying to catch what cannot be caught.
-  static Future<Uint8List> _reEncodeViaPng(
+  static Future<Uint8List> _convertViaPng(
     Uint8List bytes,
     int quality,
     int minWidth,

@@ -15,7 +15,7 @@ class AppPreferenceLocalDataSource
   AppPreferenceLocalDataSource(super.prefs);
 
   @override
-  String storageKeyOf(AppKeys key) {
+  String encodeStorageKey(AppKeys key) {
     return switch (key) {
       AppKeys.themeMode => 'app.theme_mode',
       AppKeys.fontSize => 'app.font_size',
@@ -83,7 +83,7 @@ named type" use case, not as part of this package's contract.
 
 The engine underneath: `tryGetInt` / `setInt` / … against
 `SharedPreferences`, where `key` is a value of your own enum `K` and is
-stored under the string your `storageKeyOf(key)` returns.
+stored under the string your `encodeStorageKey(key)` returns.
 
 **The package derives no key — you write each one down.**
 `SharedPreferencesLocalDataSource<K>` is abstract and leaves `storageKeyOf`

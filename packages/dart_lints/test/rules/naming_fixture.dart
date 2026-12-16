@@ -33,7 +33,7 @@ class NamingFixture {
   final Directory root;
 
   /// What [rule] reports on [source], written to [path] under the package.
-  Future<List<LintViolation>> resolved(
+  Future<List<LintViolation>> runResolved(
     ResolvedLintRule rule,
     String source, {
     String path = 'lib/subject.dart',
@@ -66,7 +66,7 @@ class NamingFixture {
   }
 
   /// What [rule] reports on [source], parsed as if it sat at [path].
-  List<LintViolation> parsed(
+  List<LintViolation> runParsed(
     LintRule rule,
     String source, {
     String path = 'lib/subject.dart',
@@ -92,7 +92,10 @@ class NamingFixture {
 /// The names reported, as the line each report points at reads: the lint
 /// anchors every report on a declaration's name, so the declared name is on
 /// that line.
-Set<String> reportedNames(List<LintViolation> violations, String source) {
+Set<String> collectReportedNames(
+  List<LintViolation> violations,
+  String source,
+) {
   final List<String> lines = source.split('\n');
   return <String>{
     for (final LintViolation v in violations)

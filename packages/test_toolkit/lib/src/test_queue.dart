@@ -106,7 +106,7 @@ class TestQueue {
     Ticket ticket,
     void Function(String key, String reason) blockedBy,
   ) async {
-    final int ahead = tickets.waitingAhead(ticket);
+    final int ahead = tickets.countWaitingAhead(ticket);
     if (ahead > 0) {
       final int free = pool
           .survey()
@@ -123,7 +123,7 @@ class TestQueue {
         return null;
       }
     }
-    final String? memoryShort = await _memoryShortfall(slots);
+    final String? memoryShort = await _checkMemoryShortfall(slots);
     if (memoryShort != null) {
       blockedBy('memory', memoryShort);
       return null;
@@ -133,7 +133,7 @@ class TestQueue {
       final List<SlotStatus> taken = pool.survey();
       blockedBy(
         taken.map((SlotStatus s) => s.holder?.pid).join(','),
-        _slotsTaken(slots, taken),
+        _describeSlotsTaken(slots, taken),
       );
     }
     return held;
@@ -141,17 +141,17 @@ class TestQueue {
 
   /// Why the machine's free memory is too little for [slots] slots, or
   /// `null` when it is enough or cannot be read.
-  Future<String?> _memoryShortfall(int slots) async {
-    final int? available = await _memory.availableBytes();
+  Future<String?> _checkMemoryShortfall(int slots) async {
+    final int? available = await _memory.readAvailableBytes();
     final int needed = memoryPerSlot * slots;
     if (available == null || available >= needed) {
       return null;
     }
-    return 'only ${_gb(available)} GB of memory is free, and this run needs '
-        '${_gb(needed)} GB';
+    return 'only ${_formatGb(available)} GB of memory is free, and this run needs '
+        '${_formatGb(needed)} GB';
   }
 
-  String _slotsTaken(int slots, List<SlotStatus> taken) {
+  String _describeSlotsTaken(int slots, List<SlotStatus> taken) {
     final DateTime now = _clock();
     final List<String> lines = <String>[
       'waiting for $slots of ${pool.count} slots; holding now:',
@@ -162,7 +162,7 @@ class TestQueue {
     return lines.join('\n');
   }
 
-  static String _gb(int bytes) => (bytes / _gigabyte).toStringAsFixed(1);
+  static String _formatGb(int bytes) => (bytes / _gigabyte).toStringAsFixed(1);
 
   static void _ignore(ProcessRow row) {}
 }

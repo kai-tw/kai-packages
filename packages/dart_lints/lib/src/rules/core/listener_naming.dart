@@ -72,7 +72,7 @@ class _Visitor extends ResolvedLintVisitor {
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    for (final Expression listener in _listenersOf(node)) {
+    for (final Expression listener in _findListeners(node)) {
       _check(listener);
     }
     super.visitMethodInvocation(node);
@@ -80,7 +80,7 @@ class _Visitor extends ResolvedLintVisitor {
 
   /// The arguments of [node] that are listeners, or none when [node]
   /// doesn't register one.
-  Iterable<Expression> _listenersOf(MethodInvocation node) {
+  Iterable<Expression> _findListeners(MethodInvocation node) {
     final String method = node.methodName.name;
     final NodeList<Argument> arguments = node.argumentList.arguments;
     if (_registers.hasMatch(method)) {
@@ -109,7 +109,7 @@ class _Visitor extends ResolvedLintVisitor {
     final Expression named = listener is FunctionReference
         ? listener.function
         : listener;
-    final String? found = _declaredName(named);
+    final String? found = _resolveDeclaredName(named);
     if (found == null || rule.isListenerName(found)) {
       return;
     }
@@ -118,7 +118,7 @@ class _Visitor extends ResolvedLintVisitor {
       message:
           "'$found' is passed as a listener, so name it for the "
           "event it answers, starting with '${rule.prefix}': "
-          "'${_suggestion(found)}'.",
+          "'${_suggestName(found)}'.",
       offset: listener.offset,
     );
   }
@@ -127,7 +127,7 @@ class _Visitor extends ResolvedLintVisitor {
   /// underscore. A leading `handle`, Flutter's own word for these, is
   /// replaced rather than kept: `_handleScroll` becomes `_onScroll`, and
   /// `_scrolled` becomes `_onScrolled`.
-  String _suggestion(String name) {
+  String _suggestName(String name) {
     final String underscores = RegExp(r'^_*').stringMatch(name) ?? '';
     String bare = name.substring(underscores.length);
     final RegExpMatch? handle = RegExp('^handle([A-Z].*)').firstMatch(bare);
@@ -158,7 +158,7 @@ class _Visitor extends ResolvedLintVisitor {
   /// to forward events, and can't be renamed here; neither can a framework
   /// method such as `markNeedsBuild`. A closure, a variable, a parameter, a
   /// field and a getter have no listener name of their own.
-  String? _declaredName(Expression expression) {
+  String? _resolveDeclaredName(Expression expression) {
     final Element? element = switch (expression) {
       final SimpleIdentifier identifier => identifier.element,
       PropertyAccess(
@@ -185,11 +185,11 @@ class _Visitor extends ResolvedLintVisitor {
     if (library == null || library == current) {
       return library != null;
     }
-    final String? package = _packageOf(current.uri);
-    return package != null && package == _packageOf(library.uri);
+    final String? package = _readPackage(current.uri);
+    return package != null && package == _readPackage(library.uri);
   }
 
   /// The package [uri] is in, for a `package:` URI; otherwise `null`.
-  static String? _packageOf(Uri uri) =>
+  static String? _readPackage(Uri uri) =>
       uri.isScheme('package') ? uri.pathSegments.first : null;
 }

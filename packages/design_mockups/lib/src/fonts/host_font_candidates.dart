@@ -72,9 +72,13 @@ const String kMockupFallbackFamilyPrefix = 'DesignMockupFallback';
 /// is a tofu box, which passes every file-exists and dimension check silently.
 const String kMaterialIconsFamily = 'MaterialIcons';
 
+/// Deprecated: use [listCachedFontPaths].
+@Deprecated('Use listCachedFontPaths.')
+List<String> cachedFontPaths() => listCachedFontPaths();
+
 /// Everything under the font cache directory, so a face dropped in by hand is
 /// picked up without editing this list.
-List<String> cachedFontPaths() {
+List<String> listCachedFontPaths() {
   final Directory dir = Directory(kMockupFontCacheDir);
   if (!dir.existsSync()) {
     return const <String>[];
@@ -93,8 +97,12 @@ List<String> cachedFontPaths() {
     ..sort();
 }
 
+/// Deprecated: use [findMaterialIconFaces].
+@Deprecated('Use findMaterialIconFaces.')
+List<MockupFontFace> materialIconFaces() => findMaterialIconFaces();
+
 /// The Material icon font shipped with the installed SDK.
-List<MockupFontFace> materialIconFaces() {
+List<MockupFontFace> findMaterialIconFaces() {
   final String? root = Platform.environment['FLUTTER_ROOT'];
   return <MockupFontFace>[
     if (root != null)
@@ -104,15 +112,20 @@ List<MockupFontFace> materialIconFaces() {
   ];
 }
 
+/// Deprecated: use [listDefaultFallbackFamilies].
+@Deprecated('Use listDefaultFallbackFamilies.')
+List<MockupFontFamily> defaultFallbackFamilies() =>
+    listDefaultFallbackFamilies();
+
 /// One family per broad-coverage face this host has, in chain order.
 ///
 /// Empty on a host with none of them, which the caller turns into a loud
 /// failure rather than a page of boxes.
-List<MockupFontFamily> defaultFallbackFamilies() {
+List<MockupFontFamily> listDefaultFallbackFamilies() {
   final Set<String> seen = <String>{};
   final List<String> paths = <String>[
     for (final String path in <String>[
-      ...cachedFontPaths(),
+      ...listCachedFontPaths(),
       ...kHostCjkFontPaths,
       ...kHostEmojiFontPaths,
     ])

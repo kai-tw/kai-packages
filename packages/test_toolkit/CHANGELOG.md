@@ -1,3 +1,19 @@
+## 0.3.0
+
+Methods are renamed to start with a verb, as `dart_lints`'
+`function_verb_naming` asks:
+
+- `DiskLimit.freeBytes` → `measureFreeBytes`
+- `MemoryProbe.totalBytes` → `readTotalBytes`, `availableBytes` →
+  `readAvailableBytes`
+- `ProcessTable.descendantsOf` → `findDescendants`, `stillRunning` →
+  `filterStillRunning`
+- `QueueSettings.slotsFor` → `countSlotsFor`
+- `TicketQueue.waitingAhead` → `countWaitingAhead`
+
+The old names still work, as `@Deprecated` forwarders, and go in a later
+release. Behaviour is unchanged.
+
 ## 0.2.0
 
 - `prepareTestProcess()` also kills the test process once the disk it runs on

@@ -25,5 +25,5 @@ import 'clock_anchor_service.dart';
 class AnchoredClock extends Clock {
   /// Reads through to [service] on every `now()`, so a refresh takes effect
   /// immediately with nothing to re-wire.
-  AnchoredClock(ClockAnchorService service) : super(service.now);
+  AnchoredClock(ClockAnchorService service) : super(service.readNow);
 }

@@ -39,7 +39,7 @@ class _ShoutingVisitor extends LintVisitor {
   }
 }
 
-RuleDescriptor _descriptor({String name = 'no_shouting'}) => RuleDescriptor(
+RuleDescriptor _describeRule({String name = 'no_shouting'}) => RuleDescriptor(
   name: name,
   bundle: 'app',
   create: (Map<String, Object?> options) => _NoShouting(),
@@ -70,10 +70,10 @@ void main() {
     File(configPath).writeAsStringSync(_config);
 
     final RuleRegistry registry = RuleRegistry(
-      extraRules: <RuleDescriptor>[_descriptor()],
+      extraRules: <RuleDescriptor>[_describeRule()],
     );
     expect(registry.bundleNames, contains('app'));
-    expect(registry.byName('no_shouting'), isNotNull);
+    expect(registry.findByName('no_shouting'), isNotNull);
 
     final DartLintsConfig config = DartLintsConfigLoader(
       registry,
@@ -102,7 +102,7 @@ void main() {
   test('[error] a project rule may not take a built-in rule\'s name', () {
     expect(
       () => RuleRegistry(
-        extraRules: <RuleDescriptor>[_descriptor(name: 'avoid_bare_catch')],
+        extraRules: <RuleDescriptor>[_describeRule(name: 'avoid_bare_catch')],
       ),
       throwsA(
         isA<DartLintsConfigException>().having(
@@ -118,6 +118,6 @@ void main() {
       '— a config naming it fails rather than passing inert', () {
     final RuleRegistry registry = RuleRegistry();
     expect(registry.bundleNames, isNot(contains('app')));
-    expect(registry.byName('no_shouting'), isNull);
+    expect(registry.findByName('no_shouting'), isNull);
   });
 }

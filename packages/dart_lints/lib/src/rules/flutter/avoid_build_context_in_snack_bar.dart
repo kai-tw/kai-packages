@@ -64,7 +64,7 @@ class _Visitor extends ResolvedLintVisitor {
     for (final ConstructorDeclaration ctor
         in node.body.members.whereType<ConstructorDeclaration>()) {
       for (final FormalParameter param in ctor.parameters.parameters) {
-        final NamedType? type = _parameterType(param);
+        final NamedType? type = _readParameterType(param);
         if (type != null && type.name.lexeme == 'BuildContext') {
           report(
             ruleName: 'avoid_buildcontext_in_snackbar',
@@ -95,7 +95,7 @@ class _Visitor extends ResolvedLintVisitor {
   /// The declared type of a formal parameter, unwrapping the optional /
   /// named wrapper. Returns null for `this.`-fields, `super.`-forwarding,
   /// closures, and untyped params — none carry a `BuildContext` annotation.
-  NamedType? _parameterType(FormalParameter param) {
+  NamedType? _readParameterType(FormalParameter param) {
     if (param is! RegularFormalParameter || param.functionTypedSuffix != null) {
       return null;
     }

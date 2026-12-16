@@ -32,7 +32,7 @@ String get dartMutantsDevDependency =>
     '    path: ${p.join(p.dirname(dartMutantsRoot), 'test_toolkit')}\n';
 
 /// A plain Dart fixture's `pubspec.yaml`, named [name].
-String dartFixturePubspec(String name) =>
+String writeDartFixturePubspec(String name) =>
     '''
 name: $name
 environment:

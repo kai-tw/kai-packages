@@ -4,7 +4,7 @@ import 'package:dart_mutants/src/runner/mutant_result.dart';
 import 'package:dart_mutants/src/runner/mutant_verdict.dart';
 import 'package:test/test.dart';
 
-Mutant _mutant(int line) => Mutant(
+Mutant _makeMutant(int line) => Mutant(
   filePath: 'lib/src/foo.dart',
   offset: 10,
   length: 1,
@@ -76,15 +76,15 @@ void main() {
     'mutant lists rendered as their own JSON, not the raw objects',
     () {
       final MutantResult undetected = MutantResult(
-        mutant: _mutant(7),
+        mutant: _makeMutant(7),
         verdict: MutantVerdict.undetected,
       );
       final MutantResult invalid = MutantResult(
-        mutant: _mutant(8),
+        mutant: _makeMutant(8),
         verdict: MutantVerdict.invalid,
       );
       final MutantResult timedOut = MutantResult(
-        mutant: _mutant(9),
+        mutant: _makeMutant(9),
         verdict: MutantVerdict.timeout,
       );
       final FileMutationReport report = FileMutationReport(
@@ -129,14 +129,17 @@ void main() {
         invalid: 0,
         timedOut: 0,
         undetectedMutants: <MutantResult>[
-          MutantResult(mutant: _mutant(1), verdict: MutantVerdict.undetected),
           MutantResult(
-            mutant: _mutant(2),
+            mutant: _makeMutant(1),
+            verdict: MutantVerdict.undetected,
+          ),
+          MutantResult(
+            mutant: _makeMutant(2),
             verdict: MutantVerdict.undetected,
             uncovered: true,
           ),
           MutantResult(
-            mutant: _mutant(3),
+            mutant: _makeMutant(3),
             verdict: MutantVerdict.undetected,
             uncovered: true,
           ),

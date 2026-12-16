@@ -15,7 +15,7 @@ class _RecordingProcessRunner implements ProcessRunner {
   }
 }
 
-DartLintsConfig _config({
+DartLintsConfig _createConfig({
   required String root,
   required List<String> areaGlobs,
   List<String> analyzerPaths = const <String>[],
@@ -52,7 +52,7 @@ void main() {
 
     tearDown(() => root.deleteSync(recursive: true));
 
-    Future<List<String>> argvFor(DartLintsConfig config) async {
+    Future<List<String>> buildArgv(DartLintsConfig config) async {
       final _RecordingProcessRunner process = _RecordingProcessRunner();
       final LintRunner runner = LintRunner(
         config: config,
@@ -75,8 +75,11 @@ void main() {
     test(
       'a bare run analyzes the area roots, never the repository root',
       () async {
-        final List<String> argv = await argvFor(
-          _config(root: root.path, areaGlobs: <String>['lib/**', 'test/**']),
+        final List<String> argv = await buildArgv(
+          _createConfig(
+            root: root.path,
+            areaGlobs: <String>['lib/**', 'test/**'],
+          ),
         );
 
         expect(argv.first, 'dart');
@@ -93,8 +96,8 @@ void main() {
     );
 
     test('analyzer.paths overrides the derived roots when given', () async {
-      final List<String> argv = await argvFor(
-        _config(
+      final List<String> argv = await buildArgv(
+        _createConfig(
           root: root.path,
           areaGlobs: <String>['lib/**', 'test/**'],
           analyzerPaths: <String>['lib'],
@@ -107,8 +110,8 @@ void main() {
 
     test('a glob whose first segment is itself a pattern falls back to the '
         'root — there is no fixed prefix to derive', () async {
-      final List<String> argv = await argvFor(
-        _config(root: root.path, areaGlobs: <String>['*/lib/**']),
+      final List<String> argv = await buildArgv(
+        _createConfig(root: root.path, areaGlobs: <String>['*/lib/**']),
       );
 
       expect(argv, contains(root.path));
@@ -116,8 +119,11 @@ void main() {
 
     test('a derived root that does not exist is dropped rather than passed '
         'to the analyzer', () async {
-      final List<String> argv = await argvFor(
-        _config(root: root.path, areaGlobs: <String>['lib/**', 'absent/**']),
+      final List<String> argv = await buildArgv(
+        _createConfig(
+          root: root.path,
+          areaGlobs: <String>['lib/**', 'absent/**'],
+        ),
       );
 
       expect(argv, contains('${root.path}/lib'));

@@ -100,7 +100,7 @@ abstract final class LogErrorRedactor {
         // mistake this boundary must absorb rather than forward, because the
         // whole point is that no code outside can widen the egress.
         return _RedactedErrorSurrogate(
-          _describerLooksFreeForm(extra) ? type : '$type $extra',
+          _isDescriberFreeForm(extra) ? type : '$type $extra',
         );
       }
     }
@@ -185,7 +185,7 @@ abstract final class LogErrorRedactor {
   /// `'status=404 connectionTimeout'` — so a space cannot be the signal here.
   /// Each field is checked individually instead, and the count is capped: a
   /// sentence is a sentence however few slashes it contains.
-  static bool _describerLooksFreeForm(String value) {
+  static bool _isDescriberFreeForm(String value) {
     if (value.length > 48) {
       return true;
     }

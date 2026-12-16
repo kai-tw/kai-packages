@@ -53,14 +53,17 @@ class _Visitor extends MutationVisitor {
   void visitSwitchExpression(SwitchExpression node) {
     final List<SwitchExpressionCase> cases = node.cases;
     for (int i = 0; i < cases.length - 1; i++) {
-      _crossPropose(cases[i], cases[i + 1]);
+      _proposeCrossSwap(cases[i], cases[i + 1]);
     }
     super.visitSwitchExpression(node);
   }
 
   /// Proposes each of [first] and [second] independently taking on the
   /// other's result — two mutants, neither dependent on the other.
-  void _crossPropose(SwitchExpressionCase first, SwitchExpressionCase second) {
+  void _proposeCrossSwap(
+    SwitchExpressionCase first,
+    SwitchExpressionCase second,
+  ) {
     final Expression a = first.expression;
     final Expression b = second.expression;
     final String aText = source.substring(a.offset, a.end);

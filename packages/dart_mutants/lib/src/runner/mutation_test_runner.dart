@@ -83,10 +83,10 @@ class MutationTestRunner {
            ? null
            : <String, Set<int>>{
                for (final MapEntry<String, Set<int>> e in lines.entries)
-                 _pathKey(e.key): e.value,
+                 _normalizePath(e.key): e.value,
              },
        tempSpace = tempSpace ?? TempSpace(),
-       operators = operators ?? defaultOperators(),
+       operators = operators ?? listDefaultOperators(),
        baselineTimeout = baselineTimeout ?? defaultBaselineTimeout {
     if (workers case final int lanes when lanes < 1) {
       throw ArgumentError.value(workers, 'workers', 'must be 1 or more');
@@ -217,7 +217,7 @@ class MutationTestRunner {
   /// them all. See [narrowMutants] for which ones a line keeps.
   final int? perLine;
 
-  static String _pathKey(String path) => p.normalize(p.absolute(path));
+  static String _normalizePath(String path) => p.normalize(p.absolute(path));
 
   /// Called with the reason a journal already at [journalPath] was started
   /// over rather than reused.
@@ -356,7 +356,7 @@ class MutationTestRunner {
       return await _run(filePaths);
     } on SlotWaitException catch (e) {
       return MutationRunReport.aborted(
-        stats: await _finished(_stats),
+        stats: await _finishStats(_stats),
         AbortKind.slotWaitTimeout,
         '${e.message}\nNothing was scored. Raise --slot-wait, or wait for '
         'the holders above to finish.',
@@ -371,7 +371,7 @@ class MutationTestRunner {
 
     final RunStats stats = _stats = RunStats(
       startedAt: DateTime.now(),
-      environment: _environment(),
+      environment: _describeEnvironment(),
     );
     // Armed before the first await, so a caller that announces the run just
     // before calling this can be sure every signal it invites is caught; and
@@ -384,7 +384,7 @@ class MutationTestRunner {
       beforeExit: () {
         ProcessCommand.killAllRunning();
         tempSpace.deleteAll();
-        onStopped?.call(_stoppedReport());
+        onStopped?.call(_buildStoppedReport());
       },
     );
     _control.arm();
@@ -394,10 +394,10 @@ class MutationTestRunner {
     tempSpace.sweepStale();
     try {
       stats.loadAtStart = await HostLoad.read();
-      final _Switched? switched = _switchedSetup(targets);
+      final _Switched? switched = _setUpSwitched(targets);
       if (switched == null) {
         return MutationRunReport.aborted(
-          stats: await _finished(stats),
+          stats: await _finishStats(stats),
           AbortKind.switchedRunUnavailable,
           'the mutants cannot run as switched files: $_unavailable. Nothing '
           'has run.',
@@ -406,8 +406,8 @@ class MutationTestRunner {
       // Before the baseline, so the fingerprint is taken while every target
       // is still the code it starts from.
       _journal = _openJournal(targets);
-      final _Baseline? baselineRun = await _baselineUnlessSelecting();
-      final MutationRunReport? baselineAbort = await _baselineAbort(
+      final _Baseline? baselineRun = await _runBaselineUnlessSelecting();
+      final MutationRunReport? baselineAbort = await _abortForBaseline(
         baselineRun,
         stats,
       );
@@ -431,17 +431,17 @@ class MutationTestRunner {
       final List<_PlannedFile> plan = planned.files;
 
       _loading = _readImports(switched.invocation, targets);
-      final List<_Job> jobs = _jobsFor(plan, planned.checks, switched);
+      final List<_Job> jobs = _planJobs(plan, planned.checks, switched);
       final List<MutantResult?> recalled = _recall(jobs);
       final MutationRunReport? assetsAbort = await _buildAssets(
         switched,
-        _pending(jobs, recalled),
+        _filterPending(jobs, recalled),
         stats,
       );
       if (assetsAbort != null) {
         return assetsAbort;
       }
-      _lanes = _laneCount();
+      _lanes = _countLanes();
       _completed = 0;
       _planned = recalled.where((MutantResult? r) => r == null).length;
       final RunPlan runPlan = RunPlan(
@@ -455,12 +455,12 @@ class MutationTestRunner {
       );
       onPlan?.call(runPlan);
       final String? failure = await _runPending(
-        _pending(jobs, recalled),
+        _filterPending(jobs, recalled),
         switched,
         recalled,
         jobs,
       );
-      final MutationRunReport? stopped = await _stopped(
+      final MutationRunReport? stopped = await _reportStopped(
         failure,
         stats,
         baseline,
@@ -469,12 +469,12 @@ class MutationTestRunner {
         return stopped;
       }
       return MutationRunReport.completed(
-        _fileReports(plan, _merge(recalled, jobs)),
+        _buildFileReports(plan, _merge(recalled, jobs)),
         baselineDuration: baseline,
         mutantTimeout: mutantTimeout,
         selectedByCoverage: selectByCoverage,
-        reusedMutants: _reusedBy(runPlan),
-        stats: await _finished(stats),
+        reusedMutants: _countReused(runPlan),
+        stats: await _finishStats(stats),
       );
     } finally {
       await pauses.cancel();
@@ -488,19 +488,19 @@ class MutationTestRunner {
   /// test file that cannot load a target cannot detect a mutant, and every
   /// one that runs a mutant runs unmutated first and has to pass — see
   /// [SwitchedRunner].
-  Future<_Baseline?> _baselineUnlessSelecting() async {
+  Future<_Baseline?> _runBaselineUnlessSelecting() async {
     _baselineReused = false;
     if (selectByCoverage) {
       return null;
     }
-    final _Baseline run = await _baseline();
+    final _Baseline run = await _runBaseline();
     _baselineReused = run.reused;
     return run;
   }
 
   /// The abort a baseline that did not finish, or did not pass, ends the run
   /// with; `null` when it passed, or when none [run].
-  Future<MutationRunReport?> _baselineAbort(
+  Future<MutationRunReport?> _abortForBaseline(
     _Baseline? run,
     RunStats stats,
   ) async {
@@ -510,7 +510,7 @@ class MutationTestRunner {
     final int? exitCode = run.exitCode;
     if (exitCode == null) {
       return MutationRunReport.aborted(
-        stats: await _finished(stats),
+        stats: await _finishStats(stats),
         AbortKind.baselineTimeout,
         'the test command did not finish against unmodified code within '
         'the timeout (${baselineTimeout.inSeconds}s) — refusing to score '
@@ -522,7 +522,7 @@ class MutationTestRunner {
     stats.baseline = run.wallTime;
     if (exitCode != 0) {
       return MutationRunReport.aborted(
-        stats: await _finished(stats),
+        stats: await _finishStats(stats),
         AbortKind.baselineFailed,
         'the test command failed against unmodified code (exit '
         '$exitCode) — refusing to score mutants against a baseline '
@@ -558,7 +558,7 @@ class MutationTestRunner {
         stats.compileCheck = checkClock.elapsed;
         return _Enumerated.rejected(
           MutationRunReport.aborted(
-            stats: await _finished(stats),
+            stats: await _finishStats(stats),
             AbortKind.compileCheckRejectsUnmodified,
             'the compile check rejects $filePath before it has been '
             'mutated. The check cannot read that file, or its configuration '
@@ -572,7 +572,7 @@ class MutationTestRunner {
           ),
         );
       }
-      checks[filePath] = _inMemory(check, switched, targets);
+      checks[filePath] = _checkInMemory(check, switched, targets);
     }
     stats.compileCheck = checkClock.elapsed;
     return _Enumerated(plan, checks);
@@ -580,14 +580,14 @@ class MutationTestRunner {
 
   /// The abort the pending mutants' run ended in, a failure of the run or
   /// the pace budget; `null` when it ran to the end.
-  Future<MutationRunReport?> _stopped(
+  Future<MutationRunReport?> _reportStopped(
     String? failure,
     RunStats stats,
     Duration? baseline,
   ) async {
     if (failure != null) {
       return MutationRunReport.aborted(
-        stats: await _finished(stats),
+        stats: await _finishStats(stats),
         AbortKind.switchedRunFailed,
         'the switched run stopped: $failure. No mutant was scored: '
         'a run that does not run what the test command runs would read '
@@ -598,7 +598,7 @@ class MutationTestRunner {
     }
     if (_overBudget case final String over) {
       return MutationRunReport.aborted(
-        stats: await _finished(stats),
+        stats: await _finishStats(stats),
         AbortKind.overBudget,
         over,
         baselineDuration: baseline,
@@ -608,33 +608,33 @@ class MutationTestRunner {
     return null;
   }
 
-  /// Why [_switchedSetup] returned `null`.
+  /// Why [_setUpSwitched] returned `null`.
   String? _unavailable;
 
   /// What the switched run needs from [testCommand] — or `null`, with the
   /// reason in [_unavailable], when it cannot have it.
-  _Switched? _switchedSetup(List<String> targets) {
+  _Switched? _setUpSwitched(List<String> targets) {
     final TestInvocation? invocation = TestInvocation.parse(testCommand);
     if (invocation == null) {
       _unavailable =
           'the test command is not `dart test …` or `flutter test …`';
       return null;
     }
-    final String root = realPath(invocation.root);
+    final String root = resolveRealPath(invocation.root);
     final _Arguments arguments = _Arguments.of(invocation);
     _unavailable =
-        _packageRefusal(root, targets) ??
-        _commandRefusal(invocation) ??
+        _checkPackage(root, targets) ??
+        _checkCommand(invocation) ??
         arguments.refusal ??
-        configRefusal(invocation);
+        checkConfig(invocation);
     if (_unavailable != null) {
       return null;
     }
-    final SwitchedToolchain? toolchain = _toolchain(invocation, root);
+    final SwitchedToolchain? toolchain = _findToolchain(invocation, root);
     if (toolchain == null) {
       return null;
     }
-    _unavailable = _missingPackage(root, toolchain.requiredPackages);
+    _unavailable = _findMissingPackage(root, toolchain.requiredPackages);
     if (_unavailable != null) {
       return null;
     }
@@ -643,31 +643,31 @@ class MutationTestRunner {
 
   /// The toolchain [invocation] runs under, or `null` with the reason in
   /// [_unavailable] when it is not to be found.
-  SwitchedToolchain? _toolchain(TestInvocation invocation, String root) {
-    void unavailable(String reason) => _unavailable = reason;
+  SwitchedToolchain? _findToolchain(TestInvocation invocation, String root) {
+    void recordUnavailable(String reason) => _unavailable = reason;
     return switch (invocation.runner) {
       TestRunner.flutter => FlutterToolchain.locate(
         invocation.executable,
         packageRoot: root,
-        onMissing: unavailable,
+        onMissing: recordUnavailable,
       ),
-      TestRunner.dart => DartToolchain.locate(onMissing: unavailable),
+      TestRunner.dart => DartToolchain.locate(onMissing: recordUnavailable),
     };
   }
 
-  static String? _packageRefusal(String root, List<String> targets) {
+  static String? _checkPackage(String root, List<String> targets) {
     if (!File(p.join(root, 'pubspec.yaml')).existsSync()) {
       return 'the test command does not run in a package directory ($root)';
     }
     for (final String target in targets) {
-      if (!p.isWithin(root, realPath(target))) {
+      if (!p.isWithin(root, resolveRealPath(target))) {
         return '$target is outside the package the test command runs in';
       }
     }
     return null;
   }
 
-  static String? _commandRefusal(TestInvocation invocation) {
+  static String? _checkCommand(TestInvocation invocation) {
     if (invocation.hasOptionTerminator) {
       return 'the test command uses `--`';
     }
@@ -689,9 +689,9 @@ class MutationTestRunner {
 
   /// The first of [packages] the package at [root] does not resolve, said
   /// as a reason, or `null`.
-  static String? _missingPackage(String root, List<String> packages) {
+  static String? _findMissingPackage(String root, List<String> packages) {
     final String config =
-        WorkerSandbox.packageConfigOf(root)?.readAsStringSync() ?? '';
+        WorkerSandbox.readPackageConfig(root)?.readAsStringSync() ?? '';
     for (final String package in packages) {
       if (!config.contains('"name": "$package"')) {
         return 'the package does not resolve package:$package — the '
@@ -703,7 +703,7 @@ class MutationTestRunner {
 
   /// [check] as one that judges content in memory: itself when it can, or
   /// else asked about a copy of the package with the content written in.
-  SourceCompileCheck _inMemory(
+  SourceCompileCheck _checkInMemory(
     CompileCheck check,
     _Switched switched,
     List<String> targets,
@@ -727,16 +727,14 @@ class MutationTestRunner {
 
   /// The test command against unmodified code — read from the journal when
   /// it holds a passing one, and recorded there when it passes now.
-  Future<_Baseline> _baseline() async {
+  Future<_Baseline> _runBaseline() async {
     if (_journal?.baseline case final Duration recorded) {
       return _Baseline(0, recorded, reused: true);
     }
     final Stopwatch clock = Stopwatch();
-    final int? exitCode = await _holdingSlot((Map<String, String> heldSlot) {
+    final int? exitCode = await _runHoldingSlot((Map<String, String> heldSlot) {
       clock.start();
-      return testCommand
-          .withEnvironment(heldSlot)
-          .run(timeout: baselineTimeout);
+      return testCommand.addEnvironment(heldSlot).run(timeout: baselineTimeout);
     });
     final Duration wallTime = clock.elapsed;
     if (exitCode == 0) {
@@ -760,7 +758,7 @@ class MutationTestRunner {
           ? check.analyzeCommand.toString()
           : check.runtimeType.toString(),
       'selectByCoverage': selectByCoverage,
-      'fingerprint': RunJournal.fingerprint(
+      'fingerprint': RunJournal.computeFingerprint(
         testCommand.workingDirectory ?? Directory.current.path,
         targets,
       ),
@@ -833,20 +831,20 @@ class MutationTestRunner {
       return null;
     }
     final Stopwatch clock = Stopwatch();
-    final int? exitCode = await _holdingSlot((Map<String, String> heldSlot) {
+    final int? exitCode = await _runHoldingSlot((Map<String, String> heldSlot) {
       clock.start();
       return switched.invocation
-          .withTestFiles(<String>[files.first])
-          .withEnvironment(heldSlot)
+          .restrictToTestFiles(<String>[files.first])
+          .addEnvironment(heldSlot)
           .run(timeout: baselineTimeout);
     });
     stats.assetBuild = clock.elapsed;
-    return _assetBuildAbort(files.first, exitCode, stats);
+    return _abortForAssetBuild(files.first, exitCode, stats);
   }
 
   /// The abort the asset build's run of [file] ends the run with, by its
   /// [exitCode] — `null` when it did not finish — or `null` when it passed.
-  Future<MutationRunReport?> _assetBuildAbort(
+  Future<MutationRunReport?> _abortForAssetBuild(
     String file,
     int? exitCode,
     RunStats stats,
@@ -856,7 +854,7 @@ class MutationTestRunner {
       return null;
     }
     return MutationRunReport.aborted(
-      stats: await _finished(stats),
+      stats: await _finishStats(stats),
       exitCode == null ? AbortKind.baselineTimeout : AbortKind.baselineFailed,
       exitCode == null
           ? 'the test command did not finish on $file unmodified '
@@ -876,7 +874,7 @@ class MutationTestRunner {
   /// Killed before that, a mutant whose test would have failed on that very
   /// timeout reads as `timeout` rather than `detected` — measured on a large
   /// app, when the budget was [mutantTimeout] alone, for two mutants.
-  Duration _budgetFrom(Duration unmutated) {
+  Duration _computeBudget(Duration unmutated) {
     final Duration derived = unmutated * baselineFactor;
     final Duration floor =
         unmutated +
@@ -888,7 +886,7 @@ class MutationTestRunner {
   /// What this run was given and where it runs, for [RunStats.environment].
   /// The test command is recorded as given; the target paths are in the
   /// report already.
-  Map<String, Object?> _environment() => <String, Object?>{
+  Map<String, Object?> _describeEnvironment() => <String, Object?>{
     'dartMutantsVersion': packageVersion,
     'dartVersion': Platform.version,
     'os': Platform.operatingSystem,
@@ -898,9 +896,9 @@ class MutationTestRunner {
       testCommand.executable,
       ...testCommand.arguments,
     ].join(' '),
-    'mutantTimeoutSeconds': MutantTiming.seconds(mutantTimeout),
+    'mutantTimeoutSeconds': MutantTiming.toSeconds(mutantTimeout),
     'testTimeoutSeconds': switch (testTimeout) {
-      final Duration limit => MutantTiming.seconds(limit),
+      final Duration limit => MutantTiming.toSeconds(limit),
       null => null,
     },
     'maxMemoryGb': switch (maxMemory) {
@@ -908,13 +906,13 @@ class MutationTestRunner {
       null => null,
     },
     'baselineFactor': baselineFactor,
-    'baselineTimeoutSeconds': MutantTiming.seconds(baselineTimeout),
+    'baselineTimeoutSeconds': MutantTiming.toSeconds(baselineTimeout),
     'selectByCoverage': selectByCoverage,
     'workers': workers ?? 'auto',
     'operators': operators.map((MutationOperator o) => o.name).toList(),
   };
 
-  Future<RunStats> _finished(RunStats stats) async {
+  Future<RunStats> _finishStats(RunStats stats) async {
     stats
       ..finishedAt = DateTime.now()
       ..loadAtEnd = await HostLoad.read();
@@ -930,7 +928,7 @@ class MutationTestRunner {
   /// test that runs the package as a subprocess — `dart run bin/…` —
   /// reaches code no import shows, and the full command would detect what it
   /// does there.
-  List<_Job> _jobsFor(
+  List<_Job> _planJobs(
     List<_PlannedFile> plan,
     Map<String, SourceCompileCheck> checks,
     _Switched switched,
@@ -954,15 +952,17 @@ class MutationTestRunner {
     for (final _Job job in jobs) _journal?.recall(job.mutant),
   ];
 
-  static List<_Job> _pending(List<_Job> jobs, List<MutantResult?> recalled) =>
-      <_Job>[
-        for (int i = 0; i < jobs.length; i++)
-          if (recalled[i] == null) jobs[i],
-      ];
+  static List<_Job> _filterPending(
+    List<_Job> jobs,
+    List<MutantResult?> recalled,
+  ) => <_Job>[
+    for (int i = 0; i < jobs.length; i++)
+      if (recalled[i] == null) jobs[i],
+  ];
 
   /// How many of [plan]'s mutants the journal handed back; `null` when the
   /// run keeps no journal.
-  int? _reusedBy(RunPlan plan) => _journal == null ? null : plan.reused;
+  int? _countReused(RunPlan plan) => _journal == null ? null : plan.reused;
 
   /// [recalled] with each gap filled by its job's result.
   static List<MutantResult> _merge(
@@ -988,7 +988,7 @@ class MutationTestRunner {
       final bool valid =
           await job.check.compilesSource(job.mutant.filePath, mutated) &&
           !await _dropsRequiredSuperCall(job, mutated);
-      final bool diagnostic = valid && await _onlyChangesDiagnosticCall(job);
+      final bool diagnostic = valid && await _changesOnlyDiagnosticCall(job);
       job.timing.compileCheck = clock.elapsed;
       if (!valid) {
         _finish(
@@ -1032,10 +1032,10 @@ class MutationTestRunner {
   /// Whether [job]'s mutant changes nothing but a diagnostic call — see
   /// [DiagnosticCallCheck]. A check that cannot tell, such as a caller's
   /// analyze command, leaves every mutant to run.
-  static Future<bool> _onlyChangesDiagnosticCall(_Job job) async {
+  static Future<bool> _changesOnlyDiagnosticCall(_Job job) async {
     final SourceCompileCheck check = job.check;
     return check is DiagnosticCallCheck &&
-        await check.onlyChangesDiagnosticCall(
+        await check.changesOnlyDiagnosticCall(
           job.mutant.filePath,
           job.mutant.offset,
           job.mutant.length,
@@ -1090,7 +1090,7 @@ class MutationTestRunner {
       testTimeout: testTimeout,
       maxResidentBytes: maxMemory,
       testFileTimeout: baselineTimeout,
-      budgetFrom: _budgetFrom,
+      budgetFrom: _computeBudget,
       stats: stats,
       shouldStop: () => _overBudget != null,
       control: _control,
@@ -1133,7 +1133,7 @@ class MutationTestRunner {
   /// gives the slot straight back, so a paused run holds none.
   /// [run] gets the slot's [TestSlot.childEnvironment], so the test
   /// processes it starts don't wait for a slot of their own.
-  Future<TResult> _holdingSlot<TResult>(
+  Future<TResult> _runHoldingSlot<TResult>(
     Future<TResult> Function(Map<String, String> heldSlot) run,
   ) async {
     await _control.resumed;
@@ -1152,17 +1152,17 @@ class MutationTestRunner {
 
   /// How many lanes to open as the mutants start: [workers], or for `null`
   /// one per free slot, and at least one.
-  int _laneCount() {
+  int _countLanes() {
     if (workers case final int lanes) {
       return lanes;
     }
-    final int free = slots?.free() ?? 1;
+    final int free = slots?.countFree() ?? 1;
     return free < 1 ? 1 : free;
   }
 
   /// What a run stopped by a signal reports — built synchronously, since
   /// the process exits right after.
-  MutationRunReport _stoppedReport() => MutationRunReport.aborted(
+  MutationRunReport _buildStoppedReport() => MutationRunReport.aborted(
     stats: _stats..finishedAt = DateTime.now(),
     AbortKind.stopped,
     'the run was stopped after $_completed of $_planned mutants, and scored '
@@ -1178,7 +1178,7 @@ class MutationTestRunner {
     _journal?.record(result);
     _stats.mutants.add(job.timing.build(result));
     _completed++;
-    final Duration remaining = _projectedRemaining();
+    final Duration remaining = _projectRemaining();
     onProgress?.call(
       MutantProgress(
         completed: _completed,
@@ -1193,18 +1193,18 @@ class MutationTestRunner {
 
   /// What the mutants still to come cost at the pace held so far — see
   /// [MutantProgress.projectedRemaining].
-  Duration _projectedRemaining() => RunBudget.projectedRemaining(
+  Duration _projectRemaining() => RunBudget.projectRemaining(
     elapsed: _mutantClock.elapsed,
     completed: _completed,
     planned: _planned,
   );
 
   /// Stops the run when [runBudget] cannot hold what is left of it — see
-  /// [RunBudget.exceeded] for when a pace is trusted at all.
+  /// [RunBudget.isExceeded] for when a pace is trusted at all.
   void _checkPace(Duration remaining) {
     if (runBudget case final RunBudget b when _overBudget == null) {
       final Duration elapsed = _mutantClock.elapsed;
-      if (!b.exceeded(
+      if (!b.isExceeded(
         elapsed: elapsed,
         completed: _completed,
         planned: _planned,
@@ -1224,21 +1224,21 @@ class MutationTestRunner {
 
   /// One report per file of [plan], from [results] in the same order the
   /// plan lists its mutants.
-  List<FileMutationReport> _fileReports(
+  List<FileMutationReport> _buildFileReports(
     List<_PlannedFile> plan,
     List<MutantResult> results,
   ) {
     int start = 0;
     return <FileMutationReport>[
       for (final _PlannedFile file in plan)
-        _fileReport(
+        _buildFileReport(
           file.path,
           results.sublist(start, start += file.mutants.length),
         ),
     ];
   }
 
-  static FileMutationReport _fileReport(
+  static FileMutationReport _buildFileReport(
     String filePath,
     List<MutantResult> results,
   ) {
@@ -1313,7 +1313,7 @@ class MutationTestRunner {
     }
     return narrowMutants(
       mutants,
-      lines: lines?[_pathKey(filePath)],
+      lines: lines?[_normalizePath(filePath)],
       perLine: perLine,
     );
   }
@@ -1329,7 +1329,7 @@ class _Arguments {
   factory _Arguments.of(TestInvocation invocation) {
     final List<String> forwarded = <String>[];
     final String? refusal =
-        _collect(invocation.flags, forwarded) ?? _unparsable(forwarded);
+        _collect(invocation.flags, forwarded) ?? _findUnparsable(forwarded);
     return refusal == null
         ? _Arguments(forwarded, null)
         : _Arguments(const <String>[], refusal);
@@ -1345,7 +1345,7 @@ class _Arguments {
         continue;
       }
       if (_takesValue(name)) {
-        final String? value = _valueOf(flags, i, name);
+        final String? value = _readValue(flags, i, name);
         if (value == null) {
           return '$flag has no value';
         }
@@ -1373,7 +1373,7 @@ class _Arguments {
 
   /// The value of the option at [flags]`[i]`: after its `=`, or the next
   /// flag; `null` with neither.
-  static String? _valueOf(List<String> flags, int i, String name) {
+  static String? _readValue(List<String> flags, int i, String name) {
     final String flag = flags[i];
     if (flag.contains('=')) {
       return flag.substring(name.length + 1);
@@ -1382,7 +1382,7 @@ class _Arguments {
   }
 
   /// Why the test runner would refuse [forwarded], or `null`.
-  static String? _unparsable(List<String> forwarded) {
+  static String? _findUnparsable(List<String> forwarded) {
     try {
       Configuration.parse(forwarded);
     } on FormatException catch (e) {
@@ -1467,7 +1467,7 @@ class _CopyCheck implements SourceCompileCheck {
   @override
   Future<bool> compilesSource(String filePath, String source) {
     final Future<bool> answer = _previous.then((_) async {
-      final String path = _copy.pathFor(filePath);
+      final String path = _copy.resolvePath(filePath);
       _copy.write(path, source);
       try {
         return await _check.compiles(path);

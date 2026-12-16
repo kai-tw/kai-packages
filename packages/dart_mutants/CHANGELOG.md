@@ -1,3 +1,17 @@
+## 0.18.0
+
+`switched_suite.dart`'s functions are renamed to start with a verb, as
+`dart_lints`' `function_verb_naming` asks:
+
+- `switchedSuitePasses` → `runSwitchedSuiteWithoutExit`
+- `switchedConfiguration` → `loadSwitchedConfiguration`
+
+It now depends on `test_toolkit` 0.3.0 (tag `test_toolkit-v0.3.0`, was
+0.1.0), whose methods it calls by their new names.
+
+The old names still work, as `@Deprecated` forwarders, and go in a later
+release. Behaviour is unchanged.
+
 ## 0.17.0
 
 **Requires analyzer 13.1 or later, below 15** (was 9 or 10), and with it `test_core` 0.6.19

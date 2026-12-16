@@ -56,16 +56,16 @@ class FixtureProcess {
   }
 
   /// Completes once a line on stdout or stderr contains [text].
-  Future<void> line(String text) async {
-    bool seen() => <String>[
+  Future<void> writeLine(String text) async {
+    bool isSeen() => <String>[
       ...stdoutLines,
       ...stderrLines,
     ].any((String l) => l.contains(text));
-    if (seen()) {
+    if (isSeen()) {
       return;
     }
     await _lines.stream
-        .firstWhere((_) => seen())
+        .firstWhere((_) => isSeen())
         .timeout(const Duration(seconds: 60));
   }
 }

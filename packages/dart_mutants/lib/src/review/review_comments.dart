@@ -17,14 +17,16 @@ List<Map<String, Object>> reviewComments(
   MutationRunReport report, {
   required String repoRoot,
 }) {
-  final String repo = realPath(repoRoot);
+  final String repo = resolveRealPath(repoRoot);
   return <Map<String, Object>>[
     for (final FileMutationReport file in report.files)
       for (final MutantResult result in file.undetectedMutants)
         if (!result.uncovered)
           <String, Object>{
             'path': p.posix.joinAll(
-              p.split(p.relative(realPath(result.mutant.filePath), from: repo)),
+              p.split(
+                p.relative(resolveRealPath(result.mutant.filePath), from: repo),
+              ),
             ),
             'line': result.mutant.line,
             'body': reviewBody(result),

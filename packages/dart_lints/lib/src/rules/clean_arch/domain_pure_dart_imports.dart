@@ -108,7 +108,7 @@ class _Visitor extends LintVisitor {
       return;
     }
 
-    final String pkg = _packageNameOf(uri);
+    final String pkg = _readPackageName(uri);
     if (pkg.isEmpty) {
       return;
     }
@@ -129,7 +129,7 @@ class _Visitor extends LintVisitor {
   }
 
   /// Extracts `foo` from `package:foo/bar.dart`.
-  String _packageNameOf(String uri) {
+  String _readPackageName(String uri) {
     final String stripped = uri.substring('package:'.length);
     final int slash = stripped.indexOf('/');
     return slash == -1 ? stripped : stripped.substring(0, slash);

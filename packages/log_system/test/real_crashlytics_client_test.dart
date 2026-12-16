@@ -21,7 +21,7 @@ void main() {
       // A method call would reach `FirebaseCrashlyticsPlatform.instanceFor`,
       // which the core mock does not satisfy; resolving and wrapping does not.
       expect(
-        LogSystem.realCrashlyticsClientForTest(),
+        LogSystem.createRealCrashlyticsClientForTest(),
         isA<FirebaseCrashlyticsClient>(),
       );
     },

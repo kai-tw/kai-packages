@@ -36,7 +36,7 @@ class NtpUdpExchange implements NtpExchange {
       0,
     );
     try {
-      return await _firstReply(
+      return await _awaitFirstReply(
         socket,
         request,
         addresses.first,
@@ -48,7 +48,7 @@ class NtpUdpExchange implements NtpExchange {
     }
   }
 
-  Future<Uint8List> _firstReply(
+  Future<Uint8List> _awaitFirstReply(
     RawDatagramSocket socket,
     Uint8List request,
     InternetAddress address,

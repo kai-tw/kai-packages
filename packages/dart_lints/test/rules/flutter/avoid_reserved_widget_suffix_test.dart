@@ -26,13 +26,16 @@ class _HelperCubit extends StatelessWidget {}
 class SessionState {}
 ''';
 
-Future<Set<String>> _reported(AvoidReservedWidgetSuffix rule) async =>
-    reportedNames(await NamingFixture().resolved(rule, _source), _source);
+Future<Set<String>> _collectReported(AvoidReservedWidgetSuffix rule) async =>
+    collectReportedNames(
+      await NamingFixture().runResolved(rule, _source),
+      _source,
+    );
 
 void main() {
   test('[partition] every default reserved suffix on a public widget is '
       'reported', () async {
-    expect(await _reported(AvoidReservedWidgetSuffix()), <String>{
+    expect(await _collectReported(AvoidReservedWidgetSuffix()), <String>{
       'ReaderState',
       'ReaderCubit',
       'ReaderBloc',
@@ -45,7 +48,7 @@ void main() {
   test('[boundary] a bare Widget suffix, BottomSheet, the State of a '
       'StatefulWidget, a private widget and a non-widget pass', () async {
     expect(
-      await _reported(AvoidReservedWidgetSuffix()),
+      await _collectReported(AvoidReservedWidgetSuffix()),
       isNot(
         anyOf(
           contains('ReaderWidget'),
@@ -60,7 +63,7 @@ void main() {
 
   test('[decision] a project that reserves Widget lists it', () async {
     expect(
-      await _reported(
+      await _collectReported(
         AvoidReservedWidgetSuffix(
           reservedSuffixes: <Map<String, Object?>>[
             <String, Object?>{'suffix': 'Widget', 'hint': 'name the kind'},

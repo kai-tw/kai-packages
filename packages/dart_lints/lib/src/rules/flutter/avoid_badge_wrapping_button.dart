@@ -65,7 +65,7 @@ class _Visitor extends LintVisitor {
   void visitInstanceCreationExpression(InstanceCreationExpression node) {
     // Match Material Badge( … ) / Badge.count( … ).
     if (node.constructorName.type.name.lexeme == 'Badge') {
-      final Expression? child = _childArgument(node);
+      final Expression? child = _findChildArgument(node);
 
       // Flag only a button handed directly as the child.
       if (child is InstanceCreationExpression) {
@@ -87,7 +87,7 @@ class _Visitor extends LintVisitor {
   }
 
   /// The expression passed as the `child:` named argument, or null.
-  Expression? _childArgument(InstanceCreationExpression node) {
+  Expression? _findChildArgument(InstanceCreationExpression node) {
     for (final Argument arg in node.argumentList.arguments) {
       if (arg is NamedArgument && arg.name.lexeme == 'child') {
         return arg.argumentExpression;

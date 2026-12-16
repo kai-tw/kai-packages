@@ -75,7 +75,7 @@ void main() {
 
     /// A reaper whose first look sees [first] and every later look [later],
     /// with this process in both so the reaper can learn this user's uid.
-    OrphanReaper reaper(String first, String later) => OrphanReaper(
+    OrphanReaper buildReaper(String first, String later) => OrphanReaper(
       readTable: () => ProcessTable.parse(
         ' $pid 1 1000 dart\n${reads++ == 0 ? first : later}',
       ),
@@ -86,7 +86,7 @@ void main() {
     test("kills this user's orphaned testers that stay orphaned", () async {
       const String rows = ' 40 1 1000 $_tester\n';
 
-      final List<ProcessRow> reaped = await reaper(rows, rows).reap();
+      final List<ProcessRow> reaped = await buildReaper(rows, rows).reap();
 
       expect(reaped.map((ProcessRow r) => r.pid), <int>[40]);
       expect(killed, <int>[40]);
@@ -95,25 +95,25 @@ void main() {
     test('leaves a tester alone that still has its parent', () async {
       const String rows = ' 40 39 1000 $_tester\n';
 
-      expect(await reaper(rows, rows).reap(), isEmpty);
+      expect(await buildReaper(rows, rows).reap(), isEmpty);
       expect(killed, isEmpty);
     });
 
     test("leaves another user's tester alone", () async {
       const String rows = ' 40 1 1001 $_tester\n';
 
-      expect(await reaper(rows, rows).reap(), isEmpty);
+      expect(await buildReaper(rows, rows).reap(), isEmpty);
     });
 
     test('leaves a tester alone that is gone by the second look', () async {
-      expect(await reaper(' 40 1 1000 $_tester\n', '').reap(), isEmpty);
+      expect(await buildReaper(' 40 1 1000 $_tester\n', '').reap(), isEmpty);
       expect(killed, isEmpty);
     });
 
     test('dryRun lists without killing', () async {
       const String rows = ' 40 1 1000 $_tester\n';
 
-      final List<ProcessRow> reaped = await reaper(
+      final List<ProcessRow> reaped = await buildReaper(
         rows,
         rows,
       ).reap(dryRun: true);

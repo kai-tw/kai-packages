@@ -110,7 +110,7 @@ abstract interface class DiagnosticCallCheck implements SourceCompileCheck {
   /// collection literal. Deleting one that does would delete that effect too,
   /// so it runs as usual. Reading a getter and applying any other operator,
   /// such as `+` or `[]`, are not counted.
-  Future<bool> onlyChangesDiagnosticCall(
+  Future<bool> changesOnlyDiagnosticCall(
     String filePath,
     int offset,
     int length,
@@ -209,40 +209,43 @@ class InProcessAnalyzerCheck
 
   @override
   Future<bool> compiles(String filePath) =>
-      _serially(() => _judge(_normalize(filePath)));
+      _runSerially(() => _judge(_normalize(filePath)));
 
   @override
   Future<bool> compilesSource(String filePath, String source) {
     final String path = _normalize(filePath);
-    return _serially(() => _withContent(path, source, () => _judge(path)));
+    return _runSerially(
+      () => _runWithContent(path, source, () => _judge(path)),
+    );
   }
 
   @override
   Future<bool> dropsRequiredSuperCall(String filePath, String source) {
     final String path = _normalize(filePath);
-    return _serially(() async {
+    return _runSerially(() async {
       final int onDisk = _requiredSuperCallsOnDisk[path] ??=
-          _requiredSuperCalls(path, await _diagnostics(path));
-      final int mutated = await _withContent(
+          _countRequiredSuperCalls(path, await _collectDiagnostics(path));
+      final int mutated = await _runWithContent(
         path,
         source,
-        () async => _requiredSuperCalls(path, await _diagnostics(path)),
+        () async =>
+            _countRequiredSuperCalls(path, await _collectDiagnostics(path)),
       );
       return mutated > onDisk;
     });
   }
 
   @override
-  Future<bool> onlyChangesDiagnosticCall(
+  Future<bool> changesOnlyDiagnosticCall(
     String filePath,
     int offset,
     int length,
   ) {
     final String path = _normalize(filePath);
-    return _serially(() async {
+    return _runSerially(() async {
       final List<_StatementSpan> statements = _statementsOnDisk[path] ??=
-          await _statements(path);
-      return _StatementSpan.innermost(
+          await _parseStatements(path);
+      return _StatementSpan.findInnermost(
             statements,
             offset,
             offset + length,
@@ -253,8 +256,8 @@ class InProcessAnalyzerCheck
 
   /// Every statement of [path] as it is on disk. A file the analyzer cannot
   /// resolve has none, so each of its mutants runs.
-  Future<List<_StatementSpan>> _statements(String path) async {
-    final AnalysisContext? context = await _contextFor(path);
+  Future<List<_StatementSpan>> _parseStatements(String path) async {
+    final AnalysisContext? context = await _findContext(path);
     final SomeResolvedUnitResult? result = await context?.currentSession
         .getResolvedUnit(path);
     if (result is! ResolvedUnitResult) {
@@ -266,7 +269,7 @@ class InProcessAnalyzerCheck
   }
 
   /// Answers [question] with [source] laid over [path].
-  Future<TAnswer> _withContent<TAnswer>(
+  Future<TAnswer> _runWithContent<TAnswer>(
     String path,
     String source,
     Future<TAnswer> Function() question,
@@ -288,7 +291,7 @@ class InProcessAnalyzerCheck
   /// The analyzer already drops one an `// ignore:` comment turns off, but
   /// not one `analysis_options.yaml` turns off: that is applied later, by
   /// whatever reports the diagnostics. So it's applied here.
-  int _requiredSuperCalls(String path, List<Diagnostic>? diagnostics) {
+  int _countRequiredSuperCalls(String path, List<Diagnostic>? diagnostics) {
     final AnalysisOptions? options = _collection
         ?.contextFor(path)
         .getAnalysisOptionsForFile(_files.getFile(path));
@@ -296,13 +299,13 @@ class InProcessAnalyzerCheck
         .where(
           (Diagnostic d) =>
               d.diagnosticCode.name.toLowerCase() == 'must_call_super' &&
-              !_turnedOff(options, d),
+              !_isTurnedOff(options, d),
         )
         .length;
   }
 
   /// Whether [options] turn [diagnostic] off: `ignore` in `errors:`.
-  static bool _turnedOff(AnalysisOptions? options, Diagnostic diagnostic) {
+  static bool _isTurnedOff(AnalysisOptions? options, Diagnostic diagnostic) {
     final ErrorProcessor? processor = ErrorProcessor.getProcessor(
       options,
       diagnostic,
@@ -310,7 +313,7 @@ class InProcessAnalyzerCheck
     return processor != null && processor.severity == null;
   }
 
-  Future<TAnswer> _serially<TAnswer>(Future<TAnswer> Function() question) {
+  Future<TAnswer> _runSerially<TAnswer>(Future<TAnswer> Function() question) {
     final Future<TAnswer> answer = _previous.then((_) => question());
     _previous = answer.then<void>((_) {}, onError: _ignoreForOrdering);
     return answer;
@@ -321,7 +324,7 @@ class InProcessAnalyzerCheck
   static void _ignoreForOrdering(Object error) => error;
 
   Future<bool> _judge(String path) async {
-    final List<Diagnostic>? diagnostics = await _diagnostics(path);
+    final List<Diagnostic>? diagnostics = await _collectDiagnostics(path);
     return diagnostics != null &&
         !diagnostics.any(
           (Diagnostic d) =>
@@ -331,8 +334,8 @@ class InProcessAnalyzerCheck
 
   /// What the analyzer reports for [path], or `null` when it can't judge the
   /// file at all, which counts as not compiling.
-  Future<List<Diagnostic>?> _diagnostics(String path) async {
-    final AnalysisContext? context = await _contextFor(path);
+  Future<List<Diagnostic>?> _collectDiagnostics(String path) async {
+    final AnalysisContext? context = await _findContext(path);
     if (context == null) {
       return null;
     }
@@ -350,7 +353,7 @@ class InProcessAnalyzerCheck
 
   /// The context [path] is analyzed in, holding the content it has now — on
   /// disk, or laid over it — or `null` when [path] does not exist.
-  Future<AnalysisContext?> _contextFor(String path) async {
+  Future<AnalysisContext?> _findContext(String path) async {
     // The analyzer resolves a missing file as an empty one — which has no
     // errors, and would read as compiling. Checked here, before anything
     // below can be asked about it.
@@ -403,7 +406,7 @@ class InProcessAnalyzerCheck
 }
 
 /// Where one statement of a file sits, and whether it is a diagnostic call —
-/// see [DiagnosticCallCheck.onlyChangesDiagnosticCall].
+/// see [DiagnosticCallCheck.changesOnlyDiagnosticCall].
 class _StatementSpan {
   const _StatementSpan(this.offset, this.end, {required this.diagnosticCall});
 
@@ -413,7 +416,7 @@ class _StatementSpan {
 
   /// The innermost of [statements] holding [start] to [end]. Statements nest
   /// and never overlap otherwise, so that is the shortest one holding them.
-  static _StatementSpan? innermost(
+  static _StatementSpan? findInnermost(
     List<_StatementSpan> statements,
     int start,
     int end,
@@ -449,7 +452,7 @@ class _StatementSpanCollector extends GeneralizingAstVisitor<void> {
   }
 
   static bool _isDiagnosticCall(ExpressionStatement statement) {
-    final Expression call = _bare(statement.expression);
+    final Expression call = _unwrapParentheses(statement.expression);
     if (call is! MethodInvocation) {
       return false;
     }
@@ -464,11 +467,14 @@ class _StatementSpanCollector extends GeneralizingAstVisitor<void> {
   }
 
   /// [expression] without the `await`s and parentheses around it.
-  static Expression _bare(Expression expression) => switch (expression) {
-    AwaitExpression(expression: final Expression inner) ||
-    ParenthesizedExpression(expression: final Expression inner) => _bare(inner),
-    _ => expression,
-  };
+  static Expression _unwrapParentheses(Expression expression) =>
+      switch (expression) {
+        AwaitExpression(expression: final Expression inner) ||
+        ParenthesizedExpression(
+          expression: final Expression inner,
+        ) => _unwrapParentheses(inner),
+        _ => expression,
+      };
 
   /// Whether [declaration] carries `@pragma('dart_mutants:diagnostic')`, the
   /// `pragma` of `dart:core`.
