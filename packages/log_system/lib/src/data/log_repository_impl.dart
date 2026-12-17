@@ -32,9 +32,11 @@ class LogRepositoryImpl extends LogRepository {
     LogDataSource? console,
     LogDataSource? report,
     LogSink? sink,
+    LogErrorRedactor redactor = const LogErrorRedactor(),
   }) : _console = console,
        _report = report,
-       _sink = sink;
+       _sink = sink,
+       _redactor = redactor;
 
   /// Null when the host has taken logging over entirely — `LogSystem.withSink`
   /// builds one of these. Every other configuration wires the console, which
@@ -48,6 +50,9 @@ class LogRepositoryImpl extends LogRepository {
 
   /// The host app's own destination, if it registered one.
   final LogSink? _sink;
+
+  /// Reduces an error before [_sink] sees it; see [_redact].
+  final LogErrorRedactor _redactor;
 
   /// Fans one log line out to every destination it is allowed to reach.
   ///
@@ -87,8 +92,8 @@ class LogRepositoryImpl extends LogRepository {
   /// other's output.** Chaining them would reduce a `_RedactedErrorSurrogate` to the
   /// string `_RedactedErrorSurrogate`, losing the type name that keeps crash-report
   /// grouping apart.
-  static String? _redact(Object? error) =>
-      error == null ? null : LogErrorRedactor.redact(error).toString();
+  String? _redact(Object? error) =>
+      error == null ? null : _redactor.redact(error).toString();
 
   @override
   Future<void> logDebug(

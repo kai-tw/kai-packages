@@ -544,15 +544,14 @@ void main() {
     // mutant, and 111 of them at ~270 MB each filled a host's disk.
     late Directory root;
     late Directory out;
-    final TempSpace original = ProcessCommand.temps;
+    late TempSpace temps;
 
     setUp(() {
       root = Directory.systemTemp.createTempSync('pc_tmp_root_');
       out = Directory.systemTemp.createTempSync('pc_tmp_out_');
-      ProcessCommand.temps = TempSpace(root: root);
+      temps = TempSpace(root: root);
     });
     tearDown(() {
-      ProcessCommand.temps = original;
       root.deleteSync(recursive: true);
       out.deleteSync(recursive: true);
     });
@@ -569,7 +568,7 @@ void main() {
         final ProcessCommand command = ProcessCommand('sh', <String>[
           '-c',
           leaveBehind(record),
-        ]);
+        ], temps: temps);
 
         expect(await command.run(), 0);
 
@@ -586,7 +585,7 @@ void main() {
         final ProcessCommand command = ProcessCommand('sh', <String>[
           '-c',
           '${leaveBehind(record)}; sleep 30',
-        ]);
+        ], temps: temps);
 
         expect(await command.run(timeout: const Duration(seconds: 2)), isNull);
 

@@ -5,7 +5,6 @@ import 'package:log_system/log_system.dart';
 // the internals those flags assemble, reachable from inside the package only.
 import 'package:log_system/src/data/adapters/firebase_crashlytics_adapter.dart';
 import 'package:log_system/src/data/adapters/firebase_crashlytics_client.dart';
-import 'package:log_system/src/data/adapters/log_error_redactor.dart';
 import 'package:log_system/src/data/log_data_source.dart';
 import 'package:log_system/src/data/log_repository_impl.dart';
 
@@ -323,30 +322,33 @@ void main() {
   });
 
   group('init wires describeExtra through to the redactor', () {
-    test('a host describer set via init is what redact() actually uses', () {
+    test('a host describer passed to init reduces what a sink receives', () {
       // Not a check on `init`'s parameter list — a check that the value
-      // reaches `LogErrorRedactor`, the object every crash-reporter-bound
-      // error is actually reduced through.
+      // reaches the redactor `init` builds, the one every error leaving
+      // through a destination is reduced by.
+      final _RecordingLogSink sink = _RecordingLogSink();
       LogSystem.init(
         installErrorHandlers: false,
+        sink: sink,
         describeExtra: (Object error) => error is StateError ? 'known' : null,
       );
 
-      expect(
-        LogErrorRedactor.redact(StateError('x')).toString(),
-        'StateError known',
-      );
+      LogSystem.error('failed', error: StateError('x'));
+
+      expect(sink.entries.last.redactedError, 'StateError known');
     });
 
-    test('reset() clears it, same as it clears the instance', () {
+    test('a second init without one does not inherit the first', () {
       LogSystem.init(
         installErrorHandlers: false,
         describeExtra: (Object error) => 'known',
       );
+      final _RecordingLogSink sink = _RecordingLogSink();
+      LogSystem.init(installErrorHandlers: false, sink: sink);
 
-      LogSystem.reset();
+      LogSystem.error('failed', error: StateError('x'));
 
-      expect(LogErrorRedactor.describeExtra, isNull);
+      expect(sink.entries.last.redactedError, 'StateError');
     });
   });
 

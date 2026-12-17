@@ -161,7 +161,9 @@ class LogSystem {
     /// [LogSink].
     LogSink? sink,
   }) {
-    LogErrorRedactor.describeExtra = describeExtra;
+    final LogErrorRedactor redactor = LogErrorRedactor(
+      describeExtra: describeExtra,
+    );
 
     // A registry read, not an app lookup, so it is safe before
     // `initializeApp()` — it answers with an empty list rather than throwing.
@@ -171,6 +173,7 @@ class LogSystem {
       LogRepositoryImpl(
         console: LoggerAdapter(),
         sink: sink,
+        redactor: redactor,
         // Built even when it will send nothing, because building it is what
         // switches collection **off** at the SDK. Skipping it on
         // `reportCrashes: false` would leave the SDK default — on — and the
@@ -182,6 +185,7 @@ class LogSystem {
           customKeys: customKeys,
           deferredCustomKeys: deferredCustomKeys,
           clientFactory: createRealCrashlyticsClientForTest,
+          redactor: redactor,
         ),
       ),
     );
@@ -248,6 +252,7 @@ class LogSystem {
     required Map<String, String> customKeys,
     required Future<Map<String, String>> Function()? deferredCustomKeys,
     required FirebaseCrashlyticsClient Function() clientFactory,
+    LogErrorRedactor redactor = const LogErrorRedactor(),
   }) {
     if (!hasFirebase) {
       return null;
@@ -257,6 +262,7 @@ class LogSystem {
       enabled: reportCrashes && kReleaseMode,
       customKeys: customKeys,
       deferredCustomKeys: deferredCustomKeys,
+      redactor: redactor,
     );
   }
 
@@ -391,11 +397,8 @@ class LogSystem {
   ///
   /// Public because [register] made it half of a contract a host app has to
   /// hold up, rather than only this package's own test seam — which it was
-  /// first, and is why it also clears the redactor's host describer.
-  static void reset() {
-    _instance = null;
-    LogErrorRedactor.describeExtra = null;
-  }
+  /// first.
+  static void reset() => _instance = null;
 
   /// Local-only, for expected non-error events — a user cancelling, an
   /// expected offline transition. Never leaves the device, and is skipped

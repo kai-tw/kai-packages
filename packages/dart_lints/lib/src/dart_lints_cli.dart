@@ -1,11 +1,14 @@
 import 'dart:io';
 
+import 'package:path/path.dart' as p;
+
 import 'area_resolver.dart';
 import 'config/area.dart';
 import 'config/dart_lints_config.dart';
 import 'config/dart_lints_config_exception.dart';
 import 'config/dart_lints_config_loader.dart';
 import 'config/file_system_probe.dart';
+import 'lint_rule_base.dart';
 import 'lint_run_result.dart';
 import 'lint_runner.dart';
 import 'process_runner.dart';
@@ -71,7 +74,11 @@ class DartLintsCli {
     }
 
     final bool skipAnalyze = args.contains('--skip-analyze');
-    final ViolationReporter reporter = ViolationReporter(stdout, err: stderr);
+    final ViolationReporter reporter = ViolationReporter(
+      stdout,
+      err: stderr,
+      annotationPathPrefix: _resolveAnnotationPathPrefix(config),
+    );
     final LintRunResult result =
         await LintRunner(
           config: config,
@@ -96,14 +103,29 @@ class DartLintsCli {
       ..reportUnresolved(result.unresolvedPaths)
       ..summarise(
         analyzerIssues: result.analyzerIssues,
-        customIssues: result.violations.length,
+        customErrors: result.countAt(LintSeverity.error),
+        customWarnings: result.countAt(LintSeverity.warning),
+        customInfos: result.countAt(LintSeverity.info),
         analyzerRan: !skipAnalyze,
       );
 
     // An unresolved file is a failure, not a quiet skip: it produced no
     // violations because nothing looked at it, which reads exactly like
-    // passing.
+    // passing. A warning is not: it is printed and passes.
     exit(result.isClean ? 0 : 1);
+  }
+
+  /// The config root relative to the GitHub Actions checkout, or null when
+  /// not running under GitHub Actions — see
+  /// [ViolationReporter.annotationPathPrefix].
+  static String? _resolveAnnotationPathPrefix(DartLintsConfig config) {
+    final Map<String, String> env = Platform.environment;
+    if (env['GITHUB_ACTIONS'] != 'true') {
+      return null;
+    }
+    final String workspace = env['GITHUB_WORKSPACE'] ?? Directory.current.path;
+    final String prefix = p.relative(config.rootDirectory, from: workspace);
+    return prefix == '.' ? '' : p.posix.joinAll(p.split(prefix));
   }
 
   DartLintsConfig _load(String? configArg) {

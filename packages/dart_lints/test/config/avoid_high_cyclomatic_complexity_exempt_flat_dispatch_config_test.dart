@@ -40,8 +40,8 @@ String label(E x) {
   }
 
   test(
-    'exemptFlatDispatch: true, read from real YAML, suppresses a flat '
-    'switch that would otherwise violate maxComplexity',
+    'exemptFlatDispatch omitted (it defaults to true), read from real YAML, '
+    'suppresses a flat switch that would otherwise violate maxComplexity',
     () async {
       final Directory root = createTempRoot('dart_lints_flat_dispatch_on_');
       addTearDown(() => root.deleteSync(recursive: true));
@@ -55,7 +55,6 @@ enable: [avoid_high_cyclomatic_complexity]
 options:
   avoid_high_cyclomatic_complexity:
     maxComplexity: 2
-    exemptFlatDispatch: true
 
 areas:
   production:
@@ -98,8 +97,8 @@ areas:
   );
 
   test(
-    'exemptFlatDispatch defaulting to false (option omitted), read from '
-    'real YAML, still reports the same flat switch',
+    'exemptFlatDispatch: false, read from real YAML, still reports the same '
+    'flat switch',
     () async {
       final Directory root = createTempRoot(
         'dart_lints_flat_dispatch_default_',
@@ -115,6 +114,7 @@ enable: [avoid_high_cyclomatic_complexity]
 options:
   avoid_high_cyclomatic_complexity:
     maxComplexity: 2
+    exemptFlatDispatch: false
 
 areas:
   production:

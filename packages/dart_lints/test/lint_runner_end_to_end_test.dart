@@ -58,7 +58,7 @@ class LogSystem {
 /// Deliberately-violating code. Each line is here to trip exactly one rule; do
 /// not "fix" anything.
 const String _violations = r'''
-const int topLevelConstant = 1;
+int topLevelCounter = 0;
 
 (int, String) recordReturn() => (1, 'a');
 

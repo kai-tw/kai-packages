@@ -97,7 +97,9 @@ class LintRunner {
     // diagnosis, not the whole pass.
     for (final MapEntry<ProjectLintRule, List<ProjectUnit>> entry
         in projectUnits.entries) {
-      final List<LintViolation> found = entry.key.run(entry.value);
+      final List<LintViolation> found = _limitSeverities(
+        entry.key.run(entry.value),
+      );
       violations.addAll(found);
       reporter.report(found);
     }
@@ -225,8 +227,24 @@ class LintRunner {
       }
     }
 
-    return _FileOutcome(violations: violations, source: result.content);
+    return _FileOutcome(
+      violations: _limitSeverities(violations),
+      source: result.content,
+    );
   }
+
+  /// [violations], each lowered to at most its rule's severity: the
+  /// project's `severity:` entry when it has one, else the rule's own default.
+  List<LintViolation> _limitSeverities(List<LintViolation> violations) =>
+      <LintViolation>[
+        for (final LintViolation v in violations)
+          v.copyWithSeverity(v.severity.limitTo(_resolveSeverity(v.ruleName))),
+      ];
+
+  LintSeverity _resolveSeverity(String ruleName) =>
+      config.severities[ruleName] ??
+      registry.findByName(ruleName)?.severity ??
+      LintSeverity.error;
 
   /// The directory prefixes the areas' globs start from, for the stock
   /// analyzer — which takes paths, not patterns.

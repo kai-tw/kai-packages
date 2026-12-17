@@ -1,3 +1,54 @@
+## 0.14.0
+
+Severity levels: a violation is an `error`, a `warning` or an `info`, and
+only an error fails the run. A rule whose subject is a judgment call now
+defaults to `warning`, so it shows up in review without blocking a change.
+Code split or renamed only to get past a check was the cost of every rule
+being an error.
+
+- **`severity:`** in `dart_lints.yaml` maps a rule to its most severe level,
+  up or down. An unknown rule or level is a configuration fault.
+- **Warnings by default:** the naming rules (`function_verb_naming`,
+  `bool_getter_naming`, `listener_naming`, `sealed_family_naming`,
+  `failure_type_naming`, `avoid_vague_type_words`,
+  `avoid_reserved_widget_suffix`, `public_class_names_its_file`,
+  `interface_implementation_naming`, `domain_entity_suffix`,
+  `require_cubit_suffix`, `require_notifier_suffix`), `avoid_static_only_class`,
+  `avoid_static_only_extension`, `avoid_multi_document_dartdoc`,
+  `prefer_positive_condition`, `avoid_while_true`, `avoid_hardcoded_color`,
+  `avoid_badge_wrapping_button`, `avoid_redundant_pop_callback`,
+  `prefer_named_subscription_callbacks`, `state_provides_copywith`,
+  `avoid_listenable_mock`, `avoid_catching_base_exception` and
+  `avoid_catching_abstract_exception`. Every other rule stays an error.
+- **Output:** each line starts with its level instead of `info`; the summary
+  counts errors, warnings and infos. Under GitHub Actions each violation is
+  also written as a workflow command, so it is shown on the pull request.
+- **API:** `LintSeverity`; `LintViolation.severity` (default `error`);
+  `report(severity:)` in both visitor bases; `RuleDescriptor.severity`;
+  `DartLintsConfig.severities`; `LintRunResult.countAt`;
+  `ViolationReporter.annotationPathPrefix`. `ViolationReporter.summarise`
+  takes `customErrors`, `customWarnings` and `customInfos` instead of
+  `customIssues`.
+
+`avoid_high_cyclomatic_complexity`:
+
+- **`warnComplexity`** (optional): past it a unit is reported as a warning,
+  past `maxComplexity` as an error. It must be below `maxComplexity`.
+- **`exemptFlatDispatch` defaults to `true`.** Set it to `false` to keep the
+  old behaviour.
+
+`avoid_top_level_identifiers` now reports only **mutable global state**: a
+top-level variable or a `static` field that is neither `final` nor `const`.
+Top-level functions and constants pass. The `scope` option is removed; delete
+it from `dart_lints.yaml`. A test's `late` set-up variable is reported, so
+disable the rule in a test area.
+
+`avoid_record_types` now reports a record type in a **public signature**
+(parameters and return types of public functions, methods and constructors,
+public fields, top-level variables and typedefs), and a record with **two or
+more positional fields** anywhere. A record with named fields is allowed in
+private code.
+
 ## 0.13.0
 
 New rule: `avoid_static_only_extension` (core bundle, on by default).

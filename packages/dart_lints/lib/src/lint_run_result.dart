@@ -18,6 +18,13 @@ class LintRunResult {
   final int fixedCount;
   final int analyzerIssues;
 
+  /// Violations of [severity].
+  int countAt(LintSeverity severity) =>
+      violations.where((LintViolation v) => v.severity == severity).length;
+
+  /// Whether the run passes: warnings and infos do not fail it.
   bool get isClean =>
-      violations.isEmpty && unresolvedPaths.isEmpty && analyzerIssues == 0;
+      countAt(LintSeverity.error) == 0 &&
+      unresolvedPaths.isEmpty &&
+      analyzerIssues == 0;
 }

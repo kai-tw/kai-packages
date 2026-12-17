@@ -4,6 +4,7 @@ import 'package:glob/glob.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
+import '../lint_rule_base.dart';
 import '../rule_descriptor.dart';
 import '../rule_registry.dart';
 import 'analyzer_spec.dart';
@@ -73,6 +74,10 @@ class DartLintsConfigLoader {
       _readOptions(document['options'], configPath),
       _readPubspecPackageName(root),
     );
+    final Map<String, LintSeverity> severities = _readSeverities(
+      document['severity'],
+      configPath,
+    );
     final List<Area> areas = _readAreas(
       document['areas'],
       globalRules,
@@ -87,6 +92,7 @@ class DartLintsConfigLoader {
       excludeGlobs: exclude,
       coverageIgnore: coverageIgnore,
       options: options,
+      severities: severities,
     );
 
     _assertAreaPathsExist(config, configPath);
@@ -236,6 +242,36 @@ class DartLintsConfigLoader {
               'areas.$name.analyzer',
             ),
     );
+  }
+
+  /// `severity:` — a map of rule name to `info`, `warning` or `error`.
+  Map<String, LintSeverity> _readSeverities(Object? node, String configPath) {
+    if (node == null) {
+      return const <String, LintSeverity>{};
+    }
+    if (node is! YamlMap) {
+      throw DartLintsConfigException(
+        '"severity:" must be a map of rule name to info, warning or error',
+        configPath: configPath,
+      );
+    }
+    final Map<String, LintSeverity> result = <String, LintSeverity>{};
+    for (final MapEntry<Object?, Object?> entry in node.entries) {
+      final String rule = entry.key.toString();
+      _assertKnownRule(rule, configPath, 'severity');
+      final LintSeverity? level = LintSeverity.values
+          .where((LintSeverity s) => s.name == entry.value)
+          .firstOrNull;
+      if (level == null) {
+        throw DartLintsConfigException(
+          '"severity.$rule" must be info, warning or error, got '
+          '"${entry.value}"',
+          configPath: configPath,
+        );
+      }
+      result[rule] = level;
+    }
+    return result;
   }
 
   /// `avoid_layer_violation` needs the project's own package name to tell a
