@@ -145,7 +145,8 @@ options:
       # current implementation in a static field a platform package replaces
       # when it registers. That replacement is the plugin mechanism.
       - _platform_interface.dart
-      # The logger facade's instance, pending a decision on how it goes.
+      # The logger facade's single instance, set only by its init: a log
+      # line is called from everywhere, so the facade is static by design.
       - log_system/lib/src/log_system.dart
     exemptAnnotations:
       # A test seam: a static a test swaps for a fake. Reassigning it is its
