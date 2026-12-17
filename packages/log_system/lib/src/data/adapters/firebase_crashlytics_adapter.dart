@@ -29,7 +29,9 @@ class FirebaseCrashlyticsAdapter extends LogDataSource {
     bool? enabled,
     Map<String, String> customKeys = const <String, String>{},
     Future<Map<String, String>> Function()? deferredCustomKeys,
-  }) : enabled = enabled ?? kReleaseMode {
+    LogErrorRedactor redactor = const LogErrorRedactor(),
+  }) : enabled = enabled ?? kReleaseMode,
+       _redactor = redactor {
     // Collection is switched at the SDK as well as gated in this class, and
     // both are needed: this class only guards what *it* sends, while an
     // uncaught crash is captured by the native layer with no Dart code
@@ -58,6 +60,9 @@ class FirebaseCrashlyticsAdapter extends LogDataSource {
   }
 
   final FirebaseCrashlyticsClient _client;
+
+  /// Reduces every error before it reaches [_client].
+  final LogErrorRedactor _redactor;
 
   /// Whether anything leaves the device at all.
   final bool enabled;
@@ -112,7 +117,7 @@ class FirebaseCrashlyticsAdapter extends LogDataSource {
     // first: its raw `toString()` would otherwise reach the breadcrumb.
     final StringBuffer buffer = StringBuffer('Warning: $message');
     if (error != null) {
-      buffer.write(' — ${LogErrorRedactor.redact(error)}');
+      buffer.write(' — ${_redactor.redact(error)}');
     }
     if (stackTrace != null) {
       buffer.write('\n$stackTrace');
@@ -130,7 +135,7 @@ class FirebaseCrashlyticsAdapter extends LogDataSource {
       return;
     }
     return _client.recordError(
-      LogErrorRedactor.redact(error),
+      _redactor.redact(error),
       stackTrace,
       reason: message,
       // Local printing belongs to the console sink, which has already run.
@@ -152,7 +157,7 @@ class FirebaseCrashlyticsAdapter extends LogDataSource {
       return;
     }
     return _client.recordError(
-      LogErrorRedactor.redact(error),
+      _redactor.redact(error),
       stackTrace,
       reason: message,
       printDetails: false,

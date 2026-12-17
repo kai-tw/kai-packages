@@ -38,15 +38,18 @@ import '../../domain/loggable_exception.dart';
 /// another package — an HTTP client's exception, say — would make that package
 /// a dependency of every consumer, so [describeExtra] exists instead: the host
 /// app, which already has the dependency, supplies the one field worth keeping.
-abstract final class LogErrorRedactor {
+final class LogErrorRedactor {
+  const LogErrorRedactor({this.describeExtra});
+
   /// Host-supplied describer for types this package cannot name.
   ///
-  /// Set from `LogSystem.init`. Returns the field suffix only — the type name
+  /// Passed to `LogSystem.init`, which builds the one redactor its
+  /// destinations share. Returns the field suffix only — the type name
   /// is prepended here, so a describer cannot break issue grouping however it
   /// is written. Returning null falls through to the built-in arms.
-  static String? Function(Object error)? describeExtra;
+  final String? Function(Object error)? describeExtra;
 
-  static Object redact(Object? error) {
+  Object redact(Object? error) {
     // A no-error log says so, rather than arriving as `null`. Returning null
     // does not keep it out of the report — the plugin ends at
     // `exception.toString()` on a `dynamic`, so the issue would be titled
@@ -88,7 +91,7 @@ abstract final class LogErrorRedactor {
 
   /// Applies the host-supplied [describeExtra], if set. Returns null to fall
   /// through to the built-in arms.
-  static _RedactedErrorSurrogate? _redactViaDescriber(
+  _RedactedErrorSurrogate? _redactViaDescriber(
     Object error,
     String type,
   ) {
@@ -209,7 +212,7 @@ abstract final class LogErrorRedactor {
   /// dropped: both are `DiagnosticsNode`s that can carry widget-tree property
   /// values — a `Text` widget's content in an overflow assertion, for
   /// instance. Only the redacted exception, the stack and the library survive.
-  static FlutterErrorDetails redactDetails(FlutterErrorDetails details) {
+  FlutterErrorDetails redactDetails(FlutterErrorDetails details) {
     return FlutterErrorDetails(
       exception: redact(details.exception),
       stack: details.stack,

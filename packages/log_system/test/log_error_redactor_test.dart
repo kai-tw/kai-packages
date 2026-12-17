@@ -23,39 +23,46 @@ class _CloudSocketException extends LoggableException {
 }
 
 void main() {
-  tearDown(() => LogErrorRedactor.describeExtra = null);
+  const LogErrorRedactor redactor = LogErrorRedactor();
 
   group('a host describer keeps a field this package cannot name', () {
     test('the field is appended and the type name is still prepended', () {
-      LogErrorRedactor.describeExtra = (Object error) =>
-          error is _DomainException ? 'status=404' : null;
+      final LogErrorRedactor described = LogErrorRedactor(
+        describeExtra: (Object error) =>
+            error is _DomainException ? 'status=404' : null,
+      );
       expect(
-        LogErrorRedactor.redact(const _DomainException()).toString(),
+        described.redact(const _DomainException()).toString(),
         '_DomainException status=404',
       );
     });
 
     test('two fields are allowed', () {
-      LogErrorRedactor.describeExtra = (Object error) =>
-          'status=404 connectionTimeout';
+      final LogErrorRedactor described = LogErrorRedactor(
+        describeExtra: (Object error) => 'status=404 connectionTimeout',
+      );
       expect(
-        LogErrorRedactor.redact(const _DomainException()).toString(),
+        described.redact(const _DomainException()).toString(),
         '_DomainException status=404 connectionTimeout',
       );
     });
 
     test('exactly three fields is still allowed — the boundary itself', () {
-      LogErrorRedactor.describeExtra = (Object error) => 'a b c';
+      final LogErrorRedactor described = LogErrorRedactor(
+        describeExtra: (Object error) => 'a b c',
+      );
       expect(
-        LogErrorRedactor.redact(const _DomainException()).toString(),
+        described.redact(const _DomainException()).toString(),
         '_DomainException a b c',
       );
     });
 
     test('four fields is gated — one past the boundary', () {
-      LogErrorRedactor.describeExtra = (Object error) => 'a b c d';
+      final LogErrorRedactor described = LogErrorRedactor(
+        describeExtra: (Object error) => 'a b c d',
+      );
       expect(
-        LogErrorRedactor.redact(const _DomainException()).toString(),
+        described.redact(const _DomainException()).toString(),
         '_DomainException',
       );
     });
@@ -64,25 +71,31 @@ void main() {
       // Isolates one clause of `field.contains(r'\') || field.contains('\n')`:
       // a value with no space, no slash and no newline, but a backslash,
       // must still be caught by that clause alone.
-      LogErrorRedactor.describeExtra = (Object error) => r'a\b';
+      final LogErrorRedactor described = LogErrorRedactor(
+        describeExtra: (Object error) => r'a\b',
+      );
       expect(
-        LogErrorRedactor.redact(const _DomainException()).toString(),
+        described.redact(const _DomainException()).toString(),
         '_DomainException',
       );
     });
 
     test('returning null falls through to the built-in arms', () {
-      LogErrorRedactor.describeExtra = (Object error) => null;
+      final LogErrorRedactor described = LogErrorRedactor(
+        describeExtra: (Object error) => null,
+      );
       expect(
-        LogErrorRedactor.redact(const OSError('EACCES', 13)).toString(),
+        described.redact(const OSError('EACCES', 13)).toString(),
         'OSError errno=13',
       );
     });
 
     test('a describer runs before the built-in arms, so it can override', () {
-      LogErrorRedactor.describeExtra = (Object error) => 'overridden';
+      final LogErrorRedactor described = LogErrorRedactor(
+        describeExtra: (Object error) => 'overridden',
+      );
       expect(
-        LogErrorRedactor.redact(const OSError('EACCES', 13)).toString(),
+        described.redact(const OSError('EACCES', 13)).toString(),
         'OSError overridden',
       );
     });
@@ -90,36 +103,42 @@ void main() {
     test('a describer that returns a path is still gated', () {
       // The whole point is that nothing outside can widen the egress. A
       // describer written wrong is a mistake this boundary absorbs.
-      LogErrorRedactor.describeExtra = (Object error) =>
-          'path=/Users/someone/books/王小明.epub';
+      final LogErrorRedactor described = LogErrorRedactor(
+        describeExtra: (Object error) => 'path=/Users/someone/books/王小明.epub',
+      );
       expect(
-        LogErrorRedactor.redact(const _DomainException()).toString(),
+        described.redact(const _DomainException()).toString(),
         '_DomainException',
       );
     });
 
     test('a describer that returns a sentence is still gated', () {
-      LogErrorRedactor.describeExtra = (Object error) =>
-          'could not open the file';
+      final LogErrorRedactor described = LogErrorRedactor(
+        describeExtra: (Object error) => 'could not open the file',
+      );
       expect(
-        LogErrorRedactor.redact(const _DomainException()).toString(),
+        described.redact(const _DomainException()).toString(),
         '_DomainException',
       );
     });
 
     test('a describer that returns an over-long value is still gated', () {
-      LogErrorRedactor.describeExtra = (Object error) => 'a' * 49;
+      final LogErrorRedactor described = LogErrorRedactor(
+        describeExtra: (Object error) => 'a' * 49,
+      );
       expect(
-        LogErrorRedactor.redact(const _DomainException()).toString(),
+        described.redact(const _DomainException()).toString(),
         '_DomainException',
       );
     });
 
     test('exactly 48 characters is still allowed — the boundary itself', () {
       final String value = 'a' * 48;
-      LogErrorRedactor.describeExtra = (Object error) => value;
+      final LogErrorRedactor described = LogErrorRedactor(
+        describeExtra: (Object error) => value,
+      );
       expect(
-        LogErrorRedactor.redact(const _DomainException()).toString(),
+        described.redact(const _DomainException()).toString(),
         '_DomainException $value',
       );
     });
@@ -127,9 +146,11 @@ void main() {
 
   group('default-deny', () {
     test('an unrecognised type is reduced to its type name', () {
-      final String redacted = LogErrorRedactor.redact(
-        const _DomainException(),
-      ).toString();
+      final String redacted = redactor
+          .redact(
+            const _DomainException(),
+          )
+          .toString();
       expect(redacted, '_DomainException');
       expect(redacted, isNot(contains('王小明')));
       expect(redacted, isNot(contains('0912345678')));
@@ -149,7 +170,7 @@ void main() {
       }
       expect(leaky.toString(), contains('c2VjcmV0'));
       expect(
-        LogErrorRedactor.redact(leaky).toString(),
+        redactor.redact(leaky).toString(),
         isNot(contains('c2VjcmV0')),
       );
     });
@@ -160,7 +181,7 @@ void main() {
       // line is `exception.toString()` on a `dynamic`, so the issue would be
       // titled `null` and every message-only call site would group under it.
       expect(
-        LogErrorRedactor.redact(null).toString(),
+        redactor.redact(null).toString(),
         '<no error object>',
       );
     });
@@ -170,11 +191,11 @@ void main() {
       // type/message. A surrogate that dropped the type name would collapse
       // every redacted error into a single issue.
       expect(
-        LogErrorRedactor.redact(const SocketException('x')).toString(),
+        redactor.redact(const SocketException('x')).toString(),
         startsWith('SocketException'),
       );
       expect(
-        LogErrorRedactor.redact(const _DomainException()).toString(),
+        redactor.redact(const _DomainException()).toString(),
         startsWith('_DomainException'),
       );
     });
@@ -188,14 +209,14 @@ void main() {
         port: 443,
       );
       expect(
-        LogErrorRedactor.redact(error).toString(),
+        redactor.redact(error).toString(),
         'SocketException errno=61',
       );
     });
 
     test('a missing OSError renders a dash rather than throwing', () {
       expect(
-        LogErrorRedactor.redact(const SocketException('x')).toString(),
+        redactor.redact(const SocketException('x')).toString(),
         'SocketException errno=-',
       );
     });
@@ -206,14 +227,14 @@ void main() {
         '/Users/someone/Documents/customers.db',
         OSError('No space left on device', 28),
       );
-      final String redacted = LogErrorRedactor.redact(error).toString();
+      final String redacted = redactor.redact(error).toString();
       expect(redacted, 'FileSystemException errno=28');
       expect(redacted, isNot(contains('customers')));
     });
 
     test('OSError keeps its code', () {
       expect(
-        LogErrorRedactor.redact(const OSError('EACCES', 13)).toString(),
+        redactor.redact(const OSError('EACCES', 13)).toString(),
         'OSError errno=13',
       );
     });
@@ -222,34 +243,40 @@ void main() {
   group('PlatformException.code is admitted only when it is a token', () {
     test('an opaque code survives', () {
       expect(
-        LogErrorRedactor.redact(
-          PlatformException(code: 'channel-error'),
-        ).toString(),
+        redactor
+            .redact(
+              PlatformException(code: 'channel-error'),
+            )
+            .toString(),
         'PlatformException code=channel-error',
       );
     });
 
     test('a code containing a path degrades to type-name-only', () {
       expect(
-        LogErrorRedactor.redact(
-          PlatformException(code: '/Users/someone/file.txt'),
-        ).toString(),
+        redactor
+            .redact(
+              PlatformException(code: '/Users/someone/file.txt'),
+            )
+            .toString(),
         'PlatformException',
       );
     });
 
     test('a code containing a sentence degrades', () {
       expect(
-        LogErrorRedactor.redact(
-          PlatformException(code: 'could not open the file'),
-        ).toString(),
+        redactor
+            .redact(
+              PlatformException(code: 'could not open the file'),
+            )
+            .toString(),
         'PlatformException',
       );
     });
 
     test('an over-long code degrades', () {
       expect(
-        LogErrorRedactor.redact(PlatformException(code: 'a' * 49)).toString(),
+        redactor.redact(PlatformException(code: 'a' * 49)).toString(),
         'PlatformException',
       );
     });
@@ -257,7 +284,7 @@ void main() {
     test('exactly 48 characters still survives — the boundary itself', () {
       final String code = 'a' * 48;
       expect(
-        LogErrorRedactor.redact(PlatformException(code: code)).toString(),
+        redactor.redact(PlatformException(code: code)).toString(),
         'PlatformException code=$code',
       );
     });
@@ -267,7 +294,7 @@ void main() {
       // no slash, no newline, but a backslash — that clause alone must catch
       // it.
       expect(
-        LogErrorRedactor.redact(PlatformException(code: r'a\b')).toString(),
+        redactor.redact(PlatformException(code: r'a\b')).toString(),
         'PlatformException',
       );
     });
@@ -275,15 +302,17 @@ void main() {
 
   group('LoggableException — the template an app extends', () {
     test('a code in range survives, and toString is never read', () {
-      final String redacted = LogErrorRedactor.redact(
-        const _CloudSocketException(61),
-      ).toString();
+      final String redacted = redactor
+          .redact(
+            const _CloudSocketException(61),
+          )
+          .toString();
       expect(redacted, '_CloudSocketException code=61');
     });
 
     test('a null code renders a dash', () {
       expect(
-        LogErrorRedactor.redact(const _CloudSocketException(null)).toString(),
+        redactor.redact(const _CloudSocketException(null)).toString(),
         '_CloudSocketException code=-',
       );
     });
@@ -292,13 +321,15 @@ void main() {
       // The template must never be able to widen the egress, however it is
       // misused downstream — a timestamp or a row count is not a diagnostic.
       expect(
-        LogErrorRedactor.redact(
-          const _CloudSocketException(1700000000),
-        ).toString(),
+        redactor
+            .redact(
+              const _CloudSocketException(1700000000),
+            )
+            .toString(),
         '_CloudSocketException',
       );
       expect(
-        LogErrorRedactor.redact(const _CloudSocketException(-1)).toString(),
+        redactor.redact(const _CloudSocketException(-1)).toString(),
         '_CloudSocketException',
       );
     });
@@ -308,11 +339,11 @@ void main() {
       // OUTSIDE of the band is rejected. These two are the innermost values
       // still IN the band, which is what pins `<`/`>` against `<=`/`>=`.
       expect(
-        LogErrorRedactor.redact(const _CloudSocketException(0)).toString(),
+        redactor.redact(const _CloudSocketException(0)).toString(),
         '_CloudSocketException code=0',
       );
       expect(
-        LogErrorRedactor.redact(const _CloudSocketException(65535)).toString(),
+        redactor.redact(const _CloudSocketException(65535)).toString(),
         '_CloudSocketException code=65535',
       );
     });
@@ -344,7 +375,7 @@ void main() {
         ],
       );
 
-      final FlutterErrorDetails redacted = LogErrorRedactor.redactDetails(
+      final FlutterErrorDetails redacted = redactor.redactDetails(
         details,
       );
 

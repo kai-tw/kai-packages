@@ -1,3 +1,9 @@
+## 0.18.1
+
+No change to how a run behaves. A command's temporary space is no longer a
+mutable static a test swaps out: `ProcessCommand` takes an optional `temps`,
+falling back to one shared space that `killAllRunning` clears.
+
 ## 0.18.0
 
 `switched_suite.dart`'s functions are renamed to start with a verb, as

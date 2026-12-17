@@ -1,3 +1,11 @@
+## 0.6.1
+
+No change to what any level does. The redactor's host describer is no longer
+a mutable static: `LogSystem.init` builds one redactor from `describeExtra`
+and hands it to every destination it wires, so a second `init` without a
+describer no longer inherits the first one's, and `reset` has nothing extra
+to clear.
+
 ## 0.6.0
 
 No change to what any level does at run time, and `LogSystem.info`,

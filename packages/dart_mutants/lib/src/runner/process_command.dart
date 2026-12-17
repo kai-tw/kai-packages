@@ -17,6 +17,7 @@ class ProcessCommand {
     this.arguments, {
     this.workingDirectory,
     this.environment = const <String, String>{},
+    this.temps,
   });
 
   final String executable;
@@ -28,12 +29,17 @@ class ProcessCommand {
   /// Set for the child on top of this process's own environment.
   final Map<String, String> environment;
 
+  /// Where [run] makes the child's own temporary directory: [sharedTemps]
+  /// when `null`. A test passes one it can inspect.
+  final TempSpace? temps;
+
   /// This command with [extra] set on top of [environment].
   ProcessCommand addEnvironment(Map<String, String> extra) => ProcessCommand(
     executable,
     arguments,
     workingDirectory: workingDirectory,
     environment: <String, String>{...environment, ...extra},
+    temps: temps,
   );
 
   /// Every child started by [run] that has not yet exited.
@@ -54,9 +60,9 @@ class ProcessCommand {
   /// is the only thing outside this class that ever needs to act on it.
   static Set<int> listTrackedPidsForTest() => Set<int>.of(_running);
 
-  /// Where [run] makes each child's own temporary directory. Replaceable so
-  /// a test can point it somewhere it can inspect.
-  static TempSpace temps = TempSpace();
+  /// Where [run] makes a child's own temporary directory unless the command
+  /// names its own [temps]; [killAllRunning] empties it.
+  static final TempSpace sharedTemps = TempSpace();
 
   /// What [run] returns for a child it killed because one of its processes
   /// went over `maxResidentBytes`. No real exit code is this value: they run
@@ -98,11 +104,12 @@ class ProcessCommand {
   /// before the run could write its report. Whatever the child leaves, this
   /// directory takes with it.
   Future<int?> run({Duration? timeout, int? maxResidentBytes}) async {
-    final Directory tmp = temps.create('child');
+    final TempSpace space = temps ?? sharedTemps;
+    final Directory tmp = space.create('child');
     try {
       return await _runIn(tmp, timeout, maxResidentBytes);
     } finally {
-      temps.delete(tmp);
+      space.delete(tmp);
     }
   }
 
@@ -288,7 +295,7 @@ class ProcessCommand {
       killTree(pid);
     }
     _running.clear();
-    temps.deleteAll();
+    sharedTemps.deleteAll();
   }
 
   /// Every pid descended from [rootPid], breadth-first — so the result lists

@@ -145,14 +145,8 @@ options:
       # current implementation in a static field a platform package replaces
       # when it registers. That replacement is the plugin mechanism.
       - _platform_interface.dart
-      # Three deliberate globals, each documented where it is declared, kept
-      # until each is given an owner: the logger facade's instance (a log line
-      # is called from everywhere), the redactor's host-supplied describer
-      # (set once by that facade's init), and the mutation runner's temp-space
-      # seam (replaced by tests).
+      # The logger facade's instance, pending a decision on how it goes.
       - log_system/lib/src/log_system.dart
-      - log_system/lib/src/data/adapters/log_error_redactor.dart
-      - dart_mutants/lib/src/runner/process_command.dart
     exemptAnnotations:
       # A test seam: a static a test swaps for a fake. Reassigning it is its
       # whole purpose.
