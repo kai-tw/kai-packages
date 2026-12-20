@@ -25,6 +25,7 @@ import 'rules/core/avoid_lint_suppression.dart';
 import 'rules/core/avoid_multi_document_dartdoc.dart';
 import 'rules/core/avoid_production_null_assertion.dart';
 import 'rules/core/avoid_record_types.dart';
+import 'rules/core/avoid_static_mapping.dart';
 import 'rules/core/avoid_static_only_class.dart';
 import 'rules/core/avoid_static_only_extension.dart';
 import 'rules/core/avoid_then_in_async.dart';
@@ -173,6 +174,12 @@ class RuleRegistry {
       name: 'avoid_record_types',
       bundle: 'core',
       create: (Map<String, Object?> o) => AvoidRecordTypes(),
+    ),
+    RuleDescriptor(
+      name: 'avoid_static_mapping',
+      bundle: 'core',
+      severity: LintSeverity.warning,
+      create: (Map<String, Object?> o) => AvoidStaticMapping(),
     ),
     RuleDescriptor(
       name: 'avoid_static_only_class',
