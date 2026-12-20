@@ -65,8 +65,9 @@ command, so it shows on the pull request's diff.
 
 Each rule has a default level: `error` for a rule that catches a defect, and
 `warning` for one whose subject is a judgment call: a name, a shape, a
-style. The naming rules below, `avoid_static_only_class`,
-`avoid_static_only_extension`, `avoid_multi_document_dartdoc`,
+style. The naming rules below, `avoid_static_mapping`,
+`avoid_static_only_class`, `avoid_static_only_extension`,
+`avoid_multi_document_dartdoc`,
 `prefer_positive_condition`, `avoid_while_true`, `avoid_hardcoded_color`,
 `avoid_badge_wrapping_button`, `avoid_redundant_pop_callback`,
 `prefer_named_subscription_callbacks`, `state_provides_copywith`,
@@ -87,7 +88,7 @@ pure-Dart library without either inheriting the other's assumptions.
 
 | Bundle | Rules | Looks up |
 |---|---|---|
-| `core` | 29 (one opt-in) | nothing but Dart |
+| `core` | 30 (one opt-in) | nothing but Dart |
 | `flutter` | 8 | Flutter / Material types |
 | `clean_arch` | 7 | a layered directory layout |
 | `bloc` | 6 | `Cubit` / `Bloc` |

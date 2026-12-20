@@ -1,3 +1,14 @@
+## 0.15.0
+
+- **`avoid_static_mapping`** (`core`, warning): a `static` method or a
+  top-level function that converts one of the analyzed code's classes into
+  another, such as `static BookEntity _toEntity(BookDto dto)` in a repository
+  implementation. A name word must be `to`, `from`, `map` or `convert`, there
+  must be one required positional parameter, and `List`, `Iterable`, `Set`,
+  `Future`, `FutureOr` and `Stream` are looked through. Instance methods,
+  extensions and constructors are the fix and are not reported, and neither is
+  a conversion to or from an SDK or dependency type (`toJson`, `fromJson`).
+
 ## 0.14.0
 
 Severity levels: a violation is an `error`, a `warning` or an `info`, and
