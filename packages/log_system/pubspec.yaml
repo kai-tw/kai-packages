@@ -1,6 +1,6 @@
 name: log_system
 description: Structured logging with a redacted crash-reporting egress, shared across my Flutter projects.
-version: 0.6.1
+version: 0.6.2
 repository: https://github.com/kai-tw/kai-packages/tree/main/packages/log_system
 
 environment:
@@ -9,8 +9,8 @@ environment:
 resolution: workspace
 
 dependencies:
-  firebase_core: ^4.0.0
-  firebase_crashlytics: ^5.0.5
+  firebase_core: ">=4.0.0 <6.0.0"
+  firebase_crashlytics: ">=5.0.5 <7.0.0"
   flutter:
     sdk: flutter
   logger: ^2.6.2
