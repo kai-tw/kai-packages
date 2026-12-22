@@ -1,3 +1,9 @@
+## 0.6.2
+
+No change to any code. `firebase_core` 5.x and `firebase_crashlytics` 6.x are
+now accepted beside 4.x and 5.x, so a consuming app can move to the new
+Firebase majors when it is ready.
+
 ## 0.6.1
 
 No change to what any level does. The redactor's host describer is no longer
