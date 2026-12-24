@@ -40,7 +40,7 @@ class AvoidReservedWidgetSuffix extends ResolvedLintRule {
     ReservedSuffix(
       suffix: 'State',
       hint:
-          'Rename to View / Placeholder / Indicator / Banner — State is '
+          'Rename to View / Placeholder / Indicator — State is '
           'reserved for the framework and for state classes.',
     ),
     ReservedSuffix(

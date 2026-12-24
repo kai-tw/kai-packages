@@ -1,3 +1,15 @@
+## 0.16.0
+
+- **`material_component_suffix`** (`flutter`, warning): reserves a name suffix
+  for each common Material 3 component (`Scaffold`, `AppBar`, `SnackBar`,
+  `Banner`, `Button`, `Dialog`, `Card`, ...) and for `Text`, `Icon`,
+  `FormField` and `Builder`. A class extending a component ends in its suffix,
+  a widget whose `build` returns one may, and no other class, widget or not,
+  does. The README has the full table. `BottomSheet` is required of subclasses
+  but not reserved.
+- `avoid_reserved_widget_suffix` no longer suggests `Banner` for a widget named
+  `...State`, since `Banner` is now reserved.
+
 ## 0.15.0
 
 - **`avoid_static_mapping`** (`core`, warning): a `static` method or a
