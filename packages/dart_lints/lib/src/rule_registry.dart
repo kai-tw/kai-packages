@@ -44,8 +44,8 @@ import 'rules/core/listener_naming.dart';
 import 'rules/core/prefer_positive_condition.dart';
 import 'rules/core/public_class_names_its_file.dart';
 import 'rules/core/sealed_family_naming.dart';
-import 'rules/flutter/avoid_badge_wrapping_button.dart';
-import 'rules/flutter/avoid_build_context_in_snack_bar.dart';
+import 'rules/flutter/avoid_badge_wrapping_button_rule.dart';
+import 'rules/flutter/avoid_build_context_in_snack_bar_rule.dart';
 import 'rules/flutter/avoid_debug_only_api.dart';
 import 'rules/flutter/avoid_hardcoded_color.dart';
 import 'rules/flutter/avoid_listenable_mock.dart';
@@ -339,12 +339,12 @@ class RuleRegistry {
       name: 'avoid_badge_wrapping_button',
       bundle: 'flutter',
       severity: LintSeverity.warning,
-      create: (Map<String, Object?> o) => AvoidBadgeWrappingButton(),
+      create: (Map<String, Object?> o) => AvoidBadgeWrappingButtonRule(),
     ),
     RuleDescriptor(
       name: 'avoid_buildcontext_in_snackbar',
       bundle: 'flutter',
-      create: (Map<String, Object?> o) => AvoidBuildContextInSnackBar(),
+      create: (Map<String, Object?> o) => AvoidBuildContextInSnackBarRule(),
     ),
     RuleDescriptor(
       name: 'avoid_debug_only_api',
