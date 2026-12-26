@@ -88,9 +88,9 @@ pure-Dart library without either inheriting the other's assumptions.
 
 | Bundle | Rules | Looks up |
 |---|---|---|
-| `core` | 30 (one opt-in) | nothing but Dart |
+| `core` | 31 (two opt-in) | nothing but Dart |
 | `flutter` | 8 | Flutter / Material types |
-| `clean_arch` | 7 | a layered directory layout |
+| `clean_arch` | 12 (five opt-in) | a layered directory layout |
 | `bloc` | 6 | `Cubit` / `Bloc` |
 | `riverpod` | 1 | `Notifier` / `AsyncNotifier` / `StreamNotifier` |
 | `getit` | 2 | a service locator |
@@ -139,6 +139,52 @@ failing the run.
 enabling `clean_arch` configures that option or disables the rule in an area.
 The silent alternative — unconfigured means allow everything — would let the
 rule pass while inert.
+
+### Architecture rules
+
+Six opt-in rules hold a project to one layout. They know no folder names: the
+project lists its own.
+
+| Rule | Bundle | Checks |
+|---|---|---|
+| `restrict_file_location` | `clean_arch` | a file matches one of the `allowed` path patterns and none of `denied` |
+| `restrict_import_targets` | `clean_arch` | an import or export of a project file is listed in the importing file's boundary. The first entry of `boundaries` whose `from` matches decides; a file no entry matches is not checked. `<capsule>` in `to` is the importing file's own folder among `capsules` (default `[lib/features/*]`) |
+| `require_folder_suffix` | `clean_arch` | a public class in a folder of `folders` ends in one of its `suffixes`, and a class ending in one of them sits in such a folder. Enums are not checked |
+| `require_feature_prefix` | `clean_arch` | a public type under `lib/features/gift_card/` starts with `GiftCard`. `featureRoots` replaces `[lib/features]`. There is no option for a shorter name |
+| `require_mirrored_test` | `clean_arch` | `test/a/b_test.dart`, or `test/a/b_<more words>_test.dart`, has a `lib/a/b.dart`. Any other file under `test/` sits in `helperFolders` (default `[test/helpers]`) |
+| `require_enum_suffix` | `core` | a public enum ends in `suffix` (default `Enum`) |
+
+Path patterns are globs from the project root: `*` stays in one folder level,
+`**` crosses levels, `{a,b}` is either.
+
+```yaml
+enable: [restrict_file_location, restrict_import_targets, require_folder_suffix]
+
+options:
+  restrict_file_location:
+    allowed:
+      - lib/main.dart
+      - lib/features/*/data/repositories/*.dart
+      - lib/features/*/domain/{entities,repositories}/*.dart
+      - lib/features/*/presentation/*/*.dart
+  restrict_import_targets:
+    boundaries:
+      - from: lib/features/*/domain/**
+        to: ["<capsule>/domain/**"]
+      - from: lib/features/*/{data,presentation}/**
+        to: ["<capsule>/**", "lib/core/**"]
+  require_folder_suffix:
+    folders:
+      - paths: lib/features/*/domain/repositories/*.dart
+        suffixes: Repository
+      - paths: lib/features/*/data/repositories/*.dart
+        suffixes: RepositoryImpl
+
+severity:                  # while an existing codebase moves over
+  restrict_file_location: info
+  restrict_import_targets: info
+  require_folder_suffix: info
+```
 
 ### Rules a project owns
 
