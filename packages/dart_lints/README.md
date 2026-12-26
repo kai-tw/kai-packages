@@ -88,9 +88,9 @@ pure-Dart library without either inheriting the other's assumptions.
 
 | Bundle | Rules | Looks up |
 |---|---|---|
-| `core` | 30 (one opt-in) | nothing but Dart |
-| `flutter` | 8 | Flutter / Material types |
-| `clean_arch` | 7 | a layered directory layout |
+| `core` | 31 (two opt-in) | nothing but Dart |
+| `flutter` | 9 | Flutter / Material types |
+| `clean_arch` | 12 (five opt-in) | a layered directory layout |
 | `bloc` | 6 | `Cubit` / `Bloc` |
 | `riverpod` | 1 | `Notifier` / `AsyncNotifier` / `StreamNotifier` |
 | `getit` | 2 | a service locator |
@@ -117,7 +117,7 @@ changes, with an acronym kept as one word (`HTTPClientError` is `HTTP`,
 
 | Rule | Bundle | Checks |
 |---|---|---|
-| `sealed_family_naming` | `core` | a direct subtype of a `sealed` class starts with its category words and ends with its kind: `ConnectionFailure` → `ConnectionTimeoutFailure` |
+| `sealed_family_naming` | `core` | a direct subtype of a `sealed` class starts with its category words and ends with its kind: `ConnectionFailure` → `ConnectionTimeoutFailure`. A kind of more than one word is listed in `kinds`: with `[ViewData]`, `LoanRowViewData` → `LoanRowHeaderViewData` |
 | `failure_type_naming` | `core` | an `Error` subtype ends in `Error` and a class ending in `Error` is one; an `Exception` implementation ends in `failureWord` (`Exception`, the default, or `Failure`) and a class ending in it, or in `Exception`, is one. `exemptSubtypesOf` lists types whose subtypes are named by another scheme |
 | `avoid_vague_type_words` | `core` | a type name must not *end* in `Manager`, `Helper`, `Util`, `Utils` — the last word has to name a kind, so `TaskManagerPage` is fine (`forbiddenWords` replaces the list); `scopedWords` forbids a word except on subtypes of listed types, e.g. `{word: Service, unlessExtends: [BackgroundService]}` |
 | `bool_getter_naming` | `core` | a getter returning `bool` or `Future<bool>` (nullable or not) starts with `is`, `can`, `has` or `was`, and a getter named that way returns one; a method named that way with no parameters should be a getter: `bool isReady()` → `bool get isReady`. Methods with parameters, fields and `@override` members are left alone. `prefixes` replaces the list |
@@ -125,6 +125,7 @@ changes, with an acronym kept as one word (`HTTPClientError` is `HTTP`,
 | `function_verb_naming` | `core` | a function or method name starts with a verb: `loadBooks`, not `books`. The verbs are a built-in list — Dart has no part of speech, and a dictionary would pass `book` and `file` as verbs — which `extraVerbs` adds to. Also passing: the `prefixes` `is`, `are`, `was`, `has`, `can`, `should`, `on`, `to`, `from`, `as`, `of` (replaceable); `maybe` before a passing name (`maybePop`); and a third-person verb (`contains`, `throwsA`) on a function returning `bool`, `Future<bool>` or `Matcher`. Getters, setters, operators, `@override`, a top-level `main` and anything carrying one of `exemptAnnotations` (say `[riverpod]`) are left alone. `setup`, `teardown`, `lookup` and `init` get `setUp`, `tearDown`, `lookUp` and `initialize` suggested |
 | `interface_implementation_naming` | `core`, **opt-in** | an implementation of one of the package's own interfaces is named in the project's `style`, which is required: `impl` (`<Interface>Impl`), `tech_prefix` (`<Technology><Interface>`) or `impl_or_prefix` (either). A direct subtype of a `sealed` base is left to `sealed_family_naming`, which names it `<Category><Case><Kind>` |
 | `avoid_reserved_widget_suffix` | `flutter` | a public widget does not end in `State`, `Cubit`, `Bloc`, `Notifier`, `Provider` or bare `Sheet`. A bare `Widget` is allowed; a project that forbids it lists it |
+| `material_component_suffix` | `flutter` | a class that extends a Material 3 component ends in its suffix; a widget whose `build` returns one may; no other class, widget or not, ends in a reserved suffix. See the table below |
 | `require_test_process_setup` | `flutter` | every `*_test.dart` under `test/` that imports `flutter_test` is covered by a `flutter_test_config.dart` whose `testExecutable` calls `prepareTestProcess()` from `package:test_toolkit`. Only the nearest config counts, as in `flutter test` itself |
 | `require_cubit_suffix` | `bloc` | a `Cubit` / `Bloc` ends in `Cubit` / `Bloc`, a class with either suffix is one, and its state type is `<Concept>State` (`stateSuffix`) — asked only of the class that writes the state type argument and is not a test double, and satisfied by a `typedef` under the name it is written with. `stateHolders` configures the roles |
 | `require_notifier_suffix` | `riverpod` | the same for `Notifier`, `AsyncNotifier` and `StreamNotifier`, without the state-type check. A code-generated notifier reaches a `$`-prefixed generated base instead of `Notifier`, so no role matches it and it is not checked at all — name included, whether it is written `Todos` or `TodosNotifier` |
@@ -134,11 +135,105 @@ These are on by default in their bundles and report warnings (see
 *Severity*), so upgrading shows what an existing codebase already has without
 failing the run.
 
+#### Suffixes `material_component_suffix` reserves
+
+| Suffix | Components |
+|---|---|
+| `Scaffold` | `Scaffold` |
+| `AppBar` | `AppBar`, `SliverAppBar`, `BottomAppBar` |
+| `NavigationBar` | `NavigationBar`, `BottomNavigationBar` |
+| `NavigationRail` | `NavigationRail` |
+| `Drawer` | `Drawer`, `NavigationDrawer` |
+| `TabBar` | `TabBar` |
+| `Tab` | `Tab` |
+| `SearchBar` | `SearchBar` |
+| `MenuBar` | `MenuBar` |
+| `Menu` | `DropdownMenu` |
+| `Banner` | `MaterialBanner` |
+| `SnackBar` | `SnackBar` |
+| `Dialog` | `Dialog`, `AlertDialog`, `SimpleDialog`, `AboutDialog`, `DatePickerDialog`, `DateRangePickerDialog`, `TimePickerDialog` |
+| `BottomSheet` | `BottomSheet` |
+| `Tooltip` | `Tooltip` |
+| `Badge` | `Badge` |
+| `ProgressIndicator` | `ProgressIndicator`, `CircularProgressIndicator`, `LinearProgressIndicator`, `RefreshProgressIndicator` |
+| `LoadingIndicator` | `LoadingIndicator` |
+| `RefreshIndicator` | `RefreshIndicator` |
+| `Card` | `Card` |
+| `Tile` | `ListTile`, `AboutListTile`, `CheckboxListTile`, `RadioListTile`, `SwitchListTile`, `ExpansionTile`, `GridTile` |
+| `Divider` | `Divider`, `VerticalDivider`, `PopupMenuDivider` |
+| `CarouselView` | `CarouselView` |
+| `Button` | `ButtonStyleButton`, `ElevatedButton`, `FilledButton`, `OutlinedButton`, `TextButton`, `IconButton`, `FloatingActionButton`, `SegmentedButton`, `BackButton`, `CloseButton`, `DrawerButton`, `EndDrawerButton`, `DropdownButton`, `PopupMenuButton`, `MenuItemButton`, `SubmenuButton`, `CheckboxMenuButton`, `RadioMenuButton`, `MaterialButton`, `RawMaterialButton` |
+| `Chip` | `RawChip`, `Chip`, `ActionChip`, `ChoiceChip`, `FilterChip`, `InputChip` |
+| `Checkbox` | `Checkbox` |
+| `Radio` | `Radio` |
+| `Switch` | `Switch` |
+| `Slider` | `Slider`, `RangeSlider` |
+| `TextField` | `TextField` |
+| `FormField` | `FormField`, `TextFormField`, `DropdownButtonFormField`, `DropdownMenuFormField`, `InputDatePickerFormField` |
+| `DatePicker` | `CalendarDatePicker` |
+| `Text` | `Text`, `RichText`, `SelectableText` |
+| `Icon` | `Icon`, `ImageIcon`, `AnimatedIcon` |
+| `Builder` | `Builder`, `StatefulBuilder`, `LayoutBuilder`, `SliverLayoutBuilder`, `OrientationBuilder`, `FutureBuilder`, `StreamBuilderBase`, `StreamBuilder`, `ListenableBuilder`, `AnimatedBuilder`, `ValueListenableBuilder`, `TweenAnimationBuilder`, `DualTransitionBuilder` |
+
+A `build` returns a component when it does so directly, or through a
+conditional, a local variable, a helper method of the class, or the `child:` /
+`builder:` of a wrapper such as `PopScope`. A component placed in `trailing:`
+or `children:` does not count. `BottomSheet` is required of subclasses but not
+reserved, because `showModalBottomSheet` wraps any widget and
+`avoid_reserved_widget_suffix` asks for that name. A class whose supertype
+already ends in the suffix is not reported; the supertype is, if it is yours.
+
 ⚠️ `avoid_shared_preferences_outside_owner` reports **every**
 `shared_preferences` import until its `ownerPaths` is set, so a repository
 enabling `clean_arch` configures that option or disables the rule in an area.
 The silent alternative — unconfigured means allow everything — would let the
 rule pass while inert.
+
+### Architecture rules
+
+Six opt-in rules hold a project to one layout. They know no folder names: the
+project lists its own.
+
+| Rule | Bundle | Checks |
+|---|---|---|
+| `restrict_file_location` | `clean_arch` | a file matches one of the `allowed` path patterns and none of `denied` |
+| `restrict_import_targets` | `clean_arch` | an import or export of a project file, conditional ones included, is listed in the importing file's boundary. The first entry of `boundaries` whose `from` matches decides; a file no entry matches is not checked. `<capsule>` in `to` is the importing file's own folder among `capsules` (default `[lib/features/*]`) |
+| `require_folder_suffix` | `clean_arch` | a public class in a folder of `folders` ends in one of its `suffixes`, and a class ending in one of them sits in such a folder. Enums are not checked |
+| `require_feature_prefix` | `clean_arch` | a public type under `lib/features/gift_card/` starts with `GiftCard`. `featureRoots` replaces `[lib/features]`. There is no option for a shorter name |
+| `require_mirrored_test` | `clean_arch` | `test/a/b_test.dart`, or `test/a/b_<more words>_test.dart`, has a `lib/a/b.dart`. Any other file under `test/` sits in `helperFolders` (default `[test/helpers]`) |
+| `require_enum_suffix` | `core` | a public enum ends in `suffix` (default `Enum`) |
+
+Path patterns are globs from the project root: `*` stays in one folder level,
+`**` crosses levels, `{a,b}` is either.
+
+```yaml
+enable: [restrict_file_location, restrict_import_targets, require_folder_suffix]
+
+options:
+  restrict_file_location:
+    allowed:
+      - lib/main.dart
+      - lib/features/*/data/repositories/*.dart
+      - lib/features/*/domain/{entities,repositories}/*.dart
+      - lib/features/*/presentation/*/*.dart
+  restrict_import_targets:
+    boundaries:
+      - from: lib/features/*/domain/**
+        to: ["<capsule>/domain/**"]
+      - from: lib/features/*/{data,presentation}/**
+        to: ["<capsule>/**", "lib/core/**"]
+  require_folder_suffix:
+    folders:
+      - paths: lib/features/*/domain/repositories/*.dart
+        suffixes: Repository
+      - paths: lib/features/*/data/repositories/*.dart
+        suffixes: RepositoryImpl
+
+severity:                  # while an existing codebase moves over
+  restrict_file_location: info
+  restrict_import_targets: info
+  require_folder_suffix: info
+```
 
 ### Rules a project owns
 

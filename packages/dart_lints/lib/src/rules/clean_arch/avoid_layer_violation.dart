@@ -1,9 +1,9 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/line_info.dart';
-import 'package:path/path.dart' as p;
 
 import '../../lint_rule_base.dart';
 import 'feature_layout.dart';
+import 'import_path_resolver.dart';
 
 /// Warns when a file imports from a forbidden architecture layer.
 ///
@@ -78,37 +78,13 @@ class _Visitor extends LintVisitor {
   final List<String> exemptFiles;
   final String? packageName;
 
-  /// The project-relative path [importUri] refers to, as something
-  /// [FeatureLayout.readLayer] can compare against a source file's own path —
-  /// or null when [importUri] cannot refer to a file in this project at all
-  /// (`dart:`, or a `package:` importing anything other than [packageName]).
-  String? _resolveImportPath(String importUri) {
-    if (importUri.startsWith('package:')) {
-      final String rest = importUri.substring('package:'.length);
-      final int slash = rest.indexOf('/');
-      if (slash == -1) {
-        return null;
-      }
-      final String importedPackage = rest.substring(0, slash);
-      if (packageName == null || importedPackage != packageName) {
-        return null;
-      }
-      return p.posix.join('lib', rest.substring(slash + 1));
-    }
-    if (importUri.contains(':')) {
-      // dart:, or another URI scheme this rule has no opinion about.
-      return null;
-    }
-    return p.posix.normalize(
-      p.posix.join(p.posix.dirname(filePath), importUri),
-    );
-  }
-
   /// The (source, imported) layer pair to compare, or null when either side
   /// of [importUri] does not resolve to one of the four recognised layers —
-  /// mirrors [_resolveImportPath]'s own null-when-inapplicable shape.
+  /// mirrors [ImportPathResolver.resolve]'s own null-when-inapplicable shape.
   _LayerPair? _matchLayers(String importUri) {
-    final String? resolvedImportPath = _resolveImportPath(importUri);
+    final String? resolvedImportPath = ImportPathResolver(
+      packageName: packageName,
+    ).resolve(importUri, filePath: filePath);
     final String? sourceLayer = layout.readLayer(filePath);
     final String? importLayer = resolvedImportPath == null
         ? null

@@ -1,3 +1,38 @@
+## 0.16.0
+
+- **`material_component_suffix`** (`flutter`, warning): reserves a name suffix
+  for each common Material 3 component (`Scaffold`, `AppBar`, `SnackBar`,
+  `Banner`, `Button`, `Dialog`, `Card`, ...) and for `Text`, `Icon`,
+  `FormField` and `Builder`. A class extending a component ends in its suffix,
+  a widget whose `build` returns one may, and no other class, widget or not,
+  does. The README has the full table. `BottomSheet` is required of subclasses
+  but not reserved.
+- `avoid_reserved_widget_suffix` no longer suggests `Banner` for a widget named
+  `...State`, since `Banner` is now reserved.
+
+**Architecture rules:** six opt-in rules that hold a project to one layout.
+Each takes the layout as options, so no folder or name is built in. See
+*Architecture rules* in the README for a full configuration.
+
+- **`restrict_file_location`** (`clean_arch`, error): a file must match one of
+  the `allowed` path patterns. `denied` takes places back out.
+- **`restrict_import_targets`** (`clean_arch`, error): what each part of the
+  project may import from the rest of it. `<capsule>` stands for the importing
+  file's own feature, so one entry can allow a feature its own domain layer
+  and not another's.
+- **`require_folder_suffix`** (`clean_arch`, warning): a class in a listed
+  folder ends in the folder's suffix, and a class with a listed suffix sits in
+  a folder that lists it.
+- **`require_feature_prefix`** (`clean_arch`, warning): a public type in
+  `lib/features/gift_card/` starts with `GiftCard`.
+- **`require_mirrored_test`** (`clean_arch`, error): `test/a/b_test.dart` tests
+  `lib/a/b.dart`. Code tests share sits in `helperFolders`.
+- **`require_enum_suffix`** (`core`, warning): a public enum ends in `Enum`.
+
+**`sealed_family_naming`** takes `kinds`, a project's kinds of more than one
+word. A folder whose classes end in `ViewData` clashed with it before: the
+members of a sealed `LoanRowViewData` had to be named `LoanRowView...Data`.
+
 ## 0.15.0
 
 - **`avoid_static_mapping`** (`core`, warning): a `static` method or a
