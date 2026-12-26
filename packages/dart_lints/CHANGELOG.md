@@ -33,6 +33,11 @@ Each takes the layout as options, so no folder or name is built in. See
 word. A folder whose classes end in `ViewData` clashed with it before: the
 members of a sealed `LoanRowViewData` had to be named `LoanRowView...Data`.
 
+**`interface_implementation_naming`** accepts a distinguishing word before the
+interface's last word in an `Impl` name, so a second implementation of
+`LoanRepository` can be a `LoanMemoryRepositoryImpl`. In a folder whose classes
+end in `RepositoryImpl`, it had no valid name before.
+
 ## 0.15.0
 
 - **`avoid_static_mapping`** (`core`, warning): a `static` method or a
