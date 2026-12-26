@@ -125,6 +125,27 @@ void main() {
     );
   });
 
+  test('[partition] every file of a conditional import is checked', () {
+    final RestrictImportTargets rule = RestrictImportTargets(
+      packageName: 'myapp',
+      boundaries: <ImportBoundary>[
+        ImportBoundary(
+          from: const <String>['lib/core/**'],
+          to: const <String>['lib/core/**'],
+        ),
+      ],
+    );
+    final List<LintViolation> violations = NamingFixture().runParsed(
+      rule,
+      "import 'package:myapp/core/a.dart' "
+      "if (dart.library.io) 'package:myapp/features/loans/b.dart' "
+      "if (dart.library.js_interop) 'package:myapp/core/c.dart';",
+      path: 'lib/core/d.dart',
+    );
+    expect(violations, hasLength(1));
+    expect(violations.single.message, contains('lib/features/loans/b.dart'));
+  });
+
   test('[boundary] <capsule> outside every capsule matches nothing', () {
     final RestrictImportTargets rule = RestrictImportTargets(
       packageName: 'myapp',

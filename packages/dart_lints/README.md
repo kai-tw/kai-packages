@@ -117,7 +117,7 @@ changes, with an acronym kept as one word (`HTTPClientError` is `HTTP`,
 
 | Rule | Bundle | Checks |
 |---|---|---|
-| `sealed_family_naming` | `core` | a direct subtype of a `sealed` class starts with its category words and ends with its kind: `ConnectionFailure` → `ConnectionTimeoutFailure` |
+| `sealed_family_naming` | `core` | a direct subtype of a `sealed` class starts with its category words and ends with its kind: `ConnectionFailure` → `ConnectionTimeoutFailure`. A kind of more than one word is listed in `kinds`: with `[ViewData]`, `LoanRowViewData` → `LoanRowHeaderViewData` |
 | `failure_type_naming` | `core` | an `Error` subtype ends in `Error` and a class ending in `Error` is one; an `Exception` implementation ends in `failureWord` (`Exception`, the default, or `Failure`) and a class ending in it, or in `Exception`, is one. `exemptSubtypesOf` lists types whose subtypes are named by another scheme |
 | `avoid_vague_type_words` | `core` | a type name must not *end* in `Manager`, `Helper`, `Util`, `Utils` — the last word has to name a kind, so `TaskManagerPage` is fine (`forbiddenWords` replaces the list); `scopedWords` forbids a word except on subtypes of listed types, e.g. `{word: Service, unlessExtends: [BackgroundService]}` |
 | `bool_getter_naming` | `core` | a getter returning `bool` or `Future<bool>` (nullable or not) starts with `is`, `can`, `has` or `was`, and a getter named that way returns one; a method named that way with no parameters should be a getter: `bool isReady()` → `bool get isReady`. Methods with parameters, fields and `@override` members are left alone. `prefixes` replaces the list |
@@ -197,7 +197,7 @@ project lists its own.
 | Rule | Bundle | Checks |
 |---|---|---|
 | `restrict_file_location` | `clean_arch` | a file matches one of the `allowed` path patterns and none of `denied` |
-| `restrict_import_targets` | `clean_arch` | an import or export of a project file is listed in the importing file's boundary. The first entry of `boundaries` whose `from` matches decides; a file no entry matches is not checked. `<capsule>` in `to` is the importing file's own folder among `capsules` (default `[lib/features/*]`) |
+| `restrict_import_targets` | `clean_arch` | an import or export of a project file, conditional ones included, is listed in the importing file's boundary. The first entry of `boundaries` whose `from` matches decides; a file no entry matches is not checked. `<capsule>` in `to` is the importing file's own folder among `capsules` (default `[lib/features/*]`) |
 | `require_folder_suffix` | `clean_arch` | a public class in a folder of `folders` ends in one of its `suffixes`, and a class ending in one of them sits in such a folder. Enums are not checked |
 | `require_feature_prefix` | `clean_arch` | a public type under `lib/features/gift_card/` starts with `GiftCard`. `featureRoots` replaces `[lib/features]`. There is no option for a shorter name |
 | `require_mirrored_test` | `clean_arch` | `test/a/b_test.dart`, or `test/a/b_<more words>_test.dart`, has a `lib/a/b.dart`. Any other file under `test/` sits in `helperFolders` (default `[test/helpers]`) |

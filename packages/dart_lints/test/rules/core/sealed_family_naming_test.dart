@@ -99,4 +99,50 @@ void main() {
       'PageTurnedEvent',
     });
   });
+
+  group('with kinds of more than one word', () {
+    const String source = r'''
+sealed class LoanRowViewData {}
+class LoanRowHeaderViewData extends LoanRowViewData {}
+class LoanRowViewHeaderData extends LoanRowViewData {}
+class HeaderViewData extends LoanRowViewData {}
+
+sealed class LoanFailure {}
+class LoanLostFailure extends LoanFailure {}
+
+sealed class ViewData {}
+class EmptyViewData extends ViewData {}
+class EmptyData extends ViewData {}
+''';
+
+    test('[partition] a listed kind is kept whole, and other families keep '
+        'their last word as the kind', () async {
+      final List<LintViolation> violations = await NamingFixture().runResolved(
+        SealedFamilyNaming(kinds: const <String>['Data', 'ViewData']),
+        source,
+      );
+      expect(collectReportedNames(violations, source), <String>{
+        'LoanRowViewHeaderData',
+        'HeaderViewData',
+        'EmptyData',
+      });
+      expect(
+        violations.first.message,
+        contains('LoanRow<Case>ViewData'),
+      );
+    });
+
+    test('[boundary] an unlisted one is read as its last word', () async {
+      final List<LintViolation> violations = await NamingFixture().runResolved(
+        SealedFamilyNaming(),
+        source,
+      );
+      expect(collectReportedNames(violations, source), <String>{
+        'LoanRowHeaderViewData',
+        'HeaderViewData',
+        'EmptyViewData',
+        'EmptyData',
+      });
+    });
+  });
 }

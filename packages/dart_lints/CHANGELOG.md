@@ -29,6 +29,10 @@ Each takes the layout as options, so no folder or name is built in. See
   `lib/a/b.dart`. Code tests share sits in `helperFolders`.
 - **`require_enum_suffix`** (`core`, warning): a public enum ends in `Enum`.
 
+**`sealed_family_naming`** takes `kinds`, a project's kinds of more than one
+word. A folder whose classes end in `ViewData` clashed with it before: the
+members of a sealed `LoanRowViewData` had to be named `LoanRowView...Data`.
+
 ## 0.15.0
 
 - **`avoid_static_mapping`** (`core`, warning): a `static` method or a

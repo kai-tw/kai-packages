@@ -19,6 +19,11 @@ import 'name_words.dart';
 /// is required. The member must add at least one word: a subtype named
 /// exactly like its base is not a case of it.
 ///
+/// A kind of more than one word is listed in [kinds]. With `ViewData` there,
+/// the base `LoanRowViewData` is the `ViewData` kind of the category `LoanRow`,
+/// and a member is a `LoanRowHeaderViewData`. Without it the kind is `Data`,
+/// and the member would have to be a `LoanRowViewHeaderData`.
+///
 /// **Bad:**
 /// ```dart
 /// sealed class ConnectionFailure {}
@@ -32,6 +37,12 @@ import 'name_words.dart';
 /// class ConnectionTimeoutFailure extends ConnectionFailure {}
 /// ```
 class SealedFamilyNaming extends ResolvedLintRule {
+  SealedFamilyNaming({List<String>? kinds}) : kinds = kinds ?? const <String>[];
+
+  /// The project's kinds of more than one word, such as `ViewData`. The
+  /// longest one a base's name ends in is its kind.
+  final List<String> kinds;
+
   @override
   String get name => 'sealed_family_naming';
 
@@ -44,11 +55,15 @@ class SealedFamilyNaming extends ResolvedLintRule {
   ResolvedLintVisitor createResolvedVisitor(
     String filePath,
     ResolvedUnitResult resolvedUnit,
-  ) => _Visitor(filePath, resolvedUnit);
+  ) => _Visitor(filePath, resolvedUnit, <NameWords>[
+    for (final String kind in kinds) NameWords(kind),
+  ]);
 }
 
 class _Visitor extends ResolvedLintVisitor {
-  _Visitor(super.filePath, super.resolvedUnit);
+  _Visitor(super.filePath, super.resolvedUnit, this.kinds);
+
+  final List<NameWords> kinds;
 
   @override
   void visitClassDeclaration(ClassDeclaration node) {
@@ -67,16 +82,20 @@ class _Visitor extends ResolvedLintVisitor {
         continue;
       }
       final NameWords family = NameWords(base.name ?? '');
-      if (_belongs(member, family)) {
+      final int kindLength = _countKindWords(family);
+      if (_belongs(member, family, kindLength)) {
         continue;
       }
+      final int split = family.words.length - kindLength;
+      final String category = family.words.sublist(0, split).join();
+      final String kind = family.words.sublist(split).join();
       report(
         ruleName: 'sealed_family_naming',
         message:
             '${member.name} is a direct subtype of sealed ${family.name}, so '
-            "its name starts with '${family.category}' and ends with "
-            "'${family.kind}', with the case in between: "
-            '${family.category}<Case>${family.kind}. A member named '
+            "its name starts with '$category' and ends with "
+            "'$kind', with the case in between: "
+            '$category<Case>$kind. A member named '
             'otherwise cannot be traced to its family at a switch arm, a log '
             'line or a stack frame.',
         offset: node.namePart.typeName.offset,
@@ -89,14 +108,34 @@ class _Visitor extends ResolvedLintVisitor {
 
   /// Word by word, not character by character: `ConnectionsTimeoutFailure`
   /// does not start with the category `Connection`.
-  static bool _belongs(NameWords member, NameWords family) {
-    final int categoryLength = family.words.length - 1;
-    if (member.kind != family.kind ||
-        member.words.length <= family.words.length) {
+  static bool _belongs(NameWords member, NameWords family, int kindLength) {
+    if (member.words.length <= family.words.length) {
       return false;
     }
-    for (int i = 0; i < categoryLength; i++) {
-      if (member.words[i] != family.words[i]) {
+    final int categoryLength = family.words.length - kindLength;
+    return _matchesAt(member, 0, family.words.sublist(0, categoryLength)) &&
+        _endsIn(member, family.words.sublist(categoryLength));
+  }
+
+  /// How many of [family]'s last words are its kind: those of the longest of
+  /// [kinds] it ends in, or one.
+  int _countKindWords(NameWords family) {
+    int longest = 1;
+    for (final NameWords kind in kinds) {
+      if (kind.words.length > longest && _endsIn(family, kind.words)) {
+        longest = kind.words.length;
+      }
+    }
+    return longest;
+  }
+
+  static bool _endsIn(NameWords name, List<String> words) =>
+      name.words.length >= words.length &&
+      _matchesAt(name, name.words.length - words.length, words);
+
+  static bool _matchesAt(NameWords name, int start, List<String> words) {
+    for (int i = 0; i < words.length; i++) {
+      if (name.words[start + i] != words[i]) {
         return false;
       }
     }

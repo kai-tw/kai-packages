@@ -94,8 +94,16 @@ class _Visitor extends LintVisitor {
   }
 
   void _checkDirective(NamespaceDirective node, {required String verb}) {
+    _checkUri(node.uri, verb: verb);
+    // `if (dart.library.io) 'other.dart'` is an import of that file too.
+    for (final Configuration configuration in node.configurations) {
+      _checkUri(configuration.uri, verb: verb);
+    }
+  }
+
+  void _checkUri(StringLiteral literal, {required String verb}) {
     final PathPatterns? targets = _targets;
-    final String? uri = node.uri.stringValue;
+    final String? uri = literal.stringValue;
     if (targets == null || uri == null) {
       return;
     }
@@ -106,7 +114,7 @@ class _Visitor extends LintVisitor {
     report(
       ruleName: 'restrict_import_targets',
       message: 'A file here must not $verb $target.',
-      offset: node.uri.offset,
+      offset: literal.offset,
     );
   }
 }

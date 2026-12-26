@@ -350,7 +350,9 @@ class RuleRegistry {
       name: 'sealed_family_naming',
       bundle: 'core',
       severity: LintSeverity.warning,
-      create: (Map<String, Object?> o) => SealedFamilyNaming(),
+      options: <String, OptionKind>{'kinds': OptionKind.stringList},
+      create: (Map<String, Object?> o) =>
+          SealedFamilyNaming(kinds: o['kinds'] as List<String>?),
     ),
     RuleDescriptor(
       name: 'avoid_badge_wrapping_button',
