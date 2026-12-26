@@ -289,17 +289,13 @@ class DartLintsConfigLoader {
     if (packageName == null) {
       return options;
     }
-    final Map<String, Object?> existing =
-        options['avoid_layer_violation'] ?? const <String, Object?>{};
-    if (existing.containsKey('packageName')) {
-      return options;
-    }
     return <String, Map<String, Object?>>{
       ...options,
-      'avoid_layer_violation': <String, Object?>{
-        ...existing,
-        'packageName': packageName,
-      },
+      for (final String rule in const <String>[
+        'avoid_layer_violation',
+        'restrict_import_targets',
+      ])
+        rule: <String, Object?>{'packageName': packageName, ...?options[rule]},
     };
   }
 
