@@ -14,6 +14,13 @@ import 'rules/clean_arch/avoid_tool_imports_in_lib.dart';
 import 'rules/clean_arch/domain_entity_suffix.dart';
 import 'rules/clean_arch/domain_exception_extends_app_exception.dart';
 import 'rules/clean_arch/domain_pure_dart_imports.dart';
+import 'rules/clean_arch/folder_suffixes.dart';
+import 'rules/clean_arch/import_boundary.dart';
+import 'rules/clean_arch/require_feature_prefix.dart';
+import 'rules/clean_arch/require_folder_suffix.dart';
+import 'rules/clean_arch/require_mirrored_test.dart';
+import 'rules/clean_arch/restrict_file_location.dart';
+import 'rules/clean_arch/restrict_import_targets.dart';
 import 'rules/core/avoid_bare_catch.dart';
 import 'rules/core/avoid_catching_abstract_exception.dart';
 import 'rules/core/avoid_catching_base_exception.dart';
@@ -43,15 +50,17 @@ import 'rules/core/interface_implementation_naming.dart';
 import 'rules/core/listener_naming.dart';
 import 'rules/core/prefer_positive_condition.dart';
 import 'rules/core/public_class_names_its_file.dart';
+import 'rules/core/require_enum_suffix.dart';
 import 'rules/core/sealed_family_naming.dart';
-import 'rules/flutter/avoid_badge_wrapping_button.dart';
-import 'rules/flutter/avoid_build_context_in_snack_bar.dart';
+import 'rules/flutter/avoid_badge_wrapping_button_rule.dart';
+import 'rules/flutter/avoid_build_context_in_snack_bar_rule.dart';
 import 'rules/flutter/avoid_debug_only_api.dart';
 import 'rules/flutter/avoid_hardcoded_color.dart';
 import 'rules/flutter/avoid_listenable_mock.dart';
 import 'rules/flutter/avoid_media_query_of.dart';
 import 'rules/flutter/avoid_redundant_pop_callback.dart';
 import 'rules/flutter/avoid_reserved_widget_suffix.dart';
+import 'rules/flutter/material_component_suffix.dart';
 import 'rules/flutter/require_test_process_setup.dart';
 import 'rules/getit/avoid_get_it_dependency_cycle.dart';
 import 'rules/getit/restrict_sl_scope.dart';
@@ -329,21 +338,32 @@ class RuleRegistry {
       ),
     ),
     RuleDescriptor(
+      name: 'require_enum_suffix',
+      bundle: 'core',
+      severity: LintSeverity.warning,
+      optIn: true,
+      options: <String, OptionKind>{'suffix': OptionKind.string},
+      create: (Map<String, Object?> o) =>
+          RequireEnumSuffix(suffix: o['suffix'] as String?),
+    ),
+    RuleDescriptor(
       name: 'sealed_family_naming',
       bundle: 'core',
       severity: LintSeverity.warning,
-      create: (Map<String, Object?> o) => SealedFamilyNaming(),
+      options: <String, OptionKind>{'kinds': OptionKind.stringList},
+      create: (Map<String, Object?> o) =>
+          SealedFamilyNaming(kinds: o['kinds'] as List<String>?),
     ),
     RuleDescriptor(
       name: 'avoid_badge_wrapping_button',
       bundle: 'flutter',
       severity: LintSeverity.warning,
-      create: (Map<String, Object?> o) => AvoidBadgeWrappingButton(),
+      create: (Map<String, Object?> o) => AvoidBadgeWrappingButtonRule(),
     ),
     RuleDescriptor(
       name: 'avoid_buildcontext_in_snackbar',
       bundle: 'flutter',
-      create: (Map<String, Object?> o) => AvoidBuildContextInSnackBar(),
+      create: (Map<String, Object?> o) => AvoidBuildContextInSnackBarRule(),
     ),
     RuleDescriptor(
       name: 'avoid_debug_only_api',
@@ -397,6 +417,12 @@ class RuleRegistry {
         reservedSuffixes: o['reservedSuffixes'] as List<Map<String, Object?>>?,
         widgetSupertypes: o['widgetSupertypes'] as List<String>?,
       ),
+    ),
+    RuleDescriptor(
+      name: 'material_component_suffix',
+      bundle: 'flutter',
+      severity: LintSeverity.warning,
+      create: (Map<String, Object?> o) => MaterialComponentSuffix(),
     ),
     RuleDescriptor(
       name: 'require_test_process_setup',
@@ -498,6 +524,76 @@ class RuleRegistry {
       create: (Map<String, Object?> o) => DomainPureDartImports(
         featureRoots: o['featureRoots'] as List<String>?,
         layers: o['layers'] as List<String>?,
+      ),
+    ),
+    RuleDescriptor(
+      name: 'require_feature_prefix',
+      bundle: 'clean_arch',
+      severity: LintSeverity.warning,
+      optIn: true,
+      options: <String, OptionKind>{'featureRoots': OptionKind.stringList},
+      create: (Map<String, Object?> o) => RequireFeaturePrefix(
+        featureRoots: o['featureRoots'] as List<String>?,
+      ),
+    ),
+    RuleDescriptor(
+      name: 'require_folder_suffix',
+      bundle: 'clean_arch',
+      severity: LintSeverity.warning,
+      optIn: true,
+      options: <String, OptionKind>{'folders': OptionKind.mapList},
+      requiredOptions: <String>{'folders'},
+      create: (Map<String, Object?> o) => RequireFolderSuffix(
+        folders: (o['folders'] as List<Map<String, Object?>>)
+            .map(FolderSuffixes.fromMap)
+            .toList(),
+      ),
+    ),
+    RuleDescriptor(
+      name: 'require_mirrored_test',
+      bundle: 'clean_arch',
+      optIn: true,
+      options: <String, OptionKind>{
+        'sourceRoot': OptionKind.string,
+        'testRoot': OptionKind.string,
+        'helperFolders': OptionKind.stringList,
+      },
+      create: (Map<String, Object?> o) => RequireMirroredTest(
+        sourceRoot: o['sourceRoot'] as String?,
+        testRoot: o['testRoot'] as String?,
+        helperFolders: o['helperFolders'] as List<String>?,
+      ),
+    ),
+    RuleDescriptor(
+      name: 'restrict_file_location',
+      bundle: 'clean_arch',
+      optIn: true,
+      options: <String, OptionKind>{
+        'allowed': OptionKind.stringList,
+        'denied': OptionKind.stringList,
+      },
+      requiredOptions: <String>{'allowed'},
+      create: (Map<String, Object?> o) => RestrictFileLocation(
+        allowed: o['allowed'] as List<String>,
+        denied: o['denied'] as List<String>?,
+      ),
+    ),
+    RuleDescriptor(
+      name: 'restrict_import_targets',
+      bundle: 'clean_arch',
+      optIn: true,
+      options: <String, OptionKind>{
+        'boundaries': OptionKind.mapList,
+        'capsules': OptionKind.stringList,
+        'packageName': OptionKind.string,
+      },
+      requiredOptions: <String>{'boundaries'},
+      create: (Map<String, Object?> o) => RestrictImportTargets(
+        boundaries: (o['boundaries'] as List<Map<String, Object?>>)
+            .map(ImportBoundary.fromMap)
+            .toList(),
+        capsules: o['capsules'] as List<String>?,
+        packageName: o['packageName'] as String?,
       ),
     ),
     RuleDescriptor(

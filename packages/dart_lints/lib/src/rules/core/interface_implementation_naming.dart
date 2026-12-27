@@ -5,6 +5,7 @@ import 'package:analyzer/dart/element/type.dart';
 
 import '../../config/dart_lints_config_exception.dart';
 import '../../lint_rule_base.dart';
+import 'name_words.dart';
 import 'sealed_family_naming.dart';
 
 /// Requires every implementation of one of the package's own interfaces to be
@@ -12,7 +13,10 @@ import 'sealed_family_naming.dart';
 ///
 /// Three [style]s, and a project picks one:
 ///
-/// - `impl` — `<Interface>Impl`: `ReaderRepositoryImpl`.
+/// - `impl` — `<Interface>Impl`: `ReaderRepositoryImpl`. A second
+///   implementation adds the word that tells it apart before the interface's
+///   last word: `ReaderMemoryRepositoryImpl`, or `CachedReaderRepositoryImpl`.
+///   The interface's own words all stay, in order.
 /// - `tech_prefix` — `<Technology><Interface>`: `SqliteReaderRepository`. The
 ///   name must add at least one word, and must not end in `Impl`.
 /// - `impl_or_prefix` — either, for a project where an interface with one
@@ -68,7 +72,8 @@ class InterfaceImplementationNaming extends ResolvedLintRule {
   @override
   String get description => switch (style) {
     'impl' =>
-      'An implementation of a package interface is named <Interface>Impl.',
+      'An implementation of a package interface is named <Interface>Impl, with '
+          "any distinguishing word before the interface's last word.",
     'tech_prefix' =>
       'An implementation of a package interface is named '
           '<Technology><Interface>.',
@@ -137,21 +142,49 @@ class _Visitor extends ResolvedLintVisitor {
 
   /// What the name should look like, as the style allows.
   String _describeForm(String interface) {
+    final NameWords words = NameWords(interface);
+    final String impl =
+        '${interface}Impl, or ${words.category}<Distinguisher>${words.kind}Impl '
+        'when another implementation has that name';
     if (!acceptsPrefix) {
-      return '${interface}Impl';
+      return impl;
     }
     final String prefixed =
         '<Distinguisher>$interface — the word that tells this implementation '
         'from another of the same interface, then the interface';
-    return acceptsImpl ? '${interface}Impl or $prefixed' : prefixed;
+    return acceptsImpl ? '$impl, or $prefixed' : prefixed;
   }
 
   bool _fits(String name, String interface) =>
-      (acceptsImpl && name == '${interface}Impl') ||
+      (acceptsImpl && _isImplOf(name, interface)) ||
       (acceptsPrefix &&
           name.endsWith(interface) &&
           name.length > interface.length &&
           !name.endsWith('Impl'));
+
+  /// Whether [name] is [interface]'s words in order, then `Impl`, with other
+  /// words only before the interface's last one.
+  static bool _isImplOf(String name, String interface) {
+    if (name == '${interface}Impl') {
+      return true;
+    }
+    final List<String> words = NameWords(name).words;
+    final NameWords wanted = NameWords(interface);
+    if (words.length < 2 ||
+        words.last != 'Impl' ||
+        words[words.length - 2] != wanted.kind) {
+      return false;
+    }
+    final Iterator<String> rest = words.iterator;
+    return wanted.words.every((String word) {
+      while (rest.moveNext()) {
+        if (rest.current == word) {
+          return true;
+        }
+      }
+      return false;
+    });
+  }
 
   /// Whether [element] is a member of a sealed family, whom
   /// [SealedFamilyNaming] names instead of this rule.

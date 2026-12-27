@@ -27,7 +27,7 @@ import '../../lint_rule_base.dart';
 ///   onPressed: ...,
 /// );
 /// ```
-class AvoidBadgeWrappingButton extends LintRule {
+class AvoidBadgeWrappingButtonRule extends LintRule {
   @override
   String get name => 'avoid_badge_wrapping_button';
 

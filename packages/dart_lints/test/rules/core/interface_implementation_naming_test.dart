@@ -70,15 +70,18 @@ Future<Set<String>> _collectReported(String style, {String? path}) async =>
     );
 
 void main() {
-  test('[partition] impl: only <Interface>Impl passes, for an implements or '
-      'an extends of a purely abstract class', () async {
-    expect(await _collectReported('impl'), <String>{
-      'SqliteReaderRepository',
-      'SqliteBookStore',
-      'ReaderRepositorySqliteImpl',
-      'FileReader',
-    });
-  });
+  test(
+    '[partition] impl: <Interface>Impl passes, a prefix alone does not, for an implements or '
+    'an extends of a purely abstract class',
+    () async {
+      expect(await _collectReported('impl'), <String>{
+        'SqliteReaderRepository',
+        'SqliteBookStore',
+        'ReaderRepositorySqliteImpl',
+        'FileReader',
+      });
+    },
+  );
 
   test(
     '[partition] tech_prefix: only <Technology><Interface> passes',
@@ -93,7 +96,7 @@ void main() {
   );
 
   test('[partition] impl_or_prefix: both forms pass, and neither a bare name '
-      'nor a prefixed Impl does', () async {
+      'nor a word after the interface does', () async {
     expect(await _collectReported('impl_or_prefix'), <String>{
       'ReaderRepositorySqliteImpl',
       'FileReader',
@@ -134,6 +137,43 @@ class SqliteReaderRepository implements ReaderRepository {
     expect(reported, isNot(contains('Square')));
     expect(reported, isNot(contains('CachedReaderRepository')));
     expect(reported, isNot(contains('Name')));
+  });
+
+  test('[partition] a second Impl adds its word before the last word of the '
+      'interface, which keeps its own words in order', () async {
+    const String source = r'''
+abstract interface class LoanRowRepository {}
+
+class LoanRowRepositoryImpl implements LoanRowRepository {}
+class LoanRowMemoryRepositoryImpl implements LoanRowRepository {}
+class LoanCachedRowRepositoryImpl implements LoanRowRepository {}
+class SqliteLoanRowRepositoryImpl implements LoanRowRepository {}
+
+class LoanRowRepositoryMemoryImpl implements LoanRowRepository {}
+class LoanMemoryRepositoryImpl implements LoanRowRepository {}
+class RowLoanRepositoryImpl implements LoanRowRepository {}
+class LoansRowRepositoryImpl implements LoanRowRepository {}
+class LoanRowMemoryRepository implements LoanRowRepository {}
+''';
+    for (final String style in <String>['impl', 'impl_or_prefix']) {
+      expect(
+        collectReportedNames(
+          await NamingFixture().runResolved(
+            InterfaceImplementationNaming(style: style),
+            source,
+          ),
+          source,
+        ),
+        <String>{
+          'LoanRowRepositoryMemoryImpl',
+          'LoanMemoryRepositoryImpl',
+          'RowLoanRepositoryImpl',
+          'LoansRowRepositoryImpl',
+          'LoanRowMemoryRepository',
+        },
+        reason: style,
+      );
+    }
   });
 
   test('[boundary] a file outside the package\'s lib is not checked', () async {

@@ -34,7 +34,7 @@ import '../../lint_rule_base.dart';
 ///   DataImportSnackBar(AppLocalizations l10n) : ...;
 /// }
 /// ```
-class AvoidBuildContextInSnackBar extends ResolvedLintRule {
+class AvoidBuildContextInSnackBarRule extends ResolvedLintRule {
   @override
   String get name => 'avoid_buildcontext_in_snackbar';
 
